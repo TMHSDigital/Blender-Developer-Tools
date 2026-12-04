@@ -92,6 +92,13 @@ def number(word: str) -> int | None:
 HEADING = re.compile(r"^#+ (Skills|Rules|Templates|Snippets|Examples) \((\d+)\)\s*$")
 TREE = re.compile(r"^(skills|rules|templates|snippets|examples)/\S*\s+- .*?(\d+) total")
 GALLERY = re.compile(r"\b(\d+) of the (\d+) ship a render")
+# "Thirteen of the 69 examples currently qualify": the check-only count used to slip
+# past PROSE, which reads digits only and skips "of" as a subset word (#558). The
+# trailing verb keeps member phrases such as "Every one of the 69 examples carries a
+# falsifier" out of it.
+CHECK_ONLY = re.compile(
+    r"\b([\w-]+) of the (\d+) examples (?:currently )?"
+    r"(?:qualif\w+|(?:are|is) check-only)\b")
 # README overview table: "| **Snippets** | 29 small standalone Python files ..."
 LAYER_ROW = re.compile(r"^\| \*\*(Skills|Rules|Templates|Snippets|Examples)\*\* \| (\d+)\b")
 
@@ -121,6 +128,8 @@ def actual_counts(root: Path) -> dict[str, int]:
         "examples": dirs_with("examples", "README.md"),
         "showcase": dirs_with("showcase", "README.md"),
         "gallery": len(entries),
+        # Check-only examples are the ones with no gallery entry (#558).
+        "check_only": dirs_with("examples", "README.md") - len(entries),
     }
 
 
@@ -171,6 +180,11 @@ def check(root: Path) -> list[str]:
             m = TREE.match(line)
             if m:
                 expect(doc, i, m.group(1), int(m.group(2)), m.group(0).strip())
+            for m in CHECK_ONLY.finditer(line):
+                stated = number(m.group(1))
+                if stated is not None:
+                    expect(doc, i, "check_only", stated, m.group(0))
+                expect(doc, i, "examples", int(m.group(2)), m.group(0))
             for m in GALLERY.finditer(line):
                 expect(doc, i, "gallery", int(m.group(1)), m.group(0))
                 expect(doc, i, "examples", int(m.group(2)), m.group(0))

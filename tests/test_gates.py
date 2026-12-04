@@ -204,6 +204,31 @@ class Counts(unittest.TestCase):
         e = self.tree(self.GOOD.replace("Rules: `r`.", ""))
         self.assertTrue(any("never names rule `r`" in m for m in e), e)
 
+    def check_only_tree(self, phrase: str) -> list[str]:
+        # Two examples, one gallery entry: one check-only example (#558).
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for rel, text in (
+                ("skills/a/SKILL.md", "x"), ("skills/b/SKILL.md", "x"),
+                ("rules/r.mdc", "x"), ("snippets/s.py", "a\nb\nc\nd\ne\n"),
+                ("examples/e/README.md", "x"), ("examples/f/README.md", "x"),
+                ("examples/gallery.json", json.dumps({"examples": [{"name": "e"}]})),
+                ("README.md", self.GOOD.replace("1 example", "2 examples") + phrase),
+            ):
+                write(root, rel, text)
+            (root / "templates" / "t").mkdir(parents=True)
+            (root / "showcase").mkdir()
+            return check_counts.check(root)
+
+    def test_stale_check_only_count_fails(self):
+        # "Ten of the 69 examples currently qualify" used a number word, which the
+        # prose scan skips because it reads digits only and drops "of" as a subset word.
+        e = self.check_only_tree("Ten of the 2 examples currently qualify.\n")
+        self.assertTrue(any("Ten of the 2 examples" in m for m in e), e)
+
+    def test_current_check_only_count_passes(self):
+        self.assertEqual(self.check_only_tree("One of the 2 examples currently qualifies.\n"), [])
+
     def test_snippet_over_the_cap_fails(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

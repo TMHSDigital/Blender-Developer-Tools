@@ -59,7 +59,7 @@ metadata — so the render would be identical whether the API held or broke. The
 "redesign the scene until failure would be visible" instruction above is the test:
 attempt it first, and only when it cannot succeed in principle does the example
 become check-only. The exception is for contracts that are invisible, not for
-renders that are hard. Ten of the 69 examples currently qualify, and `CLAUDE.md`
+renders that are hard. Thirteen of the 69 examples currently qualify, and `CLAUDE.md`
 carries the same rule. A check-only example is otherwise a full example: it still
 asserts a real contract, still exits non-zero on failure, still carries a falsifier,
 and still takes a `tests/smoke/catalog.json` row so it runs on every PR.
@@ -94,7 +94,7 @@ The example must:
 
 Complete every integration required for a shipped example. Infer the exact current
 shape from neighboring examples and repository configuration, including the example
-directory, README, gallery metadata and assets, plugin manifest, smoke catalog
+directory, README, gallery metadata and assets, smoke catalog
 (`tests/smoke/catalog.json`, whose row must list the falsifier under
 `falsifiers` with its exact `expect_exit` so CI re-proves it on every run),
 the skills mapping (`examples/skills.json`, then `python scripts/build_examples_index.py`
@@ -102,7 +102,7 @@ to regenerate `examples/index.json` and the skills' Runnable examples sections),
 the top-level README's aggregate counts (it no longer carries a per-example
 row; the gallery is the catalog), and generated gallery pages. A
 check-only example skips the gallery metadata, assets, and generated pages — it wires
-the plugin manifest, the smoke catalog row, the skills mapping, and its README, and nothing else. After regenerating the gallery with
+the smoke catalog row, the skills mapping, and its README, and nothing else. After regenerating the gallery with
 `python scripts/build_gallery.py`, read the **generated** output character by
 character—not only `examples/gallery.json` source fields. Open
 `docs/gallery/index.html` and `docs/gallery/<name>/index.html` and inspect the
@@ -197,11 +197,16 @@ After implementation and local verification:
 7. Wait for any automated release/version-sync commit triggered by the merge, then
    fast-forward local `main` to `origin/main`, and verify main HEAD is green
    including all post-merge jobs (Release, Validate, Ecosystem drift check, Deploy
-   GitHub Pages where path-triggered). The smoke jobs are pull_request-triggered
-   and do not re-run on the merge SHA: the post-merge evidence is that both smoke
-   jobs passed on the PR head SHA that became the sole squash-merged commit, with
-   the actual Blender binary versions confirmed in the job logs. Do not hand-edit
-   release-owned version fields.
+   GitHub Pages where path-triggered, and the smoke run on the push to `main`).
+   `blender-smoke.yml` triggers on `pull_request` and on `push` to `main`, both with
+   the same `paths-ignore`, so a merge that touches anything Blender runs gets a
+   second smoke run on `main`; only a merge whose every changed file is a doc,
+   `docs/**`, `assets/**`, a plugin manifest or `live-session/**` skips it. The merge
+   evidence for example changes is still both smoke jobs (5.2 LTS and 4.5 LTS)
+   passing on the PR head SHA that became the sole squash-merged commit, with the
+   actual Blender binary versions confirmed in the job logs. `release-gate.sh`
+   mirrors those globs to decide whether a push has a smoke run to wait for. Do not
+   hand-edit release-owned version fields.
 8. Confirm the final working tree is clean and report: PR URL, merge commit,
    resulting version (if released), exact local binaries used, measured check
    values, falsification evidence, contact-sheet link, and checks completed.
