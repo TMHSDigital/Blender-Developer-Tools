@@ -96,7 +96,8 @@ Complete every integration required for a shipped example. Infer the exact curre
 shape from neighboring examples and repository configuration, including the example
 directory, README, gallery metadata and assets, smoke catalog
 (`tests/smoke/catalog.json`, whose row must list the falsifier under
-`falsifiers` with its exact `expect_exit` so CI re-proves it on every run),
+`falsifiers` with its exact `expect_exit` so CI re-proves it on every run; run the row
+and its falsifiers locally with `python tests/smoke/run_catalog.py --blender PATH --only NAME`),
 the skills mapping (`examples/skills.json`, then `python scripts/build_examples_index.py`
 to regenerate `examples/index.json` and the skills' Runnable examples sections),
 the top-level README's aggregate counts (it no longer carries a per-example

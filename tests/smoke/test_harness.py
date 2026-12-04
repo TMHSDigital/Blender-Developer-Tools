@@ -434,6 +434,66 @@ class RunCatalog(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("missing", err.getvalue())
 
+    def test_only_runs_the_named_rows_with_their_falsifiers(self):
+        # #567: one example's row and falsifiers, nothing else
+        rows = [{"name": n, "script": f"{n}.py",
+                 "falsifiers": [{"args": [f"--break-{n}"], "expect_exit": 4}]}
+                for n in ("bmesh-gear", "bmesh-gear-teeth", "uv-layer-grid")]
+        code, seen, _ = self._run(rows, {}, extra=["--only", "uv-layer-grid,bmesh-gear"])
+        self.assertEqual(code, 0)
+        self.assertEqual(seen, ["bmesh-gear", "bmesh-gear [falsifier --break-bmesh-gear]", "expect 4",
+                                "uv-layer-grid", "uv-layer-grid [falsifier --break-uv-layer-grid]",
+                                "expect 4"])
+        code, seen, _ = self._run(rows, {}, extra=["--only", "bmesh-gear", "--only", "uv-layer-grid",
+                                                    "--no-falsifiers"])
+        self.assertEqual(seen, ["bmesh-gear", "uv-layer-grid"])
+
+    def test_only_with_an_unknown_name_is_a_usage_error_with_suggestions(self):
+        rows = [{"name": n, "script": f"{n}.py"} for n in ("bmesh-gear", "uv-layer-grid")]
+        code, seen, err = self._run(rows, {}, extra=["--only", "bmesh-gaer,uv-layer-grid"])
+        self.assertEqual(code, 2)
+        self.assertEqual(seen, [])  # nothing ran
+        self.assertIn("no catalog row named 'bmesh-gaer'", err)
+        self.assertIn("did you mean: bmesh-gear", err)
+
+    def test_list_prints_every_row_and_needs_no_blender(self):
+        import contextlib
+        import io
+
+        import run_catalog
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = run_catalog.main(["--list"])
+        with open(os.path.join(os.path.dirname(run_catalog.__file__), "catalog.json"),
+                  encoding="utf-8") as fh:
+            names = [row["name"] for row in json.load(fh)]
+        lines = out.getvalue().splitlines()
+        self.assertEqual(code, 0)
+        self.assertEqual([line.split("\t")[0] for line in lines], names)
+        self.assertTrue(any("\t--" in line for line in lines))
+
+    def test_series_and_out_have_local_defaults(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        import run_catalog
+
+        cmds = []
+        with tempfile.TemporaryDirectory() as td:
+            cat = os.path.join(td, "catalog.json")
+            with open(cat, "w", encoding="utf-8") as fh:
+                json.dump([{"name": "a", "script": "a.py", "args": ["--output", "$OUT/a.png"]}], fh)
+            with mock.patch.object(run_catalog.subprocess, "call", lambda cmd: cmds.append(cmd) or 0), \
+                    mock.patch.object(run_catalog, "blender_series", lambda blender: "4.5"), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = run_catalog.main(["--blender", "x", "--catalog", cat])
+        self.assertEqual(code, 0)
+        self.assertEqual(cmds[0][cmds[0].index("--series") + 1], "4.5")
+        out_arg = cmds[0][cmds[0].index("--output") + 1]
+        self.assertTrue(os.path.isabs(out_arg) and out_arg.endswith("a.png"), out_arg)
+
     def test_failing_falsifier_is_red(self):
         rows = [{"name": "a", "script": "a.py",
                  "falsifiers": [{"args": ["--break"], "expect_exit": 4}]}]

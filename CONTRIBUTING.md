@@ -50,8 +50,15 @@ see the end of this file). Examples and showcase pieces have more gates
    `pyproject.toml`, run `uv lock` and commit `uv.lock` with it; CI fails on a
    stale lock.
 
-   Blender smoke runs in CI on 5.2 LTS and 4.5 LTS; to run an example locally,
-   see `tests/smoke/run_example.py`.
+   Blender smoke runs in CI on 5.2 LTS and 4.5 LTS. To run one example's
+   catalog row and its falsifiers locally:
+
+   ```bash
+   python tests/smoke/run_catalog.py --blender PATH/TO/blender --only bmesh-gear
+   python tests/smoke/run_catalog.py --list   # every row name and its falsifier flags
+   ```
+
+   `tests/smoke/run_example.py` is the single-run runner underneath it.
 
 ## Repository Structure
 
