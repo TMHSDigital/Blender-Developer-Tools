@@ -64,8 +64,9 @@ DIST_README = """# Blender Developer Tools (Claude Code plugin build)
 Generated from https://github.com/TMHSDigital/Blender-Developer-Tools by
 `scripts/build_plugin_dist.py` on every release. Do not edit this branch; it
 is force-pushed. It carries only what the plugin loads: skills, the
-`blender-rules` skill generated from `rules/`, snippets, templates and
-licenses. `live-session/` is a second, opt-in plugin, `blender-live-session`:
+`blender-rules` skill generated from `rules/`, snippets, templates,
+`tools/bpy_lint.py` (a stdlib linter with one detector per rule:
+`python tools/bpy_lint.py <add-on dir>`) and licenses. `live-session/` is a second, opt-in plugin, `blender-live-session`:
 it registers the official Blender Lab MCP server (needs `uv`, and the MCP
 add-on enabled in a running Blender 5.1+) and adds a skill for using it safely.
 Examples, the showcase and the gallery live on `main`.
@@ -89,7 +90,7 @@ REPO_URL = "https://github.com/TMHSDigital/Blender-Developer-Tools"
 # Skills Claude Code loads get links into the installed plugin instead of main,
 # so a pinned install reads the snippet it shipped with, offline (#394).
 # Claude Code substitutes ${CLAUDE_PLUGIN_ROOT} in plugin skill content.
-_LOCAL_LINK = re.compile(re.escape(REPO_URL) + r"/(?:blob|tree)/main/((?:snippets|templates|rules|claude|skills)(?:/[^\s)`\"'#]*)?)")
+_LOCAL_LINK = re.compile(re.escape(REPO_URL) + r"/(?:blob|tree)/main/((?:snippets|templates|rules|claude|skills|tools)(?:/[^\s)`\"'#]*)?)")
 _MAIN_LINK = re.compile(re.escape(REPO_URL) + r"/(blob|tree)/main/")
 _LOCAL_REF = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s)`\"'#]+)")
 TEXT_SUFFIXES = {".md", ".mdc", ".py", ".toml"}

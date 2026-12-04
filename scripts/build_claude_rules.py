@@ -61,7 +61,41 @@ def parse(path: Path) -> tuple[str, list[str]]:
     return desc.group(1).strip(), globs
 
 
-def render(title: str = "Blender Developer Tools rules (Claude Code)") -> str:
+# Where each output's reader finds the linter (#566). The plugin skill is read
+# from an install, where Claude Code expands ${CLAUDE_PLUGIN_ROOT}; the others
+# are read from a checkout or from the plugin-dist clone the README names bdt/.
+LINT_PLUGIN = ('"${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py"',
+               "It ships with this plugin.")
+LINT_CHECKOUT = ("tools/bpy_lint.py",
+                 "The path is relative to the Blender Developer Tools checkout; give its "
+                 "full path when you run it from another project.")
+LINT_CLONE = ("bdt/tools/bpy_lint.py",
+              "`bdt/` is the `plugin-dist` clone these rules were copied from; adjust the "
+              "path to where it lives.")
+
+
+def lint_section(lint: tuple[str, str]) -> list[str]:
+    path, where = lint
+    return [
+        "## Check your work",
+        "",
+        "After writing or changing Blender Python, run the linter over it. It has one",
+        "detector per rule above, needs only the Python standard library, and does not",
+        f"need Blender. {where}",
+        "",
+        "```text",
+        f"python {path} <file or directory> --json",
+        "```",
+        "",
+        "Exit 0 means no findings, 1 means findings (each names its rule and the skill",
+        "that owns the fix), 2 is a usage error. For a finding that is intended, put",
+        "`# bpy-lint: ignore[rule-name]` on that line or the line above, with the reason.",
+        "",
+    ]
+
+
+def render(title: str = "Blender Developer Tools rules (Claude Code)",
+           lint: tuple[str, str] = LINT_CHECKOUT) -> str:
     lines = [
         f"# {title}",
         "",
@@ -81,13 +115,14 @@ def render(title: str = "Blender Developer Tools rules (Claude Code)") -> str:
             f"Applies to: {', '.join(f'`{g}`' for g in globs) or 'n/a'}. Full rule: [`rules/{path.name}`]({RULE_URL}{path.name}).",
             "",
         ]
+    lines += lint_section(lint)
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
 def outputs() -> dict[Path, str]:
     body = render()
-    generic = render("Blender Developer Tools rules")
-    return {OUT: body, SKILL_OUT: SKILL_FRONT + body, AGENTS_OUT: generic,
+    generic = render("Blender Developer Tools rules", LINT_CLONE)
+    return {OUT: body, SKILL_OUT: SKILL_FRONT + render(lint=LINT_PLUGIN), AGENTS_OUT: generic,
             COPILOT_OUT: COPILOT_FRONT + generic}
 
 

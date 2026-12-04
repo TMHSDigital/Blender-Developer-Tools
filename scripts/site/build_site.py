@@ -610,6 +610,8 @@ def write_llms_txt(repo_root: Path, out_dir: Path, site: dict) -> None:
         f"- [snippets/]({TREE}snippets): small standalone patterns",
         f"- [templates/]({TREE}templates): add-on, headless batch and asset-pipeline starters",
         f"- [Rules summary for Claude Code]({RAW}claude/blender-rules.md)",
+        f"- [bpy_lint.py]({RAW}tools/bpy_lint.py): stdlib linter with one detector per rule "
+        "(`python bpy_lint.py <add-on dir> --json`)",
         f"- [live-blender-session]({RAW}live-session/skills/live-blender-session/SKILL.md): "
         "working against a running Blender through the official Blender Lab MCP server, "
         "from the opt-in `blender-live-session` plugin "

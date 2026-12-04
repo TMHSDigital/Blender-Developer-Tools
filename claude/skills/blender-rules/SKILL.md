@@ -105,3 +105,17 @@ Applies to: `**/*.py`. Full rule: [`rules/use-foreach-set-for-bulk-data.mdc`](ht
 Flag a glTF or FBX import followed by mesh operations with no transform_apply and no unit-scale check. Generated files often arrive with non-identity object scale or a non-meter scene scale; mesh edits then bake the wrong size.
 
 Applies to: `**/*.py`. Full rule: [`rules/validate-imported-mesh-scale.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/validate-imported-mesh-scale.mdc).
+
+## Check your work
+
+After writing or changing Blender Python, run the linter over it. It has one
+detector per rule above, needs only the Python standard library, and does not
+need Blender. It ships with this plugin.
+
+```text
+python "${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py" <file or directory> --json
+```
+
+Exit 0 means no findings, 1 means findings (each names its rule and the skill
+that owns the fix), 2 is a usage error. For a finding that is intended, put
+`# bpy-lint: ignore[rule-name]` on that line or the line above, with the reason.

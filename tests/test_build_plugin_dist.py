@@ -97,6 +97,25 @@ class Links(unittest.TestCase):
         self.assertEqual(b.rewrite_links(text, "v1.2.3", local=True),
                          "[s](${CLAUDE_PLUGIN_ROOT}/snippets/lod_chain.py) [t](${CLAUDE_PLUGIN_ROOT}/templates)")
 
+    def test_linter_links_resolve_inside_the_plugin(self):
+        # #566: tools/ ships, so a skill's link to the linter must not leave the install
+        text = f"[lint]({self.URL}/blob/main/tools/bpy_lint.py)"
+        self.assertEqual(b.rewrite_links(text, "v1.2.3", local=True),
+                         "[lint](${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py)")
+
+    def test_built_skills_point_at_the_shipped_linter(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "dist"
+            size = b.build(out)
+            self.assertEqual(b.verify(out, size), [])
+            self.assertTrue((out / "tools" / "bpy_lint.py").is_file())
+            porting = (out / "skills" / "porting-to-blender-5" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py", porting)
+            self.assertNotIn("python tools/bpy_lint.py", porting)
+            rules = (out / "claude" / "skills" / "blender-rules" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn('python "${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py" <file or directory> --json', rules)
+            self.assertIn("bdt/tools/bpy_lint.py", (out / "exports" / "AGENTS.md").read_text(encoding="utf-8"))
+
     def test_other_links_pin_the_release_tag(self):
         text = f"[e]({self.URL}/tree/main/examples/bmesh-gear) [r]({self.URL}/blob/main/rules/x.mdc)"
         self.assertEqual(b.rewrite_links(text, "v1.2.3", local=False),
