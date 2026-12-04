@@ -126,6 +126,30 @@ class SmokeCatalogTree(unittest.TestCase):
         self.assertTrue(any("returned from 2 places" in m for m in bare), bare)
         self.assertEqual(pinned, [])
 
+    def test_shared_exit_through_a_fail_helper_or_constant(self):
+        # #545: most examples return fail("msg", N); a literal-only scan saw
+        # no shared code in them. Module constants and keyword codes count too.
+        src = (
+            "import sys\n"
+            "EXIT_B = 4\n\n"
+            "def fail(msg, code):\n    print(msg)\n    return code\n\n"
+            "def a():\n    return fail('ERROR: a', 4)\n\n"
+            "def b():\n    return fail('ERROR: b', code=EXIT_B)\n\n"
+            "def c():\n    sys.exit(fail('ERROR: c', 5))\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            write(root, "examples/x/x.py", src)
+            sites = csc.exit_sites(root / "examples/x/x.py")
+            bare = csc.check_shared_exits(root, self.row(falsifiers=[{"args": ["--b"], "expect_exit": 4}]))
+            pinned = csc.check_shared_exits(root, self.row(falsifiers=[
+                {"args": ["--b"], "expect_exit": 4, "expect_output": "ERROR: b"}]))
+            single = csc.check_shared_exits(root, self.row(falsifiers=[{"args": ["--c"], "expect_exit": 5}]))
+        self.assertEqual((sites[4], sites[5]), (2, 1), sites)
+        self.assertTrue(any("returned from 2 places" in m for m in bare), bare)
+        self.assertEqual(pinned, [])
+        self.assertEqual(single, [])
+
     def test_row_for_missing_script(self):
         e = self.run_check([self.row(script="examples/x/renamed.py")])
         self.assertTrue(any("renamed.py does not exist" in m for m in e), e)

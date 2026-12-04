@@ -30,7 +30,9 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "smoke"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from protocol import FORBIDDEN_FALSIFIER_EXITS  # noqa: E402
+from check_exit_code_readme import module_int_constants, passthrough_helpers  # noqa: E402
 
 # Directories that intentionally have no smoke row. Keep empty unless justified.
 EXCLUDED: set[str] = set()
@@ -104,8 +106,37 @@ def check_readme_claims(root: Path, row: dict) -> list[str]:
 
 
 def exit_sites(script: Path) -> Counter:
-    """How many places in the script return or exit with each integer code."""
+    """How many places in the script return or exit with each integer code.
+
+    A code counts whether it is written as a literal, as a module constant
+    (``EXIT_SCALE = 4``), or handed to a pass-through helper
+    (``return fail("msg", 4)`` where ``fail`` returns its ``code`` parameter):
+    most examples report through such a helper, and a scan of literals alone
+    saw none of their shared codes (#545).
+    """
     tree = ast.parse(script.read_text(encoding="utf-8"))
+    consts = module_int_constants(tree)
+    helpers = passthrough_helpers(tree)
+
+    def code_of(value):
+        if isinstance(value, ast.Constant) and type(value.value) is int:
+            return value.value
+        if isinstance(value, ast.Name):
+            return consts.get(value.id)
+        if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) \
+                and value.func.id in helpers:
+            index, name = helpers[value.func.id]
+            for kw in value.keywords:
+                if kw.arg == name:
+                    return code_of(kw.value)
+            if index < len(value.args):
+                return code_of(value.args[index])
+        # `return fail("msg", 7), None`: a check that also hands back data.
+        # Only a helper call counts here; a tuple of bare ints is data.
+        if isinstance(value, ast.Tuple) and value.elts and isinstance(value.elts[0], ast.Call):
+            return code_of(value.elts[0])
+        return None
+
     sites: Counter = Counter()
     for node in ast.walk(tree):
         value = None
@@ -114,8 +145,9 @@ def exit_sites(script: Path) -> Counter:
         elif isinstance(node, ast.Call) and node.args and ast.unparse(node.func) in (
                 "sys.exit", "SystemExit", "exit"):
             value = node.args[0]
-        if isinstance(value, ast.Constant) and type(value.value) is int:
-            sites[value.value] += 1
+        code = code_of(value)
+        if code is not None:
+            sites[code] += 1
     return sites
 
 
