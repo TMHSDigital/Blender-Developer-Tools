@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.160.0] - 2026-12-04
+
+### For agents and users
+
+**Features**
+
+- feat: pipeline template writes a JSON report and takes --name (#569) ([`1e7a411`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/1e7a411e4a3260ec24c32a4ed31b516b5e9113f2))
+- feat: tell agents where the shipped linter is and how to run it (#566) ([`2226371`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2226371f31370b6b8e5909917b34215d8c223848))
+
+**Fixes**
+
+- fix: template register check covers every ID type and class kind (#552) ([`bd18661`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/bd18661bad3cc77afe4d9e6dd65acd3c80924a7e))
+- fix: mesh-scale rule's required pattern handles real glTF imports (#551) ([`1f7fbb1`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/1f7fbb186f80e490141ec1dc5a7dcc93c7a4c3e5))
+- fix: bpy_lint reads files like Python and stops six misreports (#549) ([`cb037bd`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/cb037bd084f84cd0c214842a1714005f5c761096))
+- fix: temp_override rule overrides the key object.delete reads (#550) ([`6e6f8d3`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/6e6f8d318838f99b37181040684e9c11c140823c))
+- fix: Unreal FBX preset exports at true size, not 100x (#544) ([`15fc49f`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/15fc49f0915a0fc97675760aa78f115f1db1168c))
+
+<details>
+<summary>Maintenance (8 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- test: helper-drift check is strict and covers every shared helper (#564) ([`6720bca`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/6720bcad94f4a876fa5d671456d4fc9b9dfc5a7d))
+- test: run_catalog.py --only and --list for one-row local runs (#567) ([`4491c1e`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/4491c1e2d8bc918af03841cd8871f18ee863eb65))
+- ci: bump the CI uv pin from 0.8.5 to 0.13.10 (#556) ([`ac970c0`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/ac970c01fb25fd517845258d7419147a3b6592d5))
+- ci: Dependabot and the SHA-pin check cover the template workflow (#557) ([`2b4fdb2`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2b4fdb257aaba8c7c700a5c9a26d2b09921340b3))
+- docs: new-example prompt agrees with CLAUDE.md and the workflows (#558) ([`c3d308d`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/c3d308d420d382756af6b3df3a82dc6e70a37f91))
+- test: shared-exit gate sees fail(msg, N) helpers; pin 12 rows (#545) ([`9830838`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/98308383eb3d9b8cd9682c4d6d4b282697af2073))
+- ci: release gate checks smoke across the whole release range (#546) ([`f5e9ad5`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/f5e9ad592a4904d14d5fd719e808f9f5cbb30d7d))
+- ci: resolve the Blender build once per run, with retries (#548) ([`ec69c06`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/ec69c065ad81a1623425c4e9211bc24c635e3f3d))
+
+</details>
+
+[Release v0.160.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.160.0)
+
 ## [0.159.0] - 2026-11-03
 
 ### For agents and users
