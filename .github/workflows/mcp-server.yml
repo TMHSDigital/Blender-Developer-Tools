@@ -28,6 +28,12 @@ on:
 permissions:
   contents: read
 
+# The one uv pin for this workflow (#556). Nothing bumps it automatically:
+# raise it by hand, in all three workflows that carry it, after checking
+# `uv export --locked` still accepts uv.lock.
+env:
+  UV_VERSION: "0.13.10"
+
 jobs:
   handshake:
     name: Install the pinned server and list its tools
@@ -41,7 +47,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install uv
-        run: python -m pip install "uv==0.8.5"
+        run: python -m pip install "uv==${UV_VERSION}"
 
       - name: Handshake with the server from live-session/mcp.json
         run: python tests/check_mcp_server.py --timeout 300

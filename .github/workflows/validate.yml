@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# The one uv pin for this workflow (#556). Nothing bumps it automatically:
+# raise it by hand, in all three workflows that carry it, after checking
+# `uv export --locked` still accepts uv.lock.
+env:
+  UV_VERSION: "0.13.10"
+
 jobs:
   validate:
     name: Validate structure and frontmatter
@@ -43,7 +49,7 @@ jobs:
       # --locked fails the build when pyproject.toml changed without `uv lock`.
       - name: Install locked dev dependencies (pyproject.toml + uv.lock)
         run: |
-          pip install uv==0.8.5
+          pip install "uv==${UV_VERSION}"
           uv export --locked --only-group dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
           pip install -r "$RUNNER_TEMP/requirements.txt"
 
@@ -153,7 +159,7 @@ jobs:
 
       - name: Install locked site dependencies (pyproject.toml + uv.lock)
         run: |
-          pip install uv==0.8.5
+          pip install "uv==${UV_VERSION}"
           uv export --locked --only-group site --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
           pip install -r "$RUNNER_TEMP/requirements.txt"
 
@@ -411,7 +417,7 @@ jobs:
 
       - name: Install locked dev dependencies (the release-gate mirror test reads YAML)
         run: |
-          pip install uv==0.8.5
+          pip install "uv==${UV_VERSION}"
           uv export --locked --only-group dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
           pip install -r "$RUNNER_TEMP/requirements.txt"
 

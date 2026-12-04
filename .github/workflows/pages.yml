@@ -34,6 +34,12 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# The one uv pin for this workflow (#556). Nothing bumps it automatically:
+# raise it by hand, in all three workflows that carry it, after checking
+# `uv export --locked` still accepts uv.lock.
+env:
+  UV_VERSION: "0.13.10"
+
 jobs:
   # A push that will cut a release gets its deploy from release.yml, which dispatches
   # this workflow after committing the version bump. Deploying on the push too only
@@ -105,7 +111,7 @@ jobs:
 
       - name: Install locked site dependencies (pyproject.toml + uv.lock)
         run: |
-          pip install uv==0.8.5
+          pip install "uv==${UV_VERSION}"
           uv export --locked --only-group site --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
           pip install -r "$RUNNER_TEMP/requirements.txt"
 
