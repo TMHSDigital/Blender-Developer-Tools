@@ -27,6 +27,7 @@ import json
 import os
 import re
 import sys
+import tokenize
 from dataclasses import asdict, dataclass
 
 SKILL = {
@@ -81,13 +82,16 @@ class File:
 
     def version_gated(self, node) -> bool:
         """Inside an if / conditional expression that tests bpy.app.version, or in
-        a function that branches on it (`if version >= ...: return A` then `return B`)."""
+        a function that branches on it (`if version >= ...: return A` then `return B`).
+        A function with no version test of its own does not end the search: it
+        may itself be defined under `if bpy.app.version >= ...:`."""
         for a in self.ancestors(node):
             if isinstance(a, (ast.If, ast.IfExp)) and "app.version" in ast.unparse(a.test):
                 return True
-            if isinstance(a, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                return any(isinstance(n, (ast.If, ast.IfExp)) and "app.version" in ast.unparse(n.test)
-                           for n in ast.walk(a))
+            if isinstance(a, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+                    isinstance(n, (ast.If, ast.IfExp)) and "app.version" in ast.unparse(n.test)
+                    for n in ast.walk(a)):
+                return True
         return False
 
 
@@ -140,12 +144,28 @@ def d_context_copy(f: File):
             yield n.lineno, "context.copy() overrides were removed in 4.0; use bpy.context.temp_override(...)"
 
 
+def _guard_text(stmt) -> str:
+    """The expression a statement would guard with: an `if` or `assert` test, or
+    what a `return` hands back (`return obj is not None and obj.type == 'MESH'`
+    is how a poll() guards)."""
+    if isinstance(stmt, (ast.If, ast.Assert)):
+        return text(stmt.test)
+    if isinstance(stmt, (ast.Return, ast.Expr)) and stmt.value is not None:
+        return text(stmt.value)
+    return ""
+
+
 def d_props_and_context(f: File):
+    # `from bpy.props import FloatProperty [as FP]`: the bare names to match
+    imported = {a.asname or a.name for n in ast.walk(f.tree)
+                if isinstance(n, ast.ImportFrom) and n.module == "bpy.props" for a in n.names}
     for n in ast.walk(f.tree):
         if isinstance(n, ast.ClassDef):
             for st in n.body:
                 if (isinstance(st, ast.Assign) and isinstance(st.value, ast.Call)
-                        and re.match(r"(bpy\.)?props\.\w+Property$", text(st.value.func))):
+                        and (re.match(r"(bpy\.)?props\.\w+Property$", text(st.value.func))
+                             or (isinstance(st.value.func, ast.Name)
+                                 and st.value.func.id in imported))):
                     yield st.lineno, (f"{text(st.targets[0])} = {text(st.value.func)}(...) "
                                       "is the assignment form; annotate it with ':'")
         for field in ("body", "orelse", "finalbody"):
@@ -158,8 +178,9 @@ def d_props_and_context(f: File):
                         and text(st.value) in ("bpy.context.active_object", "context.active_object")):
                     name = st.targets[0].id
                     nxt = stmts[i + 1] if i + 1 < len(stmts) else None
-                    guard = text(nxt.test) if isinstance(nxt, ast.If) else ""
-                    if not re.search(rf"\b{name} is (not )?None\b|\bnot {name}\b|^{name}$", guard):
+                    guard = _guard_text(nxt)
+                    if not re.search(rf"\b{name} is (not )?None\b|\bnot {name}\b|^{name}$"
+                                     rf"|^{name} (and|or) ", guard):
                         yield st.lineno, f"{name} = active_object is used without 'if {name} is None'"
 
 
@@ -193,7 +214,8 @@ def d_ops_in_loops(f: File):
     for n in ast.walk(f.tree):
         # an operator call is bpy.ops.<module>.<op>(...), not .get_rna_type() and co.
         if isinstance(n, ast.Call) and re.fullmatch(r"bpy\.ops\.\w+\.\w+", text(n.func)):
-            if any(isinstance(a, (ast.For, ast.While, ast.comprehension, ast.ListComp))
+            if any(isinstance(a, (ast.For, ast.While, ast.comprehension, ast.ListComp,
+                                  ast.GeneratorExp, ast.SetComp, ast.DictComp))
                    for a in f.ancestors(n)):
                 yield n.lineno, f"{text(n.func)}() inside a loop; act on bpy.data or bmesh in bulk"
 
@@ -344,6 +366,7 @@ def ignored(f: File, line: int, rule: str) -> bool:
 
 
 def lint_source(path: str, src: str, rules=None) -> list[Finding]:
+    src = src.removeprefix("\ufeff")  # a UTF-8 BOM is not part of the program
     try:
         f = File(path, src)
     except SyntaxError as exc:
@@ -383,8 +406,16 @@ def main(argv=None) -> int:
     for path in iter_files(args.paths):
         if not os.path.isfile(path):
             ap.error(f"no such file: {path}")
-        with open(path, encoding="utf-8") as fh:
-            findings += lint_source(path.replace("\\", "/"), fh.read(), args.rule)
+        shown = path.replace("\\", "/")
+        try:
+            # tokenize.open reads a file the way Python does: BOM and coding cookie
+            with tokenize.open(path) as fh:
+                src = fh.read()
+        except (UnicodeDecodeError, SyntaxError, LookupError, ValueError) as exc:
+            # one unreadable file must not end the scan of the others
+            findings.append(Finding(shown, 1, "syntax", f"could not read: {exc}", "-"))
+            continue
+        findings += lint_source(shown, src, args.rule)
     if args.json:
         print(json.dumps([asdict(x) for x in findings], indent=2))
     else:

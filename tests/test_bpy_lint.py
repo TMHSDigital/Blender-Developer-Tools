@@ -109,6 +109,65 @@ class Fixtures(unittest.TestCase):
     def test_syntax_error_is_reported_not_raised(self):
         self.assertEqual(rules_hit("def (:\n"), {"syntax"})
 
+    def test_ignore_comment_forms(self):
+        # on the line above, bare (every rule), and a comma list
+        self.assertEqual(rules_hit("# bpy-lint: ignore[no-bgl]\nimport bgl\n"), set())
+        self.assertEqual(rules_hit("import bgl  # bpy-lint: ignore\n"), set())
+        src = "import bgl; me.use_auto_smooth = True  # bpy-lint: ignore[no-bgl, no-removed-normals-api]\n"
+        self.assertEqual(rules_hit(src), set())
+        # two lines above is out of reach
+        self.assertIn("no-bgl", rules_hit("# bpy-lint: ignore[no-bgl]\n\nimport bgl\n"))
+
+
+PROPS = "type-annotate-props-and-defend-context"
+NODES = "no-nodes-modifier-idprop-inputs"
+
+
+class Regressions549(unittest.TestCase):
+    def test_bom_in_source_is_not_a_syntax_error(self):
+        self.assertEqual(rules_hit("\ufeffimport bpy\n"), set())
+        self.assertEqual(rules_hit("\ufeffimport bgl\n"), {"no-bgl"})
+
+    def test_guarded_poll_and_truthiness_guards_are_quiet(self):
+        poll = ("def poll(cls, context):\n    obj = context.active_object\n"
+                "    return obj is not None and obj.type == 'MESH' and obj.mode == 'OBJECT'\n")
+        self.assertNotIn(PROPS, rules_hit(poll))
+        for guard in ("if obj and obj.type == 'MESH':\n        pass\n",
+                      "assert obj is not None\n",
+                      "if not obj:\n        return\n",
+                      "return obj and obj.type == 'MESH'\n"):
+            with self.subTest(guard=guard):
+                src = f"def f(context):\n    obj = context.active_object\n    {guard}"
+                self.assertNotIn(PROPS, rules_hit(src))
+        # a return that does not test the name is still unguarded
+        bad = "def f(context):\n    obj = context.active_object\n    return obj.type == 'MESH'\n"
+        self.assertIn(PROPS, rules_hit(bad))
+
+    def test_props_imported_by_name_are_matched(self):
+        head = "import bpy\nfrom bpy.props import FloatProperty, IntProperty as IP\n"
+        cls = "class P(bpy.types.PropertyGroup):\n"
+        self.assertIn(PROPS, rules_hit(head + cls + "    x = FloatProperty(name='x')\n"))
+        self.assertIn(PROPS, rules_hit(head + cls + "    n = IP(name='n')\n"))
+        self.assertNotIn(PROPS, rules_hit(head + cls + "    x: FloatProperty(name='x')\n"))
+        # a same-named callable that does not come from bpy.props is not a property
+        self.assertNotIn(PROPS, rules_hit("class P:\n    x = FloatProperty(name='x')\n"))
+
+    def test_version_gate_reaches_through_a_function(self):
+        gated = ("import bpy\nif bpy.app.version >= (5, 2, 0):\n    def setv(mod):\n"
+                 "        mod.properties.inputs['Socket_2'].value = 1.0\n"
+                 "else:\n    def setv(mod):\n        mod['Socket_2'] = 1.0\n")
+        self.assertNotIn(NODES, rules_hit(gated))
+        self.assertIn(NODES, rules_hit("def setv(mod):\n    mod['Socket_2'] = 1.0\n"))
+
+    def test_operators_in_every_comprehension_kind(self):
+        rule = "prefer-data-over-ops-in-loops"
+        for src in ("r = list(bpy.ops.object.delete() for o in objs)\n",
+                    "r = {bpy.ops.object.delete() for o in objs}\n",
+                    "r = {o: bpy.ops.object.delete() for o in objs}\n",
+                    "r = [bpy.ops.object.delete() for o in objs]\n"):
+            with self.subTest(src=src):
+                self.assertIn(rule, rules_hit("import bpy\n" + src))
+
 
 class Cli(unittest.TestCase):
     def run_cli(self, src, *extra):
@@ -135,6 +194,58 @@ class Cli(unittest.TestCase):
         code, out = self.run_cli("import bgl\nme.use_auto_smooth = True\n", "--rule", "no-bgl")
         self.assertIn("no-bgl", out)
         self.assertNotIn("no-removed-normals-api", out)
+
+    def run_paths(self, files, *argv_tail):
+        """files: {relative name: bytes}; lints the directory plus argv_tail."""
+        with tempfile.TemporaryDirectory() as td:
+            for name, data in files.items():
+                p = Path(td, name)
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(data)
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    code = bl.main([td, *argv_tail])
+                except SystemExit as exc:  # argparse error
+                    code = exc.code
+        return code, out.getvalue(), err.getvalue()
+
+    def test_bom_file_is_read_like_python_reads_it(self):
+        code, out, _ = self.run_paths({"a.py": b"\xef\xbb\xbfimport bpy\n"})
+        self.assertEqual((code, out), (0, ""))
+
+    def test_coding_cookie_is_honoured(self):
+        code, out, _ = self.run_paths({"a.py": b"# -*- coding: latin-1 -*-\nname = '\xe9'\nimport bgl\n"})
+        self.assertEqual(code, 1)
+        self.assertIn("no-bgl", out)
+        self.assertNotIn("syntax", out)
+
+    def test_undecodable_file_is_one_finding_and_the_scan_continues(self):
+        code, out, _ = self.run_paths({"a.py": b"name = '\xe9'\n", "b.py": b"import bgl\n"})
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count("could not read"), 1, out)
+        self.assertIn("a.py:1: syntax", out)
+        self.assertIn("b.py:1: no-bgl", out)
+
+    def test_directories_are_walked_and_hidden_ones_skipped(self):
+        code, out, _ = self.run_paths({
+            "pkg/sub/deep.py": b"import bgl\n",
+            ".venv/skip.py": b"import bgl\n",
+            "__pycache__/skip.py": b"import bgl\n",
+            "pkg/notes.txt": b"import bgl\n",
+        })
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count("no-bgl"), 1, out)
+        self.assertIn("pkg/sub/deep.py", out)
+
+    def test_missing_path_and_unknown_rule_are_usage_errors(self):
+        code, _, err = self.run_paths({}, "no/such/file.py")
+        self.assertEqual(code, 2)
+        self.assertIn("no such file", err)
+        code, _, err = self.run_paths({"a.py": b"x = 1\n"}, "--rule", "not-a-rule")
+        self.assertEqual(code, 2)
+        self.assertIn("invalid choice", err)
 
 
 if __name__ == "__main__":
