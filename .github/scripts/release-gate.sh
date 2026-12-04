@@ -7,9 +7,15 @@
 #   3. If it was a direct push, Blender Smoke (push event) finished and
 #      succeeded on this SHA -- unless every file the push changed matches the
 #      workflow's paths-ignore, in which case no smoke run exists to wait for.
+#   4. The release ships every commit since the last tag, not only this push
+#      (#546). So when this push has no Blender Smoke (or Content Smoke) run of
+#      its own, the newest such run on an earlier commit in RANGE_BASE..SHA
+#      must have succeeded: a docs-only push must not release code whose smoke
+#      run failed.
 #
 # Env: GH_TOKEN, SHA, GITHUB_REPOSITORY. Optional: BEFORE (the push's previous
-# head, to diff the whole push), GATE_EVENT (default push), GATE_TIMEOUT seconds
+# head, to diff the whole push), RANGE_BASE (the last release tag; unset skips
+# rule 4), GATE_EVENT (default push), GATE_TIMEOUT seconds
 # for Validate (default 1500), SMOKE_TIMEOUT seconds (default 5400: the smoke
 # job's 75-minute timeout-minutes plus 15 minutes for queueing), GATE_POLL
 # seconds (default 20).
@@ -19,10 +25,10 @@ repo="${GITHUB_REPOSITORY:?}"
 sha="${SHA:?}"
 event="${GATE_EVENT:-push}"
 
-# wait_green WORKFLOW_FILE LABEL TIMEOUT: poll until the newest run of the
-# workflow on $sha completes, then require success.
+# wait_green WORKFLOW_FILE LABEL TIMEOUT [COMMIT]: poll until the newest run of
+# the workflow on COMMIT (default $sha) completes, then require success.
 wait_green() {
-  local wf="$1" label="$2" deadline=$((SECONDS + $3)) status conclusion
+  local wf="$1" label="$2" deadline=$((SECONDS + $3)) sha="${4:-$sha}" status conclusion
   while :; do
     read -r status conclusion < <(
       gh run list --repo "$repo" --workflow "$wf" --commit "$sha" \
@@ -90,6 +96,35 @@ content_smoke_applies() {
   return 1
 }
 
+# earlier_green WORKFLOW_FILE LABEL TIMEOUT: rule 4. Walk the commits of
+# RANGE_BASE..$sha newest first, skipping $sha, and require the first one that
+# has a push run of the workflow to be green. That run tested the tree every
+# later push left alone as far as this workflow is concerned (each of them
+# changed only paths the workflow ignores, or it would have a run itself). No
+# run in the range means nothing in it was the workflow's to test. An
+# unreadable range fails closed.
+earlier_green() {
+  local wf="$1" label="$2" timeout="$3" commits c status
+  [ -n "${RANGE_BASE:-}" ] || return 0
+  if ! commits=$(gh api "repos/$repo/compare/$RANGE_BASE...$sha" \
+      --jq '[.commits[].sha] | reverse | .[]' 2>/dev/null); then
+    echo "::error::could not list the commits in $RANGE_BASE..$sha; not releasing"
+    exit 1
+  fi
+  while IFS= read -r c; do
+    if [ -z "$c" ] || [ "$c" = "$sha" ]; then
+      continue
+    fi
+    status=$(gh run list --repo "$repo" --workflow "$wf" --commit "$c" \
+      --event "$event" --limit 1 --json status --jq '.[0].status // "none"')
+    if [ "$status" != "none" ]; then
+      wait_green "$wf" "$label (earlier push, unreleased)" "$timeout" "$c"
+      return 0
+    fi
+  done <<< "$commits"
+  echo "$label: no earlier run in ${RANGE_BASE}..$sha"
+}
+
 wait_green validate.yml Validate "${GATE_TIMEOUT:-1500}"
 
 pr=$(gh api "repos/$repo/commits/$sha/pulls" --jq '.[0].number // empty')
@@ -98,9 +133,12 @@ if [ -z "$pr" ]; then
     wait_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-5400}"
   else
     echo "Direct push changed only smoke-ignored paths; Validate alone gates this release"
+    earlier_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-5400}"
   fi
   if content_smoke_applies; then
     wait_green content-smoke.yml "Content Smoke" "${CONTENT_TIMEOUT:-2700}"
+  else
+    earlier_green content-smoke.yml "Content Smoke" "${CONTENT_TIMEOUT:-2700}"
   fi
   exit 0
 fi

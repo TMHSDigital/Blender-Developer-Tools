@@ -24,16 +24,41 @@ BASH = shutil.which("bash")
 #   FAKE_PR      PR number for `gh api .../pulls` (empty = direct push)
 #   FAKE_FILES   changed files for `gh api .../commits/SHA` or `.../compare/...`
 #   FAKE_CHECKS  stdout for `gh pr checks`; FAKE_CHECKS_RC its exit code
+#   FAKE_COMMITS the release range, newest first, for the compare call that
+#                asks for commits; FAKE_COMMITS_RC its exit code
+#   FAKE_EARLIER_SMOKE / FAKE_EARLIER_CONTENT  "<status> <conclusion>" of the
+#                run on the commit "old1"; other commits but $SHA have no run
 FAKE_GH = r"""#!/usr/bin/env bash
 case "$1 $2" in
   "run list")
+    # the gate asks for status alone when it probes an earlier commit
+    earlier="none none"
+    case " $* " in
+      *" --commit ${SHA} "*) earlier="" ;;
+      *" --commit old1 "*)
+        case " $* " in
+          *" blender-smoke.yml "*) earlier="${FAKE_EARLIER_SMOKE:-none none}" ;;
+          *" content-smoke.yml "*) earlier="${FAKE_EARLIER_CONTENT:-none none}" ;;
+        esac ;;
+    esac
+    if [ -n "$earlier" ]; then
+      case " $* " in
+        *" status,conclusion "*) echo "$earlier" ;;
+        *) echo "${earlier%% *}" ;;
+      esac
+      exit 0
+    fi
     case " $* " in
       *" blender-smoke.yml "*) echo "${FAKE_SMOKE:-completed success}" ;;
       *" content-smoke.yml "*) echo "${FAKE_CONTENT:-completed success}" ;;
       *) echo "${FAKE_RUN:-completed success}" ;;
     esac ;;
   "api "*/pulls) echo "${FAKE_PR:-}" ;;
-  "api "*) printf '%b\n' "${FAKE_FILES:-examples/a/a.py}" ;;
+  "api "*)
+    case "$*" in
+      *".commits[].sha"*) printf '%b\n' "${FAKE_COMMITS:-}"; exit "${FAKE_COMMITS_RC:-0}" ;;
+    esac
+    printf '%b\n' "${FAKE_FILES:-examples/a/a.py}" ;;
   "pr checks") printf '%s' "${FAKE_CHECKS:-}"; exit "${FAKE_CHECKS_RC:-0}" ;;
   *) echo "unexpected gh $*" >&2; exit 99 ;;
 esac
@@ -104,6 +129,54 @@ class ReleaseGate(unittest.TestCase):
         )
         self.assertEqual(code, 0, out)
         self.assertIn("only smoke-ignored paths", out)
+
+    def test_docs_only_push_over_red_earlier_smoke_blocks(self):
+        # #546: the release ships everything since the last tag. A docs-only
+        # push has no smoke run, so the newest run in the range decides.
+        docs = dict(FAKE_PR="", FAKE_SMOKE="none none", FAKE_CONTENT="none none",
+                    FAKE_FILES=r"README.md", RANGE_BASE="v1.0.0",
+                    FAKE_COMMITS=r"abc123\nold2\nold1\nold0")
+        code, out = self.gate(**docs, FAKE_EARLIER_SMOKE="completed failure")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Blender Smoke (earlier push, unreleased) concluded 'failure' for old1", out)
+        code, out = self.gate(**docs, FAKE_EARLIER_SMOKE="completed success")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Blender Smoke (earlier push, unreleased): success", out)
+        # still running when the gate looks: wait, then give up
+        code, out = self.gate(**docs, FAKE_EARLIER_SMOKE="in_progress none", SMOKE_TIMEOUT="0")
+        self.assertEqual(code, 1, out)
+        self.assertIn("did not finish for old1", out)
+
+    def test_docs_only_push_over_red_earlier_content_smoke_blocks(self):
+        docs = dict(FAKE_PR="", FAKE_SMOKE="none none", FAKE_CONTENT="none none",
+                    FAKE_FILES=r"README.md", RANGE_BASE="v1.0.0",
+                    FAKE_COMMITS=r"abc123\nold2\nold1\nold0")
+        code, out = self.gate(**docs, FAKE_EARLIER_CONTENT="completed failure")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Content Smoke (earlier push, unreleased) concluded 'failure' for old1", out)
+        code, out = self.gate(**docs, FAKE_EARLIER_CONTENT="completed success")
+        self.assertEqual(code, 0, out)
+
+    def test_docs_only_push_with_no_earlier_runs_passes(self):
+        code, out = self.gate(FAKE_PR="", FAKE_SMOKE="none none", FAKE_CONTENT="none none",
+                              FAKE_FILES=r"README.md", RANGE_BASE="v1.0.0",
+                              FAKE_COMMITS=r"abc123\nold2\nold0")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Blender Smoke: no earlier run in v1.0.0..abc123", out)
+
+    def test_unreadable_release_range_blocks(self):
+        code, out = self.gate(FAKE_PR="", FAKE_SMOKE="none none", FAKE_FILES=r"README.md",
+                              RANGE_BASE="v1.0.0", FAKE_COMMITS_RC="1")
+        self.assertEqual(code, 1, out)
+        self.assertIn("could not list the commits", out)
+
+    def test_code_push_judges_its_own_smoke_not_an_earlier_red_one(self):
+        # The head run tested the same tree; a fixed-forward push releases.
+        code, out = self.gate(FAKE_PR="", RANGE_BASE="v1.0.0", FAKE_COMMITS=r"abc123\nold1",
+                              FAKE_EARLIER_SMOKE="completed failure",
+                              FAKE_FILES=r"examples/a/a.py\nskills/x/SKILL.md")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("earlier push", out)
 
     def test_manifest_and_mcp_only_direct_push_skips_smoke(self):
         # #495: a manifest or live-session change runs no Blender code.

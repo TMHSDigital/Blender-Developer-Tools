@@ -18,7 +18,9 @@ jobs:
     # A push to main must not publish unless Validate passed on this exact SHA and,
     # when it was merged from a PR, every check on that PR passed. A direct push
     # also waits for its own Blender Smoke push run, unless it changed only
-    # smoke-ignored paths (see release-gate.sh).
+    # smoke-ignored paths; then the newest smoke run on an earlier commit since
+    # the last tag must be green, because the release ships that whole range
+    # (#546, see release-gate.sh).
     runs-on: ubuntu-latest
     timeout-minutes: 125
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
@@ -31,12 +33,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: .github/scripts
+          fetch-depth: 0   # the gate needs the last tag: the release range starts there
       - name: Require green Validate and PR checks
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
           BEFORE: ${{ github.event.before }}
-        run: bash .github/scripts/release-gate.sh
+        run: |
+          # the same tag version-and-release measures its range from
+          RANGE_BASE=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          export RANGE_BASE
+          echo "Release range: ${RANGE_BASE:-<no tag>}..$SHA"
+          bash .github/scripts/release-gate.sh
 
   version-and-release:
     name: Bump version, tag, and release
