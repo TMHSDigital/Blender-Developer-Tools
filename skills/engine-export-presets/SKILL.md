@@ -90,7 +90,7 @@ Snippet: [`snippets/export_preset_godot.py`](https://github.com/TMHSDigital/Blen
 
 Unreal works in centimeters, but **do not bake 100x into a glTF**. glTF units are meters by spec, and Unreal's glTF importer (Interchange) applies its own meters-to-centimeters conversion (`import_scale`, default 100). A 1 m crate exported with a 100x bake imports 100 m wide. Export Unreal glTF exactly like Unity: `export_yup=True`, meters.
 
-FBX is where Unreal needs explicit axis and scale kwargs. It keeps the meter mesh and scales on the way out:
+FBX is where Unreal needs explicit axis kwargs. Leave `global_scale` at 1.0: Blender's FBX exporter already converts meters to FBX centimeters (x100) on the way out, so `global_scale=100.0` stacks on that and the file is 100x too large. `apply_unit_scale=False` does not cancel the conversion; it only swaps `100 * scale_length` for a literal 100.
 
 ```python
 bpy.ops.export_scene.fbx(
@@ -98,8 +98,7 @@ bpy.ops.export_scene.fbx(
     use_selection=True,
     axis_forward="-Z",
     axis_up="Y",
-    global_scale=100.0,
-    apply_unit_scale=False,
+    global_scale=1.0,
     use_mesh_modifiers=True,
     bake_anim=False,
 )
@@ -115,7 +114,7 @@ Snippet: [`snippets/export_preset_unreal.py`](https://github.com/TMHSDigital/Ble
 2. **`export_scene.fbx(..., export_yup=True)`.** Same rule, other direction.
 3. **Skipping `transform_apply`.** `export_apply` is modifiers, not object scale. [`examples/unapplied-scale-gltf/`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/unapplied-scale-gltf).
 4. **`export_yup=False` for any engine.** glTF is Y-up by spec; a Z-up file imports lying on its back in Unity, Godot and Unreal alike. [`examples/export-preset-axis/`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/export-preset-axis) re-imports both and measures the -90° tilt.
-5. **Baking 100x into an Unreal glTF.** glTF is meters by spec and Unreal's glTF importer already scales by 100 on import, so a baked file lands 100x too large. The 100x belongs on the FBX path (`global_scale`).
+5. **Baking 100x into an Unreal glTF.** glTF is meters by spec and Unreal's glTF importer already scales by 100 on import, so a baked file lands 100x too large. The same holds for FBX: the exporter applies the x100 itself, so `global_scale=100.0` is a second one.
 6. **Changing axes to express engine differences.** Engine-specific behaviour for glTF lives in import settings and node names (Godot `-convcolonly`, `-rigid`), not in `export_yup`.
 
 ## Version correctness

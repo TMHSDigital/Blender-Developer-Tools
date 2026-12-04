@@ -55,13 +55,14 @@ bpy.ops.export_scene.gltf(
     export_apply=True,
 )
 
-# FBX: Unreal centimeters
+# FBX: Unreal. The exporter already writes meters as centimeters (x100),
+# so global_scale stays 1.0; 100.0 here stacks and lands 100x too large.
 bpy.ops.export_scene.fbx(
     filepath=path,
     use_selection=True,
     axis_forward="-Z",
     axis_up="Y",
-    global_scale=100.0,
+    global_scale=1.0,
     use_mesh_modifiers=True,
 )
 ```
@@ -72,9 +73,9 @@ glTF is +Y up and meters by spec, so the right glTF call is the same for
 Unity, Godot and Unreal: `export_yup=True` bakes `(x, y, z) -> (x, z, -y)`
 into POSITION, and `export_yup=False` writes Blender's Z-up coords that
 every engine imports lying on their back. FBX uses a different axis pair
-and can scale to centimeters without mutating the mesh. Getting the RNA
-names wrong ships the default axis and looks like "the engine importer is
-broken".
+and converts meters to centimeters itself, without mutating the mesh.
+Getting the RNA names wrong ships the default axis and looks like "the
+engine importer is broken".
 
 ## Related
 

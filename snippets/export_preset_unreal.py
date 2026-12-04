@@ -1,9 +1,10 @@
 # Unreal presets. Unreal works in centimeters, but glTF is meters by spec
 # and Unreal's glTF importer applies its own x100 (Interchange import_scale,
 # default 100), so the glTF export stays in meters, +Y up (no bake; a baked
-# file imports 100x too large). FBX is where the scale lives:
-# global_scale=100.0 plus axis_forward='-Z' and axis_up='Y'. glTF and FBX
-# do not share axis RNA; that split is the contract.
+# file imports 100x too large). FBX needs no bake either: the exporter
+# already writes meters as FBX centimeters (x100), so global_scale stays 1.0
+# (100.0 stacks: 100x too large) and only axis_forward='-Z' / axis_up='Y'
+# are set. glTF and FBX do not share axis RNA; that split is the contract.
 # Draco is glTF-only and opt-in; see snippets/gltf_draco_export.py.
 #
 # Assumption: scene units are meters (scale_length == 1.0).
@@ -59,8 +60,7 @@ def export_preset_unreal_fbx(filepath, selected_only=True):
         use_selection=selected_only,
         axis_forward="-Z",
         axis_up="Y",
-        global_scale=100.0,
-        apply_unit_scale=False,
+        global_scale=1.0,
         use_mesh_modifiers=True,
         bake_anim=False,
     )

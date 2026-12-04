@@ -206,11 +206,12 @@ for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
 bpy.ops.import_scene.fbx(filepath=fbx)
 cube = next(o for o in bpy.data.objects if o.type == "MESH")
-# #297: locations scale with the mesh (2 m up becomes 200 units)
-assert abs(max(abs(c) for c in cube.location) - 200.0) < 1e-2, tuple(cube.location)
-assert abs(max(cube.dimensions) - 200.0) < 1e-2, tuple(cube.dimensions)
+# #544: the exporter's own x100 (m to cm) is the only scale, so the round
+# trip returns the 2 m cube 2 m up. global_scale=100.0 stacks: 200.
+assert abs(max(abs(c) for c in cube.location) - 2.0) < 1e-3, tuple(cube.location)
+assert abs(max(cube.dimensions) - 2.0) < 1e-3, tuple(cube.dimensions)
 """,
-        falsify=("global_scale=100.0", "global_scale=1.0"),
+        falsify=("global_scale=1.0", "global_scale=100.0"),
     ),
     "extension-user-data.py": dict(
         check="""
