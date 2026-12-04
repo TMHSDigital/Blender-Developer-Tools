@@ -16,12 +16,18 @@ material index does not count as a new body.
 Any function that calls bmesh.ops.convex_hull must be listed here, so a copy
 renamed out of CANONICAL is reported instead of drifting unseen (#361).
 
+Every function name defined in WIDE (8) or more pieces must be accounted for
+(#564): tracked in CANONICAL or RATCHET with a variant ceiling, or named in
+PER_PIECE as code that differs per piece on purpose. A new widely copied
+helper therefore cannot go untracked.
+
     python tests/check_helper_drift.py            report; exit 0 (warn-only)
     python tests/check_helper_drift.py --strict   exit 1 when a helper drifts
     python tests/check_helper_drift.py --show NAME  print each variant's source
 
-Validate runs it warn-only: per-piece tuning of a helper can be legitimate,
-but it should be a decision recorded here, not an accident.
+Validate runs it with --strict. Per-piece tuning of a helper can be
+legitimate, but it is a decision recorded here (raise the ceiling and say
+why), not an accident. Lower a ceiling whenever variants are merged.
 """
 from __future__ import annotations
 
@@ -60,7 +66,59 @@ CANONICAL = {
                         "a centre-distance test that skips faces sharing a vertex"),
     "wire_normal": (10, "the baked normal goes under a bump node where the piece has one, "
                         "and each piece finds that node its own way", "literals"),
+    # #564: measurement helpers every budget rests on, at their measured counts.
+    "world_bbox": (4, "two read obj.bound_box (51 and 14 pieces, same result), two read "
+                      "the mesh vertices instead (6 pieces, and bowling-pins with numpy), "
+                      "because bound_box is a cached copy an in-place vertex edit does "
+                      "not refresh"),
+    "triangulate_ngons": (2, "one body (35 pieces), plus one that sorts the faces by "
+                             "index first so the result is reproducible (7 pieces)"),
+    "shells": (2, "connected components over edges, in two bodies (53 and 22 pieces)"),
+    "evaluated_triangle_count": (2, "the same body under two sets of local names"),
+    "triangle_count": (1, "one body"),
+    "make_lod": (2, "one body; anvil and campfire link the LOD through "
+                    "context.collection instead of scene.collection"),
+    "eevee_engine_id": (1, "one body: the 5.0 engine-id branch"),
+    "fail": (2, "print to stderr and return the code, as 'ERROR: msg' (60 pieces) or "
+                "'FAIL[code]: msg' (20)"),
 }
+
+# Small utilities copied verbatim or nearly so. No reason recorded yet: each is
+# held at its measured variant count, so a new body is a decision, not a slip.
+RATCHET = {
+    "_sock": 2, "_long_axis": 4, "_mark": 2, "shell_aabb": 1, "mat_of": 3, "hull2d": 4,
+    "math_node": 4, "mapping": 3, "smoothstep": 2, "ramp": 2, "noise": 2, "mix_color": 2,
+    "enabled_socket": 2, "shell_polys": 1, "remap": 1, "surface": 3, "shell_mass": 1,
+    "attr": 1, "add_prism": 4, "cube_sphere": 3, "add_rbox": 2, "frame": 1, "hash01": 2,
+    "perp_basis": 1, "deselect_all": 1, "add_oriented_box": 1, "add_bump": 3,
+    "union_components": 1, "fillet_path": 1, "inside": 4, "voronoi": 3, "translucent": 1,
+    "signed_depth": 1, "normal_xyz": 1,
+}
+
+# Names shared by WIDE or more pieces whose bodies differ per piece on purpose:
+# entry points, the piece's own geometry and materials, and audits of its own
+# shape. Several of the utilities at the end have many near-copies that nobody
+# has compared yet; moving one into CANONICAL is how merging it starts.
+PER_PIECE = {
+    # entry points and the piece's contract
+    "main", "check", "render_still", "classify", "add_stray_vert",
+    # geometry builders
+    "build_mesh", "build_collider_source", "add_box", "add_tube", "add_lathe", "add_loft",
+    "add_bar", "add_cone", "add_ring", "add_sweep", "add_soil", "tube", "loft", "rrect",
+    "lathe_axis", "soil_height",
+    # materials and vertex paint
+    "principled", "wood_material", "stone_material", "bark_material", "soil_material",
+    "iron_material", "paint_planks", "paint_pieces", "_mix", "_math",
+    # audits of the piece's own shape
+    "support_audit", "joint_audit", "stance_audit", "cover_audit", "seat_audit",
+    # utilities with many unreviewed near-copies
+    "connected_components", "pca_axis", "ray_down",
+}
+
+WIDE = 8  # a name defined in this many pieces must be in one of the three sets above
+TRACKED = {**CANONICAL,
+           **{name: (count, "small utility held at its measured variant count")
+              for name, count in RATCHET.items()}}
 
 # Functions allowed to call bmesh.ops.convex_hull. Every one must be in CANONICAL.
 HULL_CALL = ("bmesh", "ops", "convex_hull")
@@ -101,14 +159,26 @@ def unlisted_hull_callers() -> list[str]:
     return out
 
 
+def unaccounted_wide_helpers() -> list[tuple[str, int]]:
+    """(name, pieces) for every function defined in WIDE or more pieces that is
+    neither tracked nor listed as per-piece."""
+    pieces: dict = collections.defaultdict(set)
+    for script in sorted(ROOT.glob("showcase/*/*.py")):
+        for node in ast.parse(script.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.FunctionDef):
+                pieces[node.name].add(script.parent.name)
+    return sorted((name, len(where)) for name, where in pieces.items()
+                  if len(where) >= WIDE and name not in TRACKED and name not in PER_PIECE)
+
+
 def variants() -> dict[str, dict[str, list[tuple[str, str]]]]:
     """name -> hash -> [(piece, source)]"""
     out: dict = collections.defaultdict(lambda: collections.defaultdict(list))
     for script in sorted(ROOT.glob("showcase/*/*.py")):
         tree = ast.parse(script.read_text(encoding="utf-8"))
         for node in tree.body:
-            if isinstance(node, ast.FunctionDef) and node.name in CANONICAL:
-                literals = "literals" in CANONICAL[node.name][2:]
+            if isinstance(node, ast.FunctionDef) and node.name in TRACKED:
+                literals = "literals" in TRACKED[node.name][2:]
                 h = hashlib.sha1(_normalised(node, literals).encode()).hexdigest()[:8]
                 out[node.name][h].append((script.parent.name, ast.unparse(node)))
     return out
@@ -121,7 +191,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     found = variants()
     drift = False
-    for name, (allowed, why, *_flags) in CANONICAL.items():
+    for name, (allowed, why, *_flags) in TRACKED.items():
         groups = sorted(found.get(name, {}).items(), key=lambda kv: -len(kv[1]))
         n = len(groups)
         over = n > allowed
@@ -137,6 +207,10 @@ def main(argv=None) -> int:
     for caller in unlisted_hull_callers():
         drift = True
         print(f"DRIFT {caller} calls bmesh.ops.convex_hull but is not in CANONICAL")
+    for name, count in unaccounted_wide_helpers():
+        drift = True
+        print(f"DRIFT {name} is defined in {count} pieces but is in none of CANONICAL, "
+              f"RATCHET or PER_PIECE: track it with a variant ceiling, or list it as per-piece")
     if drift:
         msg = "helper drift: copies of a shared helper disagree (see above)"
         if a.strict:

@@ -758,9 +758,11 @@ entry in `showcase/gallery.json`, and a rendered still.
 
 - **Canonical helpers.** Copy a pipeline helper from a piece that carries
   the canonical body, not from whichever piece is nearest.
-  `tests/check_helper_drift.py` (Validate, warn-only) hashes each copy and
-  lists outliers; its `CANONICAL` table is the record of how many variants
-  each helper may have and why. `convex_hull_collider` has one guarded
+  `tests/check_helper_drift.py --strict` (Validate) hashes each copy and
+  fails when a tracked helper gains a variant; its `CANONICAL` table is the
+  record of how many variants each helper may have and why. A function
+  name used by eight or more pieces must be tracked there (or in `RATCHET`)
+  or listed in `PER_PIECE`, so a new shared helper cannot go untracked. `convex_hull_collider` has one guarded
   body (filter `geom_interior` / `geom_unused` on `is_valid` before each
   delete; the hull can list an element twice) plus three justified
   variants: dissolve + triangulate for round props, hull from bare

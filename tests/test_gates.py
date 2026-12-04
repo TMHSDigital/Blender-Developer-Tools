@@ -24,6 +24,7 @@ import check_content_catalog as ccc  # noqa: E402
 import check_counts  # noqa: E402
 import check_example_rules as cer  # noqa: E402
 import check_falsifier_targets as cft  # noqa: E402
+import check_helper_drift as chd  # noqa: E402
 import check_smoke_catalog as csc  # noqa: E402
 
 
@@ -153,6 +154,57 @@ class SmokeCatalogTree(unittest.TestCase):
     def test_row_for_missing_script(self):
         e = self.run_check([self.row(script="examples/x/renamed.py")])
         self.assertTrue(any("renamed.py does not exist" in m for m in e), e)
+
+
+class HelperDrift(unittest.TestCase):
+    """check_helper_drift --strict is a gate: a tracked helper may not gain a
+    body, and a widely copied helper may not go untracked (#564)."""
+
+    def run_check(self, pieces):
+        import contextlib
+        import io
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for name, src in pieces.items():
+                write(root, f"showcase/{name}/{name}.py", src)
+            with mock.patch.object(chd, "ROOT", root), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = chd.main(["--strict"])
+        return code, out.getvalue() + err.getvalue()
+
+    def test_one_body_everywhere_passes(self):
+        body = "def export_unity(path):\n    return path\n"
+        code, out = self.run_check({"a": body, "b": body})
+        self.assertEqual(code, 0, out)
+
+    def test_a_second_body_of_a_one_variant_helper_fails(self):
+        code, out = self.run_check({
+            "a": "def export_unity(path):\n    return path\n",
+            "b": "def export_unity(path):\n    return path + '.glb'\n",
+        })
+        self.assertEqual(code, 1, out)
+        self.assertIn("DRIFT export_unity: 2 variant(s), allowed 1", out)
+
+    def test_docstrings_and_comments_are_not_a_new_body(self):
+        code, out = self.run_check({
+            "a": "def export_unity(path):\n    return path\n",
+            "b": 'def export_unity(path):\n    """Unity preset."""\n    # same body\n    return path\n',
+        })
+        self.assertEqual(code, 0, out)
+
+    def test_a_widely_copied_untracked_helper_fails(self):
+        src = "def brand_new_helper(x):\n    return x\n"
+        wide = {f"p{i}": src for i in range(chd.WIDE)}
+        code, out = self.run_check(wide)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"brand_new_helper is defined in {chd.WIDE} pieces", out)
+        wide.popitem()  # one piece fewer is below the threshold
+        self.assertEqual(self.run_check(wide)[0], 0)
+
+    def test_the_three_sets_do_not_overlap(self):
+        self.assertFalse(set(chd.CANONICAL) & set(chd.RATCHET))
+        self.assertFalse(set(chd.TRACKED) & chd.PER_PIECE)
 
 
 class ContentCatalog(unittest.TestCase):

@@ -92,7 +92,7 @@ jobs:
         run: python3 tests/check_witnesses.py
 
       - name: Showcase helper drift (warn-only report)
-        run: python3 tests/check_helper_drift.py
+        run: python3 tests/check_helper_drift.py --strict
 
       - name: Examples and showcase follow the repo's own rules
         run: python3 tests/check_example_rules.py
