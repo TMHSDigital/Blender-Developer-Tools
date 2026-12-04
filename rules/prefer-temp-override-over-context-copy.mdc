@@ -57,7 +57,7 @@ error, expected a string enum, not a dict`.
 ```python
 import bpy
 
-with bpy.context.temp_override(active_object=my_obj, selected_editable_objects=[my_obj]):
+with bpy.context.temp_override(active_object=my_obj, selected_objects=[my_obj]):
     bpy.ops.object.delete()
 ```
 
@@ -66,10 +66,15 @@ have put in the dict. It restores the previous context on exit, even
 on exception. It is supported on 3.2+ and is the only override path
 on 4.0+.
 
-Override the key the operator actually reads. `transform_apply` and
-similar operators act on `selected_editable_objects`, so
-`selected_objects=[obj]` alone does not narrow them to one object; use
-`selected_editable_objects=[obj]`.
+Override the key the operator actually reads; the wrong key is ignored
+without an error. `object.delete` loops `selected_objects`: with
+`selected_editable_objects=[my_obj]` instead it deletes whatever is
+selected in the scene and `my_obj` survives (measured on 4.5 LTS and
+5.2 LTS). `transform_apply` and similar operators act on
+`selected_editable_objects`, so `selected_objects=[obj]` alone does not
+narrow them to one object; use `selected_editable_objects=[obj]`. To
+delete one known object, `bpy.data.objects.remove(obj, do_unlink=True)`
+needs no context at all.
 
 ## When you also need a window override
 
