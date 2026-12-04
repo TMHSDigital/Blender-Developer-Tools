@@ -94,6 +94,39 @@ as `export-preset-axis` number their own checks independently.
 10 and 11 are skipped on purpose. The repo's shared render gates use them
 (framing and asset quality), so a template never reuses them.
 
+## Report and output names
+
+`--report PATH` writes one JSON object describing the run. It is written on
+success and on every failure after argument parsing (a usage error, exit 2,
+writes nothing), so a job can gate on data instead of parsing stdout:
+
+```json
+{
+  "input": "crate.glb",
+  "preset": "unity",
+  "blender": "5.2.1 LTS",
+  "largest_extent_m": 2.0,
+  "source_tris": 968,
+  "lods": [
+    {"file": "out/crate_lod0.glb", "budget": 1024, "tris": 968},
+    {"file": "out/crate_lod1.glb", "budget": 256, "tris": 254}
+  ],
+  "collider": {"kind": "convex", "file": "out/crate_collider.glb", "verts": 42},
+  "error": null,
+  "exit_code": 0
+}
+```
+
+On a failure `exit_code` is the code from the table above, `error` is the
+message printed to stderr, and the measurements hold what was taken before
+the failing check (`null` or an empty list for the rest; a `file` stays
+`null` until that file has been exported). If the report itself cannot be
+written, the run exits 6 unless it was already failing.
+
+`--name STEM` prefixes the outputs (`STEM_lod0.glb`, `STEM_collider.glb`) so
+several assets can share one `--outdir`. Without it the names stay
+`lod0.glb` and `collider.glb`.
+
 ## Expected environment
 
 - Blender on the system `PATH` (or invoked by absolute path).

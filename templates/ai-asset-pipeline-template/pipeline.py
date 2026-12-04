@@ -7,7 +7,9 @@
 #       --preset unity \
 #       --lod-budgets 1024,256,64 \
 #       --collider convex \
-#       --draco
+#       --draco \
+#       --name crate \
+#       --report /path/to/out/crate.json
 #
 # Everything after the `--` token is forwarded to this script as sys.argv.
 # Anything before `--` is consumed by Blender itself.
@@ -23,6 +25,8 @@
 # into one object before the LOD chain, so nothing is dropped.
 # Exit codes follow templates/headless-batch-script-template/script.py:
 #   0 success, 2+ distinct failure modes, argparse usage also exits 2.
+# --report PATH writes the run as JSON (measurements, files written, exit
+# code, and the error on a failure) so a job can gate on data, not on stdout.
 #
 # References:
 #   docs.blender.org/manual/en/latest/advanced/command_line/arguments.html
@@ -31,6 +35,7 @@
 
 import argparse
 import collections
+import json
 import os
 import sys
 
@@ -79,6 +84,19 @@ def parse_args(argv):
         "--draco",
         action="store_true",
         help="Enable glTF Draco mesh compression on export.",
+    )
+    parser.add_argument(
+        "--name",
+        default=None,
+        metavar="STEM",
+        help="Prefix output files: STEM_lod0.glb, STEM_collider.glb, so several "
+             "assets can share one --outdir (default: lod0.glb, collider.glb).",
+    )
+    parser.add_argument(
+        "--report",
+        default=None,
+        metavar="PATH",
+        help="Write a JSON report of the run to PATH, on success and on failure.",
     )
     return parser.parse_args(script_args)
 
@@ -348,40 +366,45 @@ def glb_magic_ok(path):
         return False
 
 
-def main():
-    args = parse_args(sys.argv)
+def fail(report, code, message):
+    """Print the error, record it in the report, and hand back the exit code."""
+    print(f"ERROR: {message}", file=sys.stderr)
+    report["error"] = message
+    return code
 
+
+def out_name(args, base):
+    return f"{args.name}_{base}" if args.name else base
+
+
+def run(args, report):
     budgets = parse_budgets(args.lod_budgets)
     if budgets is None:
-        print(
-            "ERROR: --lod-budgets must be comma-separated positive ints, strictly decreasing",
-            file=sys.stderr,
+        return fail(
+            report,
+            4,
+            "--lod-budgets must be comma-separated positive ints, strictly decreasing",
         )
-        return 4
 
     if not os.path.isfile(args.input):
-        print(f"ERROR: input file missing: {args.input}", file=sys.stderr)
-        return 13  # not 2: that is argparse's usage exit
+        # 13, not 2: that is argparse's usage exit
+        return fail(report, 13, f"input file missing: {args.input}")
 
     if not glb_magic_ok(args.input):
-        print(f"ERROR: input is not a readable GLB: {args.input}", file=sys.stderr)
-        return 3
+        return fail(report, 3, f"input is not a readable GLB: {args.input}")
 
     if not os.path.isdir(args.outdir):
-        print(f"ERROR: outdir is not a directory: {args.outdir}", file=sys.stderr)
-        return 6
+        return fail(report, 6, f"outdir is not a directory: {args.outdir}")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     try:
         bpy.ops.import_scene.gltf(filepath=args.input.replace("\\", "/"))
     except RuntimeError as exc:
-        print(f"ERROR: glTF import failed: {exc}", file=sys.stderr)
-        return 3
+        return fail(report, 3, f"glTF import failed: {exc}")
 
     meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
     if not meshes:
-        print("ERROR: no mesh objects in the input GLB", file=sys.stderr)
-        return 5
+        return fail(report, 5, "no mesh objects in the input GLB")
 
     print(f"Found {len(meshes)} mesh object(s): {[o.name for o in meshes]}")
 
@@ -393,75 +416,98 @@ def main():
         apply_transforms([o for o in meshes if not rot_scale_is_identity(o)])
         hero = join_meshes(meshes)
     except RuntimeError as exc:
-        print(f"ERROR: transform apply or join failed: {exc}", file=sys.stderr)
-        return 12
+        return fail(report, 12, f"transform apply or join failed: {exc}")
     print(f"Joined {len(meshes)} part(s) into {hero.name}")
 
     scene = bpy.context.scene
     extent = largest_extent_m(hero, scene)
     print(f"largest_extent_m={extent:.4f}")
+    report["largest_extent_m"] = round(extent, 6)
     if not MIN_EXTENT_M <= extent <= MAX_EXTENT_M:
-        print(
-            f"ERROR: largest extent {extent:.4f} m is outside "
+        return fail(
+            report,
+            8,
+            f"largest extent {extent:.4f} m is outside "
             f"[{MIN_EXTENT_M}, {MAX_EXTENT_M}] m; check the source units",
-            file=sys.stderr,
         )
-        return 8
 
     origin_to_base(hero)
     recalc_normals(hero)
     src_tris = evaluated_triangle_count(hero)
     print(f"evaluated_tris={src_tris} object={hero.name}")
+    report["source_tris"] = src_tris
 
     lods = make_lod_chain(hero, budgets)
     for lod, budget in zip(lods, budgets):
         tris = evaluated_triangle_count(lod)
         print(f"{lod.name} budget={budget} evaluated_tris={tris}")
+        report["lods"].append({"file": None, "budget": budget, "tris": tris})
         if tris > budget:
-            print(
-                f"ERROR: {lod.name} has {tris} triangles, over its budget of {budget}",
-                file=sys.stderr,
-            )
-            return 9
+            return fail(report, 9, f"{lod.name} has {tris} triangles, over its budget of {budget}")
 
     collider = None
     if args.collider == "convex":
         collider = convex_hull_collider(hero)
         print(f"collider={collider.name} verts={len(collider.data.vertices)}")
+        report["collider"] = {"kind": "convex", "file": None, "verts": len(collider.data.vertices)}
         if not is_closed_hull(collider.data):
-            print(
-                f"ERROR: convex collider {collider.name} is not a closed hull",
-                file=sys.stderr,
-            )
-            return 7
+            return fail(report, 7, f"convex collider {collider.name} is not a closed hull")
     elif args.collider == "box":
         collider = box_collider(hero)
         print(f"collider={collider.name} verts={len(collider.data.vertices)}")
+        report["collider"] = {"kind": "box", "file": None, "verts": len(collider.data.vertices)}
 
     written = []
     try:
         for i, lod in enumerate(lods):
             select_only(lod)
-            path = os.path.join(args.outdir, f"lod{i}.glb").replace("\\", "/")
+            path = os.path.join(args.outdir, out_name(args, f"lod{i}.glb")).replace("\\", "/")
             export_preset(path, args.preset, args.draco)
             written.append(path)
+            report["lods"][i]["file"] = path
             print(f"Wrote {path}")
         if collider is not None:
             select_only(collider)
-            path = os.path.join(args.outdir, "collider.glb").replace("\\", "/")
+            path = os.path.join(args.outdir, out_name(args, "collider.glb")).replace("\\", "/")
             export_preset(path, args.preset, args.draco)
             written.append(path)
+            report["collider"]["file"] = path
             print(f"Wrote {path}")
     except RuntimeError as exc:
-        print(f"ERROR: glTF export failed: {exc}", file=sys.stderr)
-        return 6
+        return fail(report, 6, f"glTF export failed: {exc}")
 
     for path in written:
         if not (os.path.isfile(path) and os.path.getsize(path) > 0):
-            print(f"ERROR: export produced no file: {path}", file=sys.stderr)
-            return 6
+            return fail(report, 6, f"export produced no file: {path}")
 
     return 0
+
+
+def main():
+    args = parse_args(sys.argv)
+    # Filled in as the run gets further; on a failure it holds what was
+    # measured up to the failing check, plus "error".
+    report = {
+        "input": args.input,
+        "preset": args.preset,
+        "blender": bpy.app.version_string,
+        "largest_extent_m": None,
+        "source_tris": None,
+        "lods": [],
+        "collider": None,
+        "error": None,
+    }
+    code = run(args, report)
+    report["exit_code"] = code
+    if args.report:
+        try:
+            with open(args.report, "w", encoding="utf-8") as handle:
+                json.dump(report, handle, indent=2)
+                handle.write("\n")
+        except OSError as exc:
+            print(f"ERROR: could not write --report {args.report}: {exc}", file=sys.stderr)
+            return code or 6
+    return code
 
 
 if __name__ == "__main__":

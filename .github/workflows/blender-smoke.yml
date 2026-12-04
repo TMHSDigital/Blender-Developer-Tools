@@ -346,10 +346,28 @@ jobs:
             --outdir "$RUNNER_TEMP/out/pipeline" \
             --preset unity \
             --lod-budgets 1024,256,64 \
-            --collider convex
+            --collider convex \
+            --report "$RUNNER_TEMP/out/pipeline/report.json"
           test -s "$RUNNER_TEMP/out/pipeline/lod0.glb" || { echo "::error::lod0 missing/empty"; exit 1; }
           test -s "$RUNNER_TEMP/out/pipeline/collider.glb" || { echo "::error::collider missing/empty"; exit 1; }
           head -c4 "$RUNNER_TEMP/out/pipeline/lod0.glb" | grep -q "glTF" || { echo "::error::lod0 not a glTF binary"; exit 1; }
+          # #569: the report is the run as data; every file it names must exist
+          python3 tests/smoke/check_pipeline_report.py "$RUNNER_TEMP/out/pipeline/report.json" \
+            --exit-code 0 --lods 3 --collider convex
+
+      - name: Pipeline template --name keeps two assets apart in one outdir
+        if: matrix.shard == 0
+        run: |
+          set -euo pipefail
+          xvfb-run -a "$BLENDER" --background --python-exit-code 1 --python templates/ai-asset-pipeline-template/pipeline.py -- \
+            --input "$RUNNER_TEMP/out/pipeline_src.glb" \
+            --outdir "$RUNNER_TEMP/out/pipeline" \
+            --preset unity --collider box --name second \
+            --report "$RUNNER_TEMP/out/pipeline/second.json"
+          test -s "$RUNNER_TEMP/out/pipeline/second_lod0.glb" || { echo "::error::second_lod0 missing/empty"; exit 1; }
+          test -s "$RUNNER_TEMP/out/pipeline/lod0.glb" || { echo "::error::the first asset's lod0 was replaced"; exit 1; }
+          python3 tests/smoke/check_pipeline_report.py "$RUNNER_TEMP/out/pipeline/second.json" \
+            --exit-code 0 --lods 3 --collider box
 
       - name: Headless pipeline template missing input returns exit 13
         if: matrix.shard == 0
@@ -358,11 +376,15 @@ jobs:
           xvfb-run -a "$BLENDER" --background --python-exit-code 1 --python templates/ai-asset-pipeline-template/pipeline.py -- \
             --input "$RUNNER_TEMP/out/does-not-exist.glb" \
             --outdir "$RUNNER_TEMP/out/pipeline" \
-            --preset unity
+            --preset unity \
+            --report "$RUNNER_TEMP/out/pipeline/missing.json"
           code=$?
           set -e
           [ "$code" -eq 13 ] || { echo "::error::expected exit 13 for missing input, got $code"; exit 1; }
           echo "missing-input exit code = $code (correct)"
+          # #569: a failure writes the report too, with the code and the message
+          python3 tests/smoke/check_pipeline_report.py "$RUNNER_TEMP/out/pipeline/missing.json" \
+            --exit-code 13 --error "input file missing"
 
       - name: Pipeline template keeps every part of a shared-mesh, parented GLB (#462, #467)
         if: matrix.shard == 0
