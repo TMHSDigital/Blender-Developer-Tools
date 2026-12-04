@@ -341,7 +341,9 @@ jobs:
 
       - name: Check every workflow action is pinned to a full commit SHA
         run: |
-          bad=$(grep -rnE '^\s*(-\s+)?uses:\s+[^./ ]' .github/workflows \
+          # templates/*/.github/workflows ship to users and are never run by
+          # GitHub here, so they are checked beside this repo's own (#557).
+          bad=$(grep -rnE '^\s*(-\s+)?uses:\s+[^./ ]' .github/workflows templates/*/.github/workflows \
             | grep -vE 'uses:\s+\S+@[0-9a-f]{40}(\s|$)' || true)
           if [ -n "$bad" ]; then
             echo "$bad"

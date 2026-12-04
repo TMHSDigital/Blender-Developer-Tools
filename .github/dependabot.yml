@@ -1,7 +1,13 @@
 version: 2
 updates:
+  # The extension template ships its own workflow, and tests/test_template_ci.py
+  # requires its action pins to equal this repo's. Both directories are in one
+  # entry and one group so a bump moves them in the same PR (#557). A non-root
+  # directory is scanned for workflow files directly, hence the full path.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/templates/extension-addon-template/.github/workflows"
     schedule:
       interval: "weekly"
     target-branch: "main"
