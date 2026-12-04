@@ -13,7 +13,10 @@ Targets Blender 4.5 LTS and 5.x.
   unregister.
 - `tests/check_register.py` -- a headless register/unregister round-trip
   that finds your classes and ID properties itself, so it keeps working as
-  the add-on grows.
+  the add-on grows. It checks every registrable class in the package and
+  every property bound on an ID type (Scene, Object, Armature, Image, ...)
+  or on one of the non-ID types its `EXTRA_OWNERS` lists (bones, view
+  layers, nodes); add a type there if you bind on something else.
 - `.github/workflows/blender.yml` -- CI on Blender 4.5 LTS and 5.2 LTS:
   builds the package and runs the round-trip (see Continuous integration).
 
@@ -88,6 +91,8 @@ Run the round-trip locally the same way:
 blender --background --factory-startup --python-exit-code 1 --python tests/check_register.py
 # Falsifier: skip unregister; must exit 4
 blender --background --factory-startup --python-exit-code 1 --python tests/check_register.py -- --skip-unregister
+# Falsifier: leave one property bound on bpy.types.Armature; must exit 4
+blender --background --factory-startup --python-exit-code 1 --python tests/check_register.py -- --leak-property
 ```
 
 If you raise `blender_version_min`, drop the matrix series below it.

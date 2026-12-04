@@ -314,6 +314,20 @@ jobs:
           set -e
           [ "$code" -eq 4 ] || { echo "::error::skipped unregister exited $code, expected 4"; exit 1; }
 
+      - name: Falsifier - template register check sees a property left on a non-Scene type (exit 4)
+        if: matrix.shard == 0
+        run: |
+          # #552: the check once looked at seven ID types only. Armature was not one.
+          set +e
+          out=$("$BLENDER" --background --factory-startup --python-exit-code 1 \
+            --python templates/extension-addon-template/tests/check_register.py -- --leak-property 2>&1)
+          code=$?
+          set -e
+          echo "$out" | tail -5
+          [ "$code" -eq 4 ] || { echo "::error::leaked Armature property exited $code, expected 4"; exit 1; }
+          echo "$out" | grep -q "Armature.check_register_leak" \
+            || { echo "::error::exit 4 did not name Armature.check_register_leak"; exit 1; }
+
       - name: Build pipeline template fixture GLB
         if: matrix.shard == 0
         run: |

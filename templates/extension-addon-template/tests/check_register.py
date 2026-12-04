@@ -1,7 +1,7 @@
 """Register/unregister round-trip for this add-on, headless. Copy it with the template.
 
     blender --background --factory-startup --python-exit-code 1 \
-        --python tests/check_register.py [-- --skip-unregister]
+        --python tests/check_register.py [-- --skip-unregister | --leak-property]
 
 Loads the add-on package (the directory above tests/) under the module name
 Blender gives an installed extension, then:
@@ -9,15 +9,26 @@ Blender gives an installed extension, then:
 1. register(): every bpy.types class the package defines must be registered,
    and register() must add something (exit 3 otherwise);
 2. unregister(): every one of those classes must be gone, and every property
-   register() added to an ID type (Scene.my_addon = PointerProperty(...))
+   register() added to a Blender type (Scene.my_addon = PointerProperty(...))
    must be deleted again (exit 4 names what survived);
 3. register() and unregister() a second time: a non-symmetric pair usually
    fails here, on the re-register (exit 3).
 
 Generic: it finds the classes and properties by comparing before and after,
 so it keeps working as you add operators, panels and property groups.
---skip-unregister is the falsifier: it skips step 2's unregister and must
-exit 4. Exit 0 means the lifecycle is symmetric on this Blender.
+
+What it covers. Classes: every class in the package that Blender can register
+(anything with is_registered: operators, panels, menus, property groups,
+preferences, nodes, node trees, sockets, gizmos, render engines, ...).
+Properties: every ID type (Scene, Object, Armature, Camera, Image, NodeTree,
+Action, ...) plus the non-ID types in EXTRA_OWNERS (bones, view layers, nodes,
+...). A property bound on a type outside both is not seen: add the type to
+EXTRA_OWNERS.
+
+Two falsifiers, both must exit 4: --skip-unregister skips step 2's unregister;
+--leak-property binds one extra property on bpy.types.Armature after
+register() and never deletes it, the way a forgotten `del` would. Exit 0 means
+the lifecycle is symmetric on this Blender.
 """
 import importlib.util
 import inspect
@@ -31,10 +42,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PKG_DIR = os.path.dirname(HERE)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 SKIP_UNREGISTER = "--skip-unregister" in ARGS
-BASES = (bpy.types.Operator, bpy.types.Panel, bpy.types.Menu, bpy.types.UIList,
-         bpy.types.PropertyGroup, bpy.types.AddonPreferences, bpy.types.Header)
-ID_TYPES = (bpy.types.Scene, bpy.types.Object, bpy.types.Mesh, bpy.types.Material,
-            bpy.types.WindowManager, bpy.types.World, bpy.types.Collection)
+LEAK_PROPERTY = "--leak-property" in ARGS
+LEAK_NAME = "check_register_leak"
+# Non-ID types add-ons bind properties on. ID types are found, not listed.
+EXTRA_OWNERS = ("Bone", "PoseBone", "EditBone", "ViewLayer", "Node", "NodeSocket",
+                "Strip", "Sequence", "Region", "Area", "Screen", "Window")
 
 
 def fail(msg, code):
@@ -42,18 +54,29 @@ def fail(msg, code):
     return code
 
 
+def property_owners():
+    """Every ID type this Blender has, plus EXTRA_OWNERS that exist on it."""
+    owners = {}
+    for name in dir(bpy.types):
+        t = getattr(bpy.types, name, None)
+        if isinstance(t, type) and hasattr(t, "bl_rna") and (
+                issubclass(t, bpy.types.ID) or name in EXTRA_OWNERS):
+            owners[name] = t
+    return owners
+
+
 def id_props():
-    return {(t.__name__, p) for t in ID_TYPES for p in t.bl_rna.properties.keys()}
+    return {(name, p) for name, t in property_owners().items() for p in t.bl_rna.properties.keys()}
 
 
 def package_classes(pkg_name):
-    """bpy.types subclasses defined in the package or its submodules."""
+    """Registrable bpy.types subclasses defined in the package or its submodules."""
     found = set()
     for name, m in list(sys.modules.items()):
         if name != pkg_name and not name.startswith(pkg_name + "."):
             continue
         for _attr, obj in inspect.getmembers(m, inspect.isclass):
-            if issubclass(obj, BASES) and obj not in BASES and (
+            if issubclass(obj, bpy.types.bpy_struct) and hasattr(obj, "is_registered") and (
                     obj.__module__ == pkg_name or obj.__module__.startswith(pkg_name + ".")):
                 found.add(obj)
     return found
@@ -83,6 +106,9 @@ def main():
     before = id_props()
 
     pkg.register()
+    if LEAK_PROPERTY:
+        # stands in for a register() that binds a property unregister() forgets
+        setattr(bpy.types.Armature, LEAK_NAME, bpy.props.IntProperty())
     added = id_props() - before
     missing = sorted(c.__name__ for c in classes if not c.is_registered)
     if missing:
