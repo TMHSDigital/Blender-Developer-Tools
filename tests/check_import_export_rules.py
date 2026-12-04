@@ -122,12 +122,56 @@ def check_text(rel, text):
     return errors
 
 
+# The rule's "required pattern" inlines the apply sequence that skill
+# ai-mesh-cleanup defines as helpers. The rule once kept an older, shorter
+# version that raised on shared mesh data and skipped parented and
+# rotation-only nodes (#551). Each skill helper must exist, and the marker of
+# what it does must be in the rule's block.
+APPLY_RULE = "rules/validate-imported-mesh-scale.mdc"
+APPLY_SKILL = "skills/ai-mesh-cleanup/SKILL.md"
+APPLY_STEPS = (
+    ("isolate_mesh_data", r"\.data\.users\s*>\s*1", "copy shared mesh data (data.users > 1)"),
+    ("clear_parent_keep_transform", r"\.parent\s*=\s*None", "unparent keeping matrix_world"),
+    ("rot_scale_is_identity", r"matrix_world\.to_3x3\(\)", "gate on rotation and scale from matrix_world"),
+)
+REQUIRED_BLOCK_RE = re.compile(r"^## The required pattern\s+```python\n(.*?)^```", re.M | re.S)
+
+
+def check_apply_pattern(rule_text, skill_text):
+    match = REQUIRED_BLOCK_RE.search(rule_text.replace("\r\n", "\n"))
+    if not match:
+        return [f"{APPLY_RULE}: no python block under '## The required pattern'"]
+    block = match.group(1)
+    errors = []
+    for helper, marker, what in APPLY_STEPS:
+        if f"def {helper}(" not in skill_text:
+            errors.append(
+                f"{APPLY_SKILL}: helper {helper} is gone or renamed; "
+                f"bring {APPLY_RULE} and tests/check_import_export_rules.py in step"
+            )
+        if not re.search(marker, block):
+            errors.append(
+                f"{APPLY_RULE}: the required pattern does not {what}, "
+                f"which {APPLY_SKILL} does in {helper}"
+            )
+    if "transform_apply" not in block:
+        errors.append(f"{APPLY_RULE}: the required pattern never calls transform_apply")
+    return errors
+
+
 def main(argv):
     errors = []
     for rule in REQUIRED_RULES:
         path = os.path.join(ROOT, rule)
         if not os.path.isfile(path):
             errors.append(f"missing rule file {rule}")
+
+    rule_path, skill_path = os.path.join(ROOT, APPLY_RULE), os.path.join(ROOT, APPLY_SKILL)
+    if os.path.isfile(rule_path) and os.path.isfile(skill_path):
+        errors.extend(check_apply_pattern(
+            open(rule_path, encoding="utf-8").read(), open(skill_path, encoding="utf-8").read()))
+    else:
+        errors.append(f"missing {APPLY_RULE} or {APPLY_SKILL}")
 
     extra = argv[1:]
     for path in scan_paths(extra):
