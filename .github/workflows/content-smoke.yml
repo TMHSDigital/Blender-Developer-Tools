@@ -60,13 +60,8 @@ jobs:
           set -euo pipefail
           series="${{ matrix.series }}"
           base="https://download.blender.org/release/Blender${series}/"
-          file=$(curl -fsSL "$base" \
-            | grep -oE "blender-${series}\.[0-9]+-linux-x64\.tar\.xz" \
-            | sort -V | uniq | tail -1)
-          if [ -z "$file" ]; then
-            echo "::error::Could not resolve a linux-x64 build for Blender ${series} at $base"
-            exit 1
-          fi
+          # same resolution as blender-smoke.yml: retried on every error (#548)
+          file=$(bash .github/scripts/resolve-blender.sh "$series")
           version="${file#blender-}"
           version="${version%-linux-x64.tar.xz}"
           echo "base=$base" >> "$GITHUB_OUTPUT"

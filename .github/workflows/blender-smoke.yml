@@ -82,12 +82,16 @@ jobs:
     if: github.event.action != 'labeled' || github.event.label.name == 'needs-5.1'
     outputs:
       series: ${{ steps.set.outputs.series }}
+      builds: ${{ steps.set.outputs.builds }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
       - id: set
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_ACTION: ${{ github.event.action }}
           DISPATCH_SERIES: ${{ github.event.inputs.series }}
+          DISPATCH_SWEEP: ${{ github.event.inputs.sweep }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
           set -euo pipefail
@@ -104,6 +108,22 @@ jobs:
           fi
           echo "series=$json" >> "$GITHUB_OUTPUT"
           echo "Smoke matrix: $json"
+          # Resolve each series' newest point release here, once per run
+          # (#548): the listing 403s now and then, and one fetch per matrix
+          # job (9 to 15 a run) failed the weekly run twice. Every shard then
+          # tests the same build. The showcase sweep always runs on 5.2.
+          resolve=$(printf '%s' "$json" | tr -d '[]"' | tr ',' '\n')
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DISPATCH_SWEEP" = "true" ]; then
+            resolve=$(printf '%s\n5.2\n' "$resolve" | sort -u)
+          fi
+          builds=""
+          for s in $resolve; do
+            file=$(bash .github/scripts/resolve-blender.sh "$s")
+            builds="${builds:+$builds,}\"$s\":\"$file\""
+          done
+          builds="{$builds}"
+          echo "builds=$builds" >> "$GITHUB_OUTPUT"
+          echo "Builds: $builds"
 
   smoke:
     # The catalog (a cold Blender launch per happy path and per falsifier) is
@@ -143,17 +163,16 @@ jobs:
 
       - name: Resolve Blender ${{ matrix.series }}
         id: resolve
+        env:
+          # the highest point release of this series, listed once by resolve-matrix
+          FILE: ${{ fromJSON(needs.resolve-matrix.outputs.builds)[matrix.series] }}
         run: |
           set -euo pipefail
           series="${{ matrix.series }}"
           base="https://download.blender.org/release/Blender${series}/"
-          echo "Listing $base"
-          # pick the highest point release for this series (linux x64 portable)
-          file=$(curl -fsSL "$base" \
-            | grep -oE "blender-${series}\.[0-9]+-linux-x64\.tar\.xz" \
-            | sort -V | uniq | tail -1)
+          file="$FILE"
           if [ -z "$file" ]; then
-            echo "::error::Could not resolve a linux-x64 build for Blender ${series} at $base"
+            echo "::error::resolve-matrix resolved no build for Blender ${series}"
             exit 1
           fi
           version="${file#blender-}"
@@ -484,7 +503,10 @@ jobs:
     # minutes (cancelled on 2026-10-12, #482), so it is its own job, fanned out
     # over four jobs by piece (check_falsifier_targets.py --shard K/N).
     name: Showcase falsifier sweep ${{ matrix.shard }}/4 (5.2)
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.sweep)
+    needs: resolve-matrix
+    if: >-
+      needs.resolve-matrix.result == 'success' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.sweep))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -504,14 +526,14 @@ jobs:
 
       - name: Resolve Blender 5.2
         id: resolve
+        env:
+          FILE: ${{ fromJSON(needs.resolve-matrix.outputs.builds)['5.2'] }}
         run: |
           set -euo pipefail
           base="https://download.blender.org/release/Blender5.2/"
-          file=$(curl -fsSL "$base" \
-            | grep -oE "blender-5\.2\.[0-9]+-linux-x64\.tar\.xz" \
-            | sort -V | uniq | tail -1)
+          file="$FILE"
           if [ -z "$file" ]; then
-            echo "::error::Could not resolve a linux-x64 build for Blender 5.2 at $base"
+            echo "::error::resolve-matrix resolved no build for Blender 5.2"
             exit 1
           fi
           version="${file#blender-}"
@@ -566,7 +588,7 @@ jobs:
     # A red or cancelled weekly run used to go unnoticed (#482): open an issue,
     # or comment on the one already open, so the cron is never silently red.
     name: Report a failed weekly run
-    needs: [smoke, showcase-sweep]
+    needs: [resolve-matrix, smoke, showcase-sweep]
     if: >-
       always() && github.event_name == 'schedule' &&
       (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))

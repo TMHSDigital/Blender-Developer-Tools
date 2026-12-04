@@ -419,6 +419,9 @@ jobs:
       - name: Release gate fails closed (stubbed gh)
         run: python3 tests/test_release_gate.py -v
 
+      - name: Blender build resolver tests (stubbed curl)
+        run: python3 tests/test_resolve_blender.py -v
+
       - name: Release bump detection (bump-kind.sh)
         run: python3 tests/test_bump_kind.py -v
 
