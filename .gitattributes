@@ -9,6 +9,17 @@
 *.py text eol=lf
 # Shell scripts run under bash in CI and Git Bash/WSL locally; CRLF breaks WSL.
 *.sh text eol=lf
+# Workflows, rules, templates, site scripts, and other text formats follow
+# the same LF convention to avoid whole-file line-ending churn.
+*.yml text eol=lf
+*.yaml text eol=lf
+*.mdc text eol=lf
+*.j2 text eol=lf
+*.toml text eol=lf
+*.svg text eol=lf
+*.js text eol=lf
+*.txt text eol=lf
+*.lock text eol=lf
 
 # Binary. Gallery stills and any future .blend fixtures.
 *.webp binary
