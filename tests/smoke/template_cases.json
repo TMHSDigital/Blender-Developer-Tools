@@ -1,0 +1,120 @@
+{
+  "_comment": "Template contract cases, run by tests/smoke/run_templates.py (#607). {out} is the output directory, {blender} the binary. A step is {\"blender\": [args]} or {\"python\": [script, args]}; it must exit expect_exit (default 0) and, if set, print expect_output. nonempty and magic check files after the steps. A case whose steps expect a non-zero exit is a falsifier. Every template needs at least one falsifier case.",
+  "fixtures": {
+    "input_scene": [
+      {"blender": ["--background", "--python-exit-code", "1", "--python", "tests/smoke/make_input.py", "--", "{out}/input.blend"]}
+    ],
+    "pipeline_glb": [
+      {"blender": ["--background", "--python-exit-code", "1", "--python", "tests/smoke/make_pipeline_glb.py", "--", "{out}/pipeline_src.glb"]}
+    ]
+  },
+  "cases": [
+    {
+      "name": "headless-gltf",
+      "template": "headless-batch-script-template",
+      "needs": ["input_scene"],
+      "steps": [
+        {"blender": ["--background", "{out}/input.blend", "--python-exit-code", "1", "--python", "templates/headless-batch-script-template/script.py", "--", "--output", "{out}/out.glb", "--apply-modifier", "SUBSURF"]}
+      ],
+      "magic": [["{out}/out.glb", "glTF"]]
+    },
+    {
+      "name": "headless-no-mesh",
+      "template": "headless-batch-script-template",
+      "needs": ["input_scene"],
+      "steps": [
+        {"blender": ["--background", "{out}/empty.blend", "--python-exit-code", "1", "--python", "templates/headless-batch-script-template/script.py", "--", "--output", "{out}/none.glb"], "expect_exit": 5}
+      ]
+    },
+    {
+      "name": "headless-modifier-order",
+      "template": "headless-batch-script-template",
+      "_comment": "stack.blend: a cube with a live SUBSURF (levels 1). SUBSURF then TRIANGULATE is 48 tris; the reversed order a non-first modifier_apply produces is 72 (#468).",
+      "needs": ["input_scene"],
+      "steps": [
+        {"blender": ["--background", "{out}/stack.blend", "--python-exit-code", "1", "--python", "templates/headless-batch-script-template/script.py", "--", "--output", "{out}/stack.glb", "--apply-modifier", "TRIANGULATE"]},
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "tests/smoke/check_glb_tris.py", "--", "{out}/stack.glb", "48"]}
+      ]
+    },
+    {
+      "name": "extension-register",
+      "template": "extension-addon-template",
+      "steps": [
+        {"blender": ["--background", "--factory-startup", "--python-exit-code", "1", "--python", "templates/extension-addon-template/tests/check_register.py"]}
+      ]
+    },
+    {
+      "name": "extension-register-skip-unregister",
+      "template": "extension-addon-template",
+      "steps": [
+        {"blender": ["--background", "--factory-startup", "--python-exit-code", "1", "--python", "templates/extension-addon-template/tests/check_register.py", "--", "--skip-unregister"], "expect_exit": 4}
+      ]
+    },
+    {
+      "name": "extension-register-leak-property",
+      "template": "extension-addon-template",
+      "_comment": "#552: the check once looked at seven ID types only. Armature was not one.",
+      "steps": [
+        {"blender": ["--background", "--factory-startup", "--python-exit-code", "1", "--python", "templates/extension-addon-template/tests/check_register.py", "--", "--leak-property"], "expect_exit": 4, "expect_output": "Armature.check_register_leak"}
+      ]
+    },
+    {
+      "name": "pipeline-unity",
+      "template": "ai-asset-pipeline-template",
+      "needs": ["pipeline_glb"],
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/pipeline_src.glb", "--outdir", "{out}/pipeline", "--preset", "unity", "--lod-budgets", "1024,256,64", "--collider", "convex", "--report", "{out}/pipeline/report.json"]},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline/report.json", "--exit-code", "0", "--lods", "3", "--collider", "convex"]}
+      ],
+      "nonempty": ["{out}/pipeline/collider.glb"],
+      "magic": [["{out}/pipeline/lod0.glb", "glTF"]]
+    },
+    {
+      "name": "pipeline-name-keeps-assets-apart",
+      "template": "ai-asset-pipeline-template",
+      "needs": ["pipeline_glb"],
+      "after": ["pipeline-unity"],
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/pipeline_src.glb", "--outdir", "{out}/pipeline", "--preset", "unity", "--collider", "box", "--name", "second", "--report", "{out}/pipeline/second.json"]},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline/second.json", "--exit-code", "0", "--lods", "3", "--collider", "box"]}
+      ],
+      "nonempty": ["{out}/pipeline/second_lod0.glb", "{out}/pipeline/lod0.glb"]
+    },
+    {
+      "name": "pipeline-missing-input",
+      "template": "ai-asset-pipeline-template",
+      "_comment": "#569: a failure writes the report too, with the code and the message.",
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/does-not-exist.glb", "--outdir", "{out}/pipeline", "--preset", "unity", "--report", "{out}/pipeline/missing.json"], "expect_exit": 13},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline/missing.json", "--exit-code", "13", "--error", "input file missing"]}
+      ]
+    },
+    {
+      "name": "pipeline-parented-shared-mesh",
+      "template": "ai-asset-pipeline-template",
+      "_comment": "#462, #467: root rotated 90 deg on X, scaled 2x, at z=3; Body plus two wheels sharing one mesh. lod0 must hold every part, grounded on its world minimum Z, with no node rotation or scale.",
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "tests/smoke/make_pipeline_glb.py", "--", "{out}/parented_src.glb", "--parented"]},
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/parented_src.glb", "--outdir", "{out}/pipeline_parented", "--preset", "unity", "--lod-budgets", "1024,256,64", "--collider", "convex"]},
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "tests/smoke/check_pipeline_glb.py", "--", "{out}/parented_src.glb", "{out}/pipeline_parented/lod0.glb"]}
+      ]
+    },
+    {
+      "name": "pipeline-rejects-2km-asset",
+      "template": "ai-asset-pipeline-template",
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "tests/smoke/make_pipeline_glb.py", "--", "{out}/huge_src.glb", "--radius", "1000"]},
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/huge_src.glb", "--outdir", "{out}/pipeline_huge", "--preset", "unity"], "expect_exit": 8}
+      ]
+    },
+    {
+      "name": "skill-render-cycles",
+      "_comment": "The headless-batch-scripting skill's render example (tmpl_render.py), not a template. Cycles (CPU) so this is reliable on GPU-less runners; the EEVEE-id regression itself is gated in run_smoke.py via engine assignment.",
+      "needs": ["input_scene"],
+      "steps": [
+        {"blender": ["--background", "{out}/input.blend", "--python-exit-code", "1", "--python", "tests/smoke/tmpl_render.py", "--", "--output", "{out}/render.png", "--engine", "CYCLES"]}
+      ],
+      "nonempty": ["{out}/render.png"]
+    }
+  ]
+}
