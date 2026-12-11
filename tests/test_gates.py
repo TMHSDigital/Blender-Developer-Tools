@@ -22,6 +22,7 @@ sys.path.insert(0, str(TESTS / "smoke"))
 
 import check_content_catalog as ccc  # noqa: E402
 import check_counts  # noqa: E402
+import check_engine_id as cei  # noqa: E402
 import check_example_rules as cer  # noqa: E402
 import check_falsifier_targets as cft  # noqa: E402
 import check_helper_drift as chd  # noqa: E402
@@ -390,6 +391,57 @@ class FalsifierTargets(unittest.TestCase):
     def test_no_falsifier_table(self):
         e = self.static("")
         self.assertTrue(any("no falsifier table" in m for _, m in e), e)
+
+
+class EngineId(unittest.TestCase):
+    """check_engine_id must judge or reject every EEVEE id it finds (#560)."""
+
+    # Each shape writes the id inverted (5.x gets the 4.x id) and must fail.
+    INVERTED = {
+        "statement form": (
+            "import bpy\n"
+            "if bpy.app.version >= (4, 2, 0):\n"
+            "    e = 'BLENDER_EEVEE'\n"
+            "else:\n"
+            "    e = 'BLENDER_EEVEE_NEXT'\n"
+        ),
+        "bound version": (
+            "import bpy\n"
+            "def eevee_engine_id():\n"
+            "    v = bpy.app.version\n"
+            "    return 'BLENDER_EEVEE' if v >= (4, 2, 0) else 'BLENDER_EEVEE_NEXT'\n"
+        ),
+        "parameterised resolver": (
+            "def eevee_engine_id(version):\n"
+            "    if version >= (4, 2, 0):\n"
+            "        return 'BLENDER_EEVEE'\n"
+            "    return 'BLENDER_EEVEE_NEXT'\n"
+        ),
+        "unconditional assignment": (
+            "import bpy\n"
+            "bpy.context.scene.render.engine = 'BLENDER_EEVEE'\n"
+        ),
+    }
+
+    def test_inverted_shapes_fail_and_exempt_marker_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for label, src in self.INVERTED.items():
+                path = write(root, "case.py", src)
+                _, _, fails = cei.check_file(str(path))
+                self.assertTrue(
+                    fails,
+                    f"shape '{label}' passed with 0 judged mappings and no failures",
+                )
+                # The same line, carrying the exempt marker, is accepted.
+                exempt = "\n".join(
+                    line + "  # engine-id-exempt: fixture" if "'BLENDER_EEVEE" in line else line
+                    for line in src.split("\n")
+                )
+                path = write(root, "case.py", exempt)
+                _, exempted, fails = cei.check_file(str(path))
+                self.assertEqual(fails, [], f"shape '{label}' exempt still failed: {fails}")
+                self.assertGreaterEqual(exempted, 1, label)
 
 
 if __name__ == "__main__":
