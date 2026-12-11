@@ -268,8 +268,12 @@ def unregister():
 ### Worked example: cleanup on exit (5.1+)
 
 ```python
+import atexit
+
 import bpy
 from bpy.app.handlers import persistent
+
+_log_handle = None  # open log file handle, set by your add-on's logging setup
 
 
 @persistent
@@ -284,16 +288,26 @@ def cleanup_on_exit(*args):
         _log_handle = None
 
 
+def _has_exit_pre():
+    return hasattr(bpy.app.handlers, "exit_pre")
+
+
 def register():
-    bpy.app.handlers.exit_pre.append(cleanup_on_exit)
+    if _has_exit_pre():
+        bpy.app.handlers.exit_pre.append(cleanup_on_exit)
+    else:
+        atexit.register(cleanup_on_exit)
 
 
 def unregister():
-    if cleanup_on_exit in bpy.app.handlers.exit_pre:
-        bpy.app.handlers.exit_pre.remove(cleanup_on_exit)
+    if _has_exit_pre():
+        if cleanup_on_exit in bpy.app.handlers.exit_pre:
+            bpy.app.handlers.exit_pre.remove(cleanup_on_exit)
+    else:
+        atexit.unregister(cleanup_on_exit)
 ```
 
-The `exit_pre` handler list is new in Blender 5.1. On 4.5 LTS, fall back to OS-level `atexit` registration, which fires later and has fewer guarantees about access to `bpy` state.
+The `exit_pre` handler list is new in Blender 5.1. On 4.5 LTS, `register()` falls back to OS-level `atexit` registration, which fires later and has fewer guarantees about access to `bpy` state. The block above takes both paths.
 
 ## Common AI mistakes
 
