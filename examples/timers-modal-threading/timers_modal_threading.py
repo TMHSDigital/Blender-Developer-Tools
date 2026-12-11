@@ -45,10 +45,15 @@ MODAL_TICKS = 3
 
 BACKGROUND_CHILD = r'''
 import bpy, os
+def quit_later():
+    bpy.ops.wm.quit_blender()
+    return None
 def fire():
     open(os.environ["BDT_TIMER_FIRED"], "w").write("fired")
     if not bpy.app.background:  # --windowed-background-child: quit once it has fired
-        bpy.ops.wm.quit_blender()
+        # Not from this first tick: on 5.3 a quit issued here left the windowed
+        # child running (#628). Quit from a later timer, as WINDOWED_CHILD does.
+        bpy.app.timers.register(quit_later, first_interval=0.5)
     return None
 bpy.app.timers.register(fire, first_interval=0.0)
 print("RESULT registered", bpy.app.timers.is_registered(fire))
@@ -242,8 +247,11 @@ def run_child(source, work, name, env_extra, background):
     try:
         r = subprocess.run(args, capture_output=True, text=True, timeout=TIMEOUT,
                            env=dict(os.environ, **env_extra))
-    except subprocess.TimeoutExpired:
-        return None, ""
+    except subprocess.TimeoutExpired as e:
+        # Keep what the child printed, so a hang reads as a hang.
+        parts = [p.decode(errors="replace") if isinstance(p, bytes) else p
+                 for p in (e.stdout, e.stderr) if p]
+        return None, "".join(parts)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -254,6 +262,9 @@ def check_background(work, windowed):
     registered = "RESULT registered True" in out
     print(f"{'windowed' if windowed else '--background'} timer child: exit {code}, "
           f"registered={registered}, fired={os.path.exists(fired)}")
+    if code is None:
+        print(out[-2000:])
+        return fail(f"the timer child did not exit within {TIMEOUT}s", 3)
     if code != 0 or not registered:
         print(out[-2000:])
         return fail("the --background child did not run or did not register its timer", 3)
