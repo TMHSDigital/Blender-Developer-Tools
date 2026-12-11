@@ -13,7 +13,7 @@ Use this skill when the user:
 - Needs a Unity, Godot, or Unreal export from Blender Python
 - Mentions Y-up, Z-up, centimeter scale, `export_yup`, `axis_forward`, or `axis_up`
 - Is about to pass FBX axis kwargs to `bpy.ops.export_scene.gltf`
-- Wants a headless preset the later `ai-asset-pipeline-template` can call
+- Wants a headless preset the [`ai-asset-pipeline-template`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/templates/ai-asset-pipeline-template) can call
 
 This skill is the export layer. It composes `ai-mesh-cleanup` (apply transforms, units), `depsgraph-and-evaluated-data` (`export_apply` ships evaluated mesh), and the `unapplied-scale-gltf` witness (`export_apply` does not bake object scale). It does not generate meshes.
 
