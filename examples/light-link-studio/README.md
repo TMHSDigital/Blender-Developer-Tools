@@ -33,8 +33,8 @@ most often misses or misaddresses.
 
 **What each check catches on failure:** inverting the link to the decoy
 collection (exit 6 — hero/decoy ratio collapses to 0.39x), an
-RNA move of the API onto the Light datablock (exit 3, guarded), a lost
-assignment read-back (exit 5), a link that doesn't restrict (exit 7, rise
+RNA move of the API onto the Light datablock (exit 3, guarded), a link
+that doesn't restrict (exit 7, rise
 below 50%), and a non-surgical restriction (exit 8, hero drift above 5%).
 
 **Version witness:** ObjectLightLinking API and the measured ratios match on
