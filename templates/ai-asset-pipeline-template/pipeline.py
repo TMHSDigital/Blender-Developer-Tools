@@ -41,6 +41,7 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Matrix
 
 
 def parse_args(argv):
@@ -209,9 +210,10 @@ def origin_to_base(obj):
     flat = [0.0] * (n * 3)
     mesh.vertices.foreach_get("co", flat)
     min_z = min(flat[2::3])
-    for i in range(n):
-        flat[i * 3 + 2] -= min_z
-    mesh.vertices.foreach_set("co", flat)
+    # Mesh.transform with shape_keys=True moves every key block too: with
+    # shape keys the evaluated mesh comes from the keys, not mesh.vertices,
+    # so shifting only the vertices would leave the geometry where it was.
+    mesh.transform(Matrix.Translation((0.0, 0.0, -min_z)), shape_keys=True)
     mesh.update()
     obj.location.z += min_z
 
