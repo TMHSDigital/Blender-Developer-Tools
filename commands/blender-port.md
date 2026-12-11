@@ -13,7 +13,11 @@ Port `$ARGUMENTS` to Blender 5.x, keeping 4.5 LTS working. Load the `porting-to-
 
    For a script: `blender --background --factory-startup --python-exit-code 1 --python <script> --`.
 2. Fix the first traceback, then run again. Repeat until it exits 0.
-3. If 4.5 LTS is still supported, run the same command on 4.5. Branch on the `bpy.app.version` tuple where the two versions need different code.
+3. If 4.5 LTS is still supported, run the same command on 4.5. Branch on the `bpy.app.version` tuple where the two versions need different code. This runs a script on both lines and reports the exact version each binary reports, with its exit code:
+
+   ```text
+   python "${CLAUDE_PLUGIN_ROOT}/tools/blender_matrix.py" <script> [--blender PATH ...] [-- script args]
+   ```
 4. Lint, then run the skill's grep recipes for the silent breaks the linter cannot see:
 
    ```text

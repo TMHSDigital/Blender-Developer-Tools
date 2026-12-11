@@ -478,6 +478,9 @@ jobs:
       - name: Plugin slash commands run shipped tools and name real skills (#610)
         run: python3 tests/test_plugin_commands.py -v
 
+      - name: blender_matrix.py picks one binary per series and reports each run (#612)
+        run: python3 tests/test_blender_matrix.py -v
+
       - name: Hero-drift tool exit-code tests
         run: python3 tests/test_measure_hero_drift.py -v
 
