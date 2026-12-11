@@ -9,6 +9,8 @@ or a typo in a key set turns this file red instead.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -302,6 +304,35 @@ class Counts(unittest.TestCase):
             (root / "showcase").mkdir()
             e = check_counts.check(root)
         self.assertTrue(any("snippets/s.py is 76 lines" in m for m in e), e)
+
+    def test_fix_rewrites_counts_and_syncs_the_cursor_manifest(self):
+        # #606: adding a skill or rule should not mean hand-editing every count.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for rel, text in (("skills/a/SKILL.md", "x"), ("skills/b/SKILL.md", "x"),
+                              ("skills/c/SKILL.md", "x"), ("rules/r.mdc", "x"),
+                              ("snippets/s.py", "a\nb\nc\nd\ne\n"), ("examples/e/README.md", "x"),
+                              ("examples/gallery.json", json.dumps({"examples": []})),
+                              (".cursor-plugin/plugin.json", json.dumps(
+                                  {"skills": ["skills/b/SKILL.md", "skills/gone/SKILL.md",
+                                              "skills/a/SKILL.md"], "rules": []}, indent=2) + "\n"),
+                              ("README.md", self.GOOD)):
+                write(root, rel, text)
+            (root / "CLAUDE.md").write_bytes(b"## Skills (2)\n\nAll 2 skills, CRLF kept.\r\n")
+            (root / "templates" / "t").mkdir(parents=True)
+            (root / "showcase").mkdir()
+            self.assertNotEqual(check_counts.check(root), [])
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = check_counts.main(["--root", str(root), "--fix"])
+            self.assertEqual(rc, 0, check_counts.check(root))
+            self.assertIn("3 skills, 1 rule", (root / "README.md").read_text(encoding="utf-8"))
+            self.assertEqual((root / "CLAUDE.md").read_bytes(),
+                             b"## Skills (3)\n\nAll 3 skills, CRLF kept.\r\n")
+            manifest = json.loads((root / ".cursor-plugin/plugin.json").read_text(encoding="utf-8"))
+            # existing order kept, the missing skill dropped, the new one appended
+            self.assertEqual(manifest["skills"], ["skills/b/SKILL.md", "skills/a/SKILL.md",
+                                                  "skills/c/SKILL.md"])
+            self.assertEqual(manifest["rules"], ["rules/r.mdc"])
 
 
 class ExampleRules(unittest.TestCase):
