@@ -56,8 +56,17 @@ def check() -> list[str]:
     return errors
 
 
+def unlinked_templates(root: Path = ROOT) -> list[str]:
+    """Templates no skill links to (#613): an agent working from the skills
+    never reaches them."""
+    skills = "\n".join(p.read_text(encoding="utf-8") for p in sorted((root / "skills").glob("*/SKILL.md")))
+    return [f"templates/{d.name} is linked from no skill (link templates/{d.name} in its owning skill)"
+            for d in sorted((root / "templates").iterdir())
+            if d.is_dir() and f"templates/{d.name}" not in skills]
+
+
 def main() -> int:
-    errors = check()
+    errors = check() + unlinked_templates()
     for e in errors:
         print(f"::error::{e}", file=sys.stderr)
     if errors:
