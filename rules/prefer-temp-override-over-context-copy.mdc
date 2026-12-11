@@ -49,8 +49,8 @@ bpy.ops.object.delete({
 ```
 
 Both forms ran with deprecation warnings on 3.2 to 3.6. On 4.0 and later
-(4.5 LTS, 5.x) they raise `TypeError: Calling operator "bpy.ops.object.delete"
-error, expected a string enum, not a dict`.
+(4.5 LTS, 5.x) they raise `ValueError: 1-2 args execution context is
+supported` (measured on 4.5.14 and 5.2.1).
 
 ## Right
 

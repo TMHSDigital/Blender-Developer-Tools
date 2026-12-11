@@ -436,6 +436,18 @@ before = set(bpy.data.meshes)
 bpy.ops.wm.usd_import(filepath=path)
 counts = [len(m.vertices) for m in bpy.data.meshes if m not in before]
 assert 16 in counts, counts  # the render-only array, not the 8-vertex viewport cube
+# #618: a Subdivision Surface ships tessellated, not as the 8-vertex cage
+for o in list(bpy.data.objects):
+    if o.name != "Cube" and o.type == "MESH":
+        bpy.data.objects.remove(o)
+cube.modifiers.remove(mod)
+cube.modifiers.new("Sub", "SUBSURF").levels = 2
+path = tmp("subsurf.usda")
+export_usd_with_render_evaluation(path)
+before = set(bpy.data.meshes)
+bpy.ops.wm.usd_import(filepath=path)
+counts = [len(m.vertices) for m in bpy.data.meshes if m not in before]
+assert 98 in counts, counts
 """,
         falsify=("evaluation_mode='RENDER'", "evaluation_mode='VIEWPORT'"),
     ),

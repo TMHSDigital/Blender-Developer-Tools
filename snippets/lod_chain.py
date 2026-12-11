@@ -3,8 +3,9 @@
 # and DECIMATE helper is duplicated from snippets/decimate_to_budget.py
 # rather than imported across files.
 #
-# Each LOD is a new object (source datablock is not mutated). A DECIMATE
-# COLLAPSE modifier is added only when that copy is over budget.
+# Each LOD is a new object built from the source's EVALUATED mesh, so its
+# modifiers (Mirror, Solidify, Array...) are in every LOD; the source is not
+# mutated. A DECIMATE COLLAPSE modifier is added only when over budget.
 #
 # Reference:
 #   https://docs.blender.org/api/5.1/bpy.types.Mesh.html#bpy.types.Mesh.calc_loop_triangles
@@ -38,8 +39,9 @@ def decimate_to_budget(obj, target_tris):
 
 def make_lod_chain(obj, budgets):
     lods = []
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     for i, budget in enumerate(budgets):
-        mesh = obj.data.copy()
+        mesh = bpy.data.meshes.new_from_object(evaluated)
         lod = bpy.data.objects.new(f"{obj.name}_LOD{i}", mesh)
         lod.matrix_world = obj.matrix_world.copy()
         bpy.context.scene.collection.objects.link(lod)
