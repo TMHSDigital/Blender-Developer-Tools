@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bpy_lint: flag the Blender Python anti-patterns this pack's rules describe.
 
-    python bpy_lint.py PATH [PATH ...] [--json] [--rule NAME ...]
+    python bpy_lint.py PATH [PATH ...] [--json] [--rule NAME ...] [--fix | --diff]
 
 Scans .py files (directories recursively) and prints one line per finding:
 
@@ -12,6 +12,12 @@ two in step). Detectors are static and deliberately narrow: each flags the
 pattern its rule's "What this rule flags" section names, so a hit is worth
 reading, and a clean run is not proof the code is right. Run the code on
 Blender 4.5 LTS and 5.2 LTS for that.
+
+A finding whose fix is a known rename names the replacement. --fix applies
+the renames that are exact and identical on 4.5 LTS and 5.x (`.sequences` ->
+`.strips` on a sequence editor, and the 1:1 Principled BSDF socket renames
+whose type did not change); --diff prints them as a unified diff instead.
+Everything else stays a finding for a person (#621).
 
 Silence one finding with a comment on the flagged line or the line above:
 
@@ -28,7 +34,8 @@ import os
 import re
 import sys
 import tokenize
-from dataclasses import asdict, dataclass
+import difflib
+from dataclasses import asdict, dataclass, field
 
 SKILL = {
     "always-free-bmesh": "mesh-editing-and-bmesh",
@@ -59,9 +66,26 @@ class Finding:
     rule: str
     message: str
     skill: str
+    replacement: str = ""
+    fixable: bool = False
+    # (line, start byte col, end byte col, new text) for --fix; not in the JSON
+    edit: tuple = field(default=None, repr=False, compare=False)
 
     def text(self) -> str:
-        return f"{self.path}:{self.line}: {self.rule}: {self.message} [skill: {self.skill}]"
+        fix = " (--fix)" if self.fixable else ""
+        return f"{self.path}:{self.line}: {self.rule}: {self.message}{fix} [skill: {self.skill}]"
+
+    def as_json(self) -> dict:
+        d = asdict(self)
+        del d["edit"]
+        return d
+
+
+class Fix:
+    """A detector's suggested replacement; `edit` set only when --fix may apply it."""
+
+    def __init__(self, replacement, edit=None):
+        self.replacement, self.edit = replacement, edit
 
 
 class File:
@@ -123,7 +147,46 @@ def d_vse_sequences(f: File):
             if (isinstance(parent, ast.IfExp) and parent.orelse is n
                     and "hasattr" in text(parent.test) and "strips" in text(parent.test)):
                 continue
-            yield n.lineno, f".{n.attr} is removed in 5.x; .strips/.strips_all exist on 4.5 too"
+            new = "strips" if n.attr == "sequences" else "strips_all"
+            edit = None
+            if (_is_sequence_editor(f, n.value) and n.end_lineno == n.lineno
+                    and not _deliberate(f, n, n.attr)):
+                edit = (n.lineno, n.end_col_offset - len(n.attr), n.end_col_offset, new)
+            yield n.lineno, (f".{n.attr} is removed in 5.x; use .{new} (exists on 4.5 too)",
+                             Fix(f".{new}", edit))
+
+
+def _deliberate(f: File, node, name: str) -> bool:
+    """Old API used on purpose: under a bpy.app.version branch, or under a test
+    that names it (`if hasattr(se, "sequences")`, `elif "Emission" in b.inputs`).
+    --fix leaves those alone; renaming them would break the branch's intent."""
+    if f.version_gated(node):
+        return True
+    # A file that tests for the old name anywhere handles both versions on
+    # purpose (vse-cut-list checks the 4.5 bridge under `if IS_5X: ... else:`).
+    for a in ast.walk(f.tree):
+        if isinstance(a, ast.Call) and text(a.func) == "hasattr" and len(a.args) == 2 \
+                and isinstance(a.args[1], ast.Constant) and a.args[1].value == name:
+            return True
+        if isinstance(a, ast.Compare) and isinstance(a.left, ast.Constant) \
+                and a.left.value == name and any(isinstance(o, (ast.In, ast.NotIn)) for o in a.ops):
+            return True
+    return False
+
+
+def _is_sequence_editor(f: File, node) -> bool:
+    """True when node is visibly a SequenceEditor: `....sequence_editor`, or a
+    name assigned from one in this file. Only then is .sequences -> .strips exact."""
+    owner = text(node)
+    if owner.endswith("sequence_editor"):
+        return True
+    if isinstance(node, ast.Name):
+        for a in ast.walk(f.tree):
+            if (isinstance(a, ast.Assign) and any(isinstance(t, ast.Name) and t.id == node.id
+                                                  for t in a.targets)
+                    and text(a.value).endswith("sequence_editor")):
+                return True
+    return False
 
 
 NORMALS = {"use_auto_smooth", "auto_smooth_angle", "calc_normals_split",
@@ -308,9 +371,21 @@ def d_action_fcurves(f: File):
                              "slot's channelbag")
 
 
-OLD_PRINCIPLED = {"Emission", "Specular", "Clearcoat", "Clearcoat Roughness", "Clearcoat Normal",
-                  "Subsurface", "Subsurface Color", "Transmission", "Transmission Roughness",
-                  "Sheen"}
+# 3.x name -> (4.0+ name or None if removed, exact): exact renames keep the
+# socket type and meaning, so --fix may apply them; the others need a person
+# (procedural-materials-and-shaders, "Principled BSDF socket names").
+OLD_PRINCIPLED = {
+    "Emission": ("Emission Color", True),
+    "Subsurface": ("Subsurface Weight", True),
+    "Clearcoat": ("Coat Weight", True),
+    "Clearcoat Roughness": ("Coat Roughness", True),
+    "Clearcoat Normal": ("Coat Normal", True),
+    "Sheen": ("Sheen Weight", True),
+    "Transmission": ("Transmission Weight", True),
+    "Specular": ("Specular IOR Level", False),  # same type, different response curve
+    "Subsurface Color": (None, False),  # subsurface now takes Base Color
+    "Transmission Roughness": (None, False),  # transmission now uses Roughness
+}
 
 
 def d_principled(f: File):
@@ -321,7 +396,25 @@ def d_principled(f: File):
         owner = text(n.value.value).lower()
         key = n.slice.value
         if isinstance(key, str) and key in OLD_PRINCIPLED:
-            yield n.lineno, f'inputs["{key}"] is a 3.x Principled BSDF name (KeyError on 4.5 and 5.x)'
+            new, exact = OLD_PRINCIPLED[key]
+            msg = f'inputs["{key}"] is a 3.x Principled BSDF name (KeyError on 4.5 and 5.x)'
+            if new is None:
+                yield n.lineno, msg + "; that input was removed (see the skill)"
+                continue
+            msg += f'; use "{new}"'
+            if not exact:
+                msg += " (not a drop-in: check the value)"
+            edit = None
+            lit = n.slice
+            # `elif "Emission" in bsdf.inputs: ...["Emission"]` is a deliberate
+            # fallback for an older Blender; renaming it would only duplicate
+            # the branch above, so it stays a finding for a person.
+            if exact and not _deliberate(f, n, key) and lit.lineno == lit.end_lineno:
+                src = f.lines[lit.lineno - 1].encode("utf-8")[lit.col_offset:lit.end_col_offset]
+                src = src.decode("utf-8")
+                if src[:1] in "\"'" and src[1:-1] == key:  # a plain literal, no prefix or escapes
+                    edit = (lit.lineno, lit.col_offset, lit.end_col_offset, src[0] + new + src[0])
+            yield n.lineno, (msg, Fix(f'"{new}"', edit))
         elif isinstance(key, int) and ("bsdf" in owner or "principled" in owner):
             yield n.lineno, f"{text(n)}: Principled inputs moved between releases; look them up by name"
 
@@ -433,11 +526,34 @@ def lint_source(path: str, src: str, rules=None) -> list[Finding]:
             continue
         seen = set()
         for line, msg in detect(f):
+            fix = None
+            if isinstance(msg, tuple):
+                msg, fix = msg
             if (line, msg) in seen or ignored(f, line, rule):
                 continue
             seen.add((line, msg))
-            out.append(Finding(path, line, rule, msg, SKILL[rule]))
+            out.append(Finding(path, line, rule, msg, SKILL[rule],
+                               replacement=fix.replacement if fix else "",
+                               fixable=bool(fix and fix.edit), edit=fix.edit if fix else None))
     return sorted(out, key=lambda x: (x.line, x.rule))
+
+
+def apply_fixes(src: str, findings) -> str:
+    """src with every fixable finding's edit applied (byte columns, per line)."""
+    lines = src.splitlines(keepends=True)
+    edits = sorted({x.edit for x in findings if x.fixable}, reverse=True)
+    for line, start, end, new in edits:
+        raw = lines[line - 1].encode("utf-8")
+        lines[line - 1] = (raw[:start] + new.encode("utf-8") + raw[end:]).decode("utf-8")
+    return "".join(lines)
+
+
+def _read(path):
+    """(text with its newlines kept, encoding) the way Python reads the file."""
+    with open(path, "rb") as fh:
+        encoding, _ = tokenize.detect_encoding(fh.readline)
+    with open(path, encoding=encoding, newline="") as fh:
+        return fh.read(), encoding
 
 
 def iter_files(paths):
@@ -457,8 +573,14 @@ def main(argv=None) -> int:
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--json", action="store_true", help="print findings as a JSON list")
     ap.add_argument("--rule", action="append", choices=sorted(DETECTORS), help="only these rules")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--fix", action="store_true",
+                      help="apply the exact renames in place, then report what is left")
+    mode.add_argument("--diff", action="store_true",
+                      help="print the exact renames as a unified diff; change nothing")
     args = ap.parse_args(argv)
     findings = []
+    fixed = 0
     for path in iter_files(args.paths):
         if not os.path.isfile(path):
             ap.error(f"no such file: {path}")
@@ -471,9 +593,26 @@ def main(argv=None) -> int:
             # one unreadable file must not end the scan of the others
             findings.append(Finding(shown, 1, "syntax", f"could not read: {exc}", "-"))
             continue
-        findings += lint_source(shown, src, args.rule)
+        found = lint_source(shown, src, args.rule)
+        if (args.fix or args.diff) and any(x.fixable for x in found):
+            raw, encoding = _read(path)
+            new = apply_fixes(raw, found)
+            if args.diff:
+                sys.stdout.writelines(difflib.unified_diff(
+                    raw.splitlines(keepends=True), new.splitlines(keepends=True),
+                    f"a/{shown}", f"b/{shown}"))
+            else:
+                with open(path, "w", encoding=encoding, newline="") as fh:
+                    fh.write(new)
+                fixed += sum(x.fixable for x in found)
+                found = lint_source(shown, new.removeprefix("\ufeff"), args.rule)
+        findings += found
+    if args.diff:
+        return 0
+    if args.fix:
+        print(f"bpy_lint: applied {fixed} fix(es)", file=sys.stderr)
     if args.json:
-        print(json.dumps([asdict(x) for x in findings], indent=2))
+        print(json.dumps([x.as_json() for x in findings], indent=2))
     else:
         for x in findings:
             print(x.text())
