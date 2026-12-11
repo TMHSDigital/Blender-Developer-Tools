@@ -118,7 +118,7 @@
   {"name": "hand-pump", "script": "showcase/hand-pump/hand_pump.py", "falsifiers": [{"args": ["--float-spout"], "expect_exit": 17}]},
   {"name": "signpost", "script": "showcase/signpost/signpost.py", "falsifiers": [{"args": ["--short-shoe"], "expect_exit": 16}]},
   {"name": "chopping-block", "script": "showcase/chopping-block/chopping_block.py", "falsifiers": [{"args": ["--fat-haft"], "expect_exit": 17}]},
-  {"name": "wooden-bucket", "script": "showcase/wooden-bucket/wooden_bucket.py", "falsifiers": [{"args": ["--short-staves"], "expect_exit": 16}]},
+  {"name": "wooden-bucket", "script": "showcase/wooden-bucket/wooden_bucket.py", "falsifiers": [{"args": ["--short-staves"], "expect_exit": 16, "expect_output": "--short-staves is the designed fail"}]},
   {"name": "wall-torch", "script": "showcase/wall-torch/wall_torch.py", "falsifiers": [{"args": ["--float-arm"], "expect_exit": 17}]},
   {"name": "tavern-stool", "script": "showcase/tavern-stool/tavern_stool.py", "falsifiers": [{"args": ["--short-legs"], "expect_exit": 16}]},
   {"name": "iron-cauldron", "script": "showcase/iron-cauldron/iron_cauldron.py", "falsifiers": [{"args": ["--short-legs"], "expect_exit": 16}]},
