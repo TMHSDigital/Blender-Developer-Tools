@@ -34,7 +34,7 @@ with tolerances printed on success:
   the same tolerance, measured against an independent Newell normal — not
   Blender's polygon normal (exit 9).
 - **Circumsphere.** Centroid on the origin (`0.000e+00`, tol 1e-6) and every
-  vertex equidistant from it: max deviation **8.956e-06** (exit 10/11).
+  vertex equidistant from it: max deviation **8.956e-06** (exit 14/15).
 - **Panel binding by class.** Exactly two materials; every 5-gon carries
   slot 1 (black), every 6-gon slot 0 (white). The builder assigns by
   `len(poly.vertices)`, and the check re-derives the expectation the same
