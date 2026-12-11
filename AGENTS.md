@@ -60,7 +60,9 @@ Blender-Developer-Tools/
   the last tag and releases only when at least one is release-worthy:
   - `feat:` triggers a minor bump
   - `fix:` triggers a patch bump
-  - `feat!:` / `fix!:` / `BREAKING CHANGE` triggers a major bump
+  - `feat!:` / `fix!:` / `BREAKING CHANGE` triggers a major bump from 1.0 on;
+    before 1.0 it cuts a minor with a warning, and 1.0.0 needs a
+    `Release-As: 1.0.0` footer in the release range (#593)
   - Other types (`chore:`, `docs:`, `ci:`, `refactor:`, etc.) do **not** cut a release: the
     workflow runs, decides there is nothing to release, and exits without a tag or version
     bump. A mixed push still releases if any commit in range is a `feat:`/`fix:`.

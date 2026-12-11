@@ -433,6 +433,9 @@ jobs:
       - name: Release bump detection (bump-kind.sh)
         run: python3 tests/test_bump_kind.py -v
 
+      - name: Release version arithmetic (next-version.sh)
+        run: python3 tests/test_next_version.py -v
+
       - name: Release notes generator
         run: python3 tests/test_release_notes.py -v
 

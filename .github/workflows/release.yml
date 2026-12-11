@@ -142,8 +142,6 @@ jobs:
           current="${{ steps.current.outputs.version }}"
           bump="${{ steps.bump.outputs.bump }}"
 
-          IFS='.' read -r major minor patch <<< "$current"
-
           # Initial release: VERSION already at 0.1.0 with no prior tag.
           # If there is no last tag and the bump type would otherwise advance
           # past 0.1.0, hold the version at 0.1.0 so the first release is
@@ -152,12 +150,11 @@ jobs:
           if [ -z "$last_tag" ]; then
             new_version="$current"
           else
-            case "$bump" in
-              major) major=$((major + 1)); minor=0; patch=0 ;;
-              minor) minor=$((minor + 1)); patch=0 ;;
-              patch) patch=$((patch + 1)) ;;
-            esac
-            new_version="$major.$minor.$patch"
+            # Before 1.0 a breaking marker cuts a minor; 1.0.0 needs an explicit
+            # `Release-As: X.Y.Z` footer in the range (#593).
+            release_as=$(git log "$last_tag..HEAD" --format='%B' \
+              | sed -n 's/^Release-As: *\([^ ]*\) *$/\1/p' | head -n 1)
+            new_version=$(bash .github/scripts/next-version.sh "$current" "$bump" "$release_as")
           fi
 
           echo "version=$new_version" >> "$GITHUB_OUTPUT"
