@@ -329,8 +329,9 @@ def _alpha_extent(path):
 
 
 def _silhouette_measure(scene, camera, hero, elements, stage, res):
+    # `elements` is not read here: the margin pass renders every visible
+    # object outside `stage`, a superset of `elements` | `hero` (#559).
     hero_set = set(hero)
-    margin_set = set(elements) | hero_set
     stage_set = set(stage)
 
     visible = [ob for ob in _renderables(scene) if ob not in stage_set]
@@ -393,7 +394,10 @@ def measure_framing(scene, camera, hero, elements, stage=(), strategy=DEFAULT_ST
     hero      — object or list: the subject the example is about (fill metric)
     elements  — list: everything that must clear the frame edges, including
                 placards, labels, comparison props, overlay markers
-                (hero is unioned in automatically)
+                (hero is unioned in automatically). Read by the
+                "projection" strategy. The "silhouette" strategy is
+                stricter: its margin matte holds every visible object
+                outside ``stage``, listed or not (#559).
     stage     — list: floor/wall/backdrop objects excluded from measurement
     strategy  — "silhouette" (default, exact) or "projection" (cheap, boxy)
     """
