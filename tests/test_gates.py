@@ -222,6 +222,16 @@ class HelperDrift(unittest.TestCase):
         })
         self.assertEqual(code, 0, out)
 
+    def test_the_old_zfight_algorithm_fails(self):
+        # #553: a centre-distance z-fight test never fires on two bodies
+        # sharing a plane; every copy must test the plane distance.
+        plane = ("def zfight_pairs(me):\n    return sum(1 for d in me if abs(d) <= COPLANAR_PLANE_EPS)\n")
+        centre = ("def zfight_pairs(me):\n    return sum(1 for d in me if d * d <= ZFIGHT_EPS)\n")
+        self.assertEqual(self.run_check({"a": plane})[0], 0)
+        code, out = self.run_check({"a": plane, "b": centre})
+        self.assertEqual(code, 1, out)
+        self.assertIn("b:zfight_pairs (no COPLANAR_PLANE_EPS)", out)
+
     def test_a_widely_copied_untracked_helper_fails(self):
         src = "def brand_new_helper(x):\n    return x\n"
         wide = {f"p{i}": src for i in range(chd.WIDE)}

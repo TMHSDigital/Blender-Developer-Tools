@@ -74,7 +74,7 @@ Recomputed from the generated mesh, not asserted about the script.
 | Doubles merged at 1e-5 | 0 | 0 |
 | Zero-area faces | 0 | 0 |
 | N-gons | 0 | 0 |
-| Coplanar disjoint face pairs | 0 | 0 |
+| Coplanar cross-shell face pairs | 0 | 0 |
 | Grounded: `zmin` | within 1e-4 of 0 | 0.0000 |
 | Log axis out of plumb | ≤ 1e-5 | 0.0000000 |
 | Log size | 0.535 × 0.360 m ± 0.030 / ± 0.010 | 0.5464 × 0.3600 |
