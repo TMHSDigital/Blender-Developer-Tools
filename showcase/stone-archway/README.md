@@ -68,7 +68,7 @@ the end.
 | Collider triangles | ≤ 260 | 132 |
 | Normal bake | `{'FINISHED'}` with image data | `{'FINISHED'}`, `has_data=True` |
 | glTF export | file written, non-empty | ~100 kB |
-| Hygiene | all zero | loose 0/0, non-manifold 0, zero-area 0, doubles 0, n-gons 0, coplanar disjoint pairs 0 |
+| Hygiene | all zero | loose 0/0, non-manifold 0, zero-area 0, doubles 0, n-gons 0, coplanar cross-shell pairs 0 |
 | Grounded AABB | \|zmin\| ≤ 1e-4 | 0.00000 |
 | Pier supports | 2 piers, each base course zmin ≤ 1e-3 | 2 at 0.00000 |
 | Keystone proud of the wall face | ≥ 0.020 m | 0.03500 |

@@ -136,7 +136,7 @@ after the tie-rod pass):
 | --- | --- | --- | --- |
 | `--skip-decimate` | LOD1 ratio band | 9 | ratio 1.0000 |
 | `--stray-vert` | Mesh hygiene, loose verts | 15 | `loose_v=1` |
-| `--twin-sole` | Coplanar face pairs | 15 | `zfight=6` |
+| `--twin-sole` | Coplanar face pairs | 15 | `zfight=2` |
 | `--lift-z` | Grounded zmin | 16 | zmin 0.050000 |
 | `--fat-rungs` | Rung depth clearance | 17 | clearance 0 |
 | `--short-stile` | Shoe bite / cover | 18 | bite 0.070, cover −0.012 |

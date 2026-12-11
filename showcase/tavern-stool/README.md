@@ -72,7 +72,7 @@ Recomputed from the generated mesh, not asserted about the script.
 | Doubles merged at 1e-5 | 0 | 0 |
 | Zero-area faces | 0 | 0 |
 | N-gons | 0 | 0 |
-| Coplanar disjoint face pairs | 0 | 0 |
+| Coplanar cross-shell face pairs | 0 | 0 |
 | Grounded: `zmin` | within 1e-4 of 0 | 0.0000 |
 | Named supports: 4 treads (plus 4 sleeves) | each `zmin` ≤ 1e-3 | 8, cup_z 0.00000 |
 | Seat | 0.340 m dia × 0.470 m high ± 0.02 | 0.3400 × 0.4700 |
