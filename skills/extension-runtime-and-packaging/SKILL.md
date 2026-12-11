@@ -44,17 +44,20 @@ Blender does not run `pip` for an extension, and an extension should not run it 
 ```toml
 # blender_manifest.toml
 wheels = [
-  "./wheels/requests-2.32.3-py3-none-any.whl",
-  "./wheels/charset_normalizer-3.4.0-cp311-cp311-win_amd64.whl",
+  "./wheels/packaging-26.4-py3-none-any.whl",
 ]
 ```
 
-Download them with pip on the build machine, matched to Blender's Python and each platform:
+The wheels ship to every user of the extension, so pin them exactly and verify them. Keep a `requirements.txt` with exact versions and hashes (`packaging==26.4 --hash=sha256:...`; `pip hash ./wheels/<file>.whl` prints the hash of a wheel you have checked), and download with hash checking, matched to Blender's Python and each platform:
 
 ```bash
-pip download requests --dest ./wheels --only-binary=:all: --python-version 3.11 --platform win_amd64
+pip download -r requirements.txt --require-hashes --dest ./wheels \
+    --only-binary=:all: --python-version 3.11 --platform win_amd64   # 4.5 LTS
+pip download -r requirements.txt --require-hashes --dest ./wheels \
+    --only-binary=:all: --python-version 3.13 --platform win_amd64   # 5.2 LTS
 ```
 
+- List **every** wheel the package imports in `wheels`, its dependencies included: `requests` alone fails at import without `charset_normalizer`, `idna`, `urllib3` and `certifi`. `--require-hashes` makes pip refuse any wheel, transitive ones included, that is not pinned with a hash in `requirements.txt`. Bump the pins when the packages publish fixes; a bundled wheel is never updated for the user.
 - A pure-Python wheel (`py3-none-any`) works everywhere. A compiled one needs a wheel per Python (`cp311` for 4.5 LTS, `cp313` for 5.2 LTS) and per platform.
 - `build --split-platforms` writes one zip per platform listed in the manifest's `platforms` key, so a user downloads only their own wheels.
 - `build` copies the listed wheels into the zip under `wheels/`. On install, Blender extracts them into the `site-packages` directory above, which is already on `sys.path`, so `import requests` works with no path code (measured with a hand-built wheel on 4.5.11 and 5.2.1).
