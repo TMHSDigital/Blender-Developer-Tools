@@ -92,15 +92,17 @@ The Image Texture does **not** need to be linked into Principled for the bake to
 
 Snippet: [`snippets/setup_bake_target_image.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/snippets/setup_bake_target_image.py).
 
-### 3. Selection: high selected, low active
+### 3. Selection: only high and low selected, low active
 
 ```python
+for o in bpy.context.selected_objects:
+    o.select_set(False)
 high.select_set(True)
 low.select_set(True)
 bpy.context.view_layer.objects.active = low
 ```
 
-`use_selected_to_active=True` bakes **selected** sources onto the **active** target. Reverse that and the map is empty or self-bakes the low.
+`use_selected_to_active=True` bakes **every selected** object onto the **active** target. Reverse high and low and the map is empty or self-bakes the low; leave anything else selected (an import's leftovers, other LODs, the collider) and its detail is projected into the map too, with `{'FINISHED'}` and no warning. Clear the selection first. In an add-on, also restore the engine, the Cycles settings and the user's selection afterwards, as the snippet does.
 
 ### 4. Cage normal bake
 

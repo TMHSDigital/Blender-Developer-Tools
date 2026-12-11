@@ -78,7 +78,12 @@ tex.image = img
 mat.node_tree.nodes.active = tex
 tex.select = True
 low.data.materials.append(mat)
+engine = bpy.context.scene.render.engine
+light = bpy.data.objects["Light"]
+light.select_set(True)  # #591: a selected bystander must stay selected, not baked
 bake_normal_high_to_low(high, low, margin=2)
+assert bpy.context.scene.render.engine == engine, bpy.context.scene.render.engine
+assert light.select_get() and not low.select_get()
 px = np.empty(32 * 32 * 4, dtype=np.float32)
 img.pixels.foreach_get(px)
 blue = px.reshape(-1, 4)[:, 2].mean()
