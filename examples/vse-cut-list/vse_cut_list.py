@@ -48,6 +48,7 @@ tiny render (cell colors and input consumption), the way CI does:
     blender --background --python vse_cut_list.py -- --check-pixels
     blender --background --python vse_cut_list.py -- --output vse.png
 """
+import atexit
 import bpy, sys, os, math, argparse, tempfile, warnings, shutil
 import mathutils
 
@@ -314,6 +315,7 @@ def check_roundtrip():
     """Save, reload, and re-assert: frame ranges, wiring, and transforms
     must survive the .blend serialization round-trip."""
     tmp = tempfile.mkdtemp(prefix="vse_cut_list_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     path = os.path.join(tmp, "cutlist.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
@@ -752,6 +754,7 @@ def check_pixels(engine):
             )
     build_stage(bpy.data.scenes["Stage"])
     tmp = tempfile.mkdtemp(prefix="vse_pixels_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     path = os.path.join(tmp, "px.png")
     if not render_frame(sc, path, engine, PXW, PXH):
         return fail("pixel-check render produced no file", 12)

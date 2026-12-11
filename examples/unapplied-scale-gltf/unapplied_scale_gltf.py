@@ -21,6 +21,8 @@ non-uniform dimensions; the defect is unapplied vs baked.
 
     blender --background --python unapplied_scale_gltf.py --
 """
+import atexit
+import shutil
 import argparse
 import json
 import os
@@ -133,6 +135,7 @@ def check(ob, bake):
     if bake:
         bake_scale(ob)
     tmp = tempfile.mkdtemp(prefix="unapplied_scale_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     path = os.path.join(tmp, "scaled.gltf").replace("\\", "/")
     bpy.ops.export_scene.gltf(filepath=path, **EXPORT_KWARGS)
     g, acc = read_gltf(path)

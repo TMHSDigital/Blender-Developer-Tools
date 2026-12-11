@@ -555,6 +555,20 @@ class ExampleRules(unittest.TestCase):
             p = write(root, "examples/x/x.py", src)
             return cer.check_file(p, root) + cer.check_use_nodes_gated(p, root)
 
+    def test_mkdtemp_without_cleanup_is_flagged(self):
+        # #574: eleven examples left their temp directories behind.
+        def errs(body):
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                p = write(root, "examples/x/x.py", "import tempfile, shutil, atexit\n" + body)
+                return cer.check_temp_cleanup(p, root)
+        leak = errs("def f():\n    tmp = tempfile.mkdtemp()\n    return tmp\n")
+        self.assertTrue(any("tmp = tempfile.mkdtemp() is never removed" in m for m in leak), leak)
+        self.assertEqual(errs("def f():\n    tmp = tempfile.mkdtemp()\n"
+                              "    atexit.register(shutil.rmtree, tmp, ignore_errors=True)\n"), [])
+        self.assertEqual(errs("def f():\n    tmp = tempfile.mkdtemp()\n    try:\n        pass\n"
+                              "    finally:\n        shutil.rmtree(tmp, ignore_errors=True)\n"), [])
+
     def test_per_vertex_loop_is_flagged(self):
         e = self.file_errors("for v in me.vertices:\n    v.co = (0, 0, 0)\n")
         self.assertTrue(any("foreach_set" in m for m in e), e)
