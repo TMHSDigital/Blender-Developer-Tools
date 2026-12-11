@@ -40,6 +40,10 @@ from dataclasses import asdict, dataclass, field
 SKILL = {
     "always-free-bmesh": "mesh-editing-and-bmesh",
     "branch-eevee-engine-id": "procedural-materials-and-shaders",
+    "branch-grease-pencil-datablocks": "grease-pencil-v3",
+    "no-idprop-access-for-registered-props": "custom-properties",
+    "no-name-test-for-evaluated-mesh": "depsgraph-and-evaluated-data",
+    "no-version-string-checks": "porting-to-blender-5",
     "no-bgl": "gpu-drawing-and-overlays",
     "no-legacy-action-fcurves": "slotted-actions-animation",
     "no-legacy-vse-sequences": "vse-python",
@@ -485,15 +489,182 @@ def d_axis_rna(f: File):
             yield c.lineno, "export_scene.fbx takes axis_forward/axis_up, not the glTF export_yup"
 
 
+GP_NAMES = ("grease_pencils", "grease_pencils_v3")
+
+
+def _probes(f: File, names) -> bool:
+    """The file asks which name exists: hasattr/getattr(x, "name", ...) or
+    `"name" in x` for any of names. Then it handles both versions on purpose."""
+    for a in ast.walk(f.tree):
+        if isinstance(a, ast.Call) and text(a.func) in ("hasattr", "getattr") and len(a.args) >= 2 \
+                and isinstance(a.args[1], ast.Constant) and a.args[1].value in names:
+            return True
+        if isinstance(a, ast.Compare) and isinstance(a.left, ast.Constant) \
+                and a.left.value in names and any(isinstance(o, (ast.In, ast.NotIn)) for o in a.ops):
+            return True
+    return False
+
+
+def d_grease_pencil(f: File):
+    probed = None
+    for n in ast.walk(f.tree):
+        if not (isinstance(n, ast.Attribute) and n.attr in GP_NAMES
+                and text(n.value).split(".")[-1] == "data"):
+            continue
+        if probed is None:
+            probed = _probes(f, GP_NAMES)
+        if probed or f.version_gated(n):
+            continue
+        if n.attr == "grease_pencils_v3":
+            yield n.lineno, ("bpy.data.grease_pencils_v3 is gone in 5.x (AttributeError); "
+                             "branch on bpy.app.version: grease_pencils_v3 on 4.5, grease_pencils on 5.x")
+        else:
+            yield n.lineno, ("bpy.data.grease_pencils holds legacy GPencil on 4.5 and Grease Pencil v3 "
+                             "on 5.x, silently; branch on bpy.app.version (grease_pencils_v3 on 4.5)")
+
+
+def _is_prop_call(node) -> bool:
+    if not isinstance(node, ast.Call):
+        return False
+    name = text(node.func)
+    return name.split(".")[-1].endswith("Property") and (
+        "props." in name or "." not in name)
+
+
+def _registered_props(f: File) -> set[str]:
+    """Names this file registers on a bpy.types class with bpy.props:
+    `bpy.types.Scene.x = bpy.props.IntProperty()` or setattr(bpy.types.Scene, "x", ...)."""
+    names = set()
+    for a in ast.walk(f.tree):
+        if isinstance(a, ast.Assign) and _is_prop_call(a.value):
+            for t in a.targets:
+                if isinstance(t, ast.Attribute) and "types." in text(t.value) + ".":
+                    names.add(t.attr)
+        elif (isinstance(a, ast.Call) and text(a.func) == "setattr" and len(a.args) == 3
+              and "types." in text(a.args[0]) + "." and isinstance(a.args[1], ast.Constant)
+              and isinstance(a.args[1].value, str) and _is_prop_call(a.args[2])):
+            names.add(a.args[1].value)
+    return names
+
+
+def d_registered_idprops(f: File):
+    names = _registered_props(f)
+    if not names:
+        return
+    why = ("is a registered bpy.props property: on 5.x it is no longer an ID property, so "
+           "obj[...] raises KeyError and keys()/get() miss it; use attribute access, "
+           "property_unset or is_property_set")
+    for n in ast.walk(f.tree):
+        if f.version_gated(n):
+            continue
+        if (isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant)
+                and n.slice.value in names):
+            yield n.lineno, f'"{n.slice.value}" {why}'
+        elif (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+              and n.func.attr in ("get", "pop") and n.args
+              and isinstance(n.args[0], ast.Constant) and n.args[0].value in names):
+            yield n.lineno, f'"{n.args[0].value}" {why}'
+        elif (isinstance(n, ast.Compare) and isinstance(n.left, ast.Constant)
+              and n.left.value in names and any(isinstance(o, (ast.In, ast.NotIn)) for o in n.ops)
+              and any(isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
+                      and c.func.attr == "keys" for c in n.comparators)):
+            yield n.lineno, f'"{n.left.value}" {why}'
+
+
+EVAL_CALLS = ("evaluated_get", "to_mesh", "new_from_object")
+
+
+def _evaluated_names(f: File) -> set[str]:
+    """Names bound to an evaluated object or mesh: assigned from an expression
+    that calls evaluated_get / to_mesh / new_from_object, or from one of those
+    names (`me = ev.data`)."""
+    names: set[str] = set()
+    for _ in range(3):
+        before = len(names)
+        for a in ast.walk(f.tree):
+            if isinstance(a, ast.Assign) and _derives_from_eval(a.value, names):
+                for t in a.targets:
+                    if isinstance(t, ast.Name):
+                        names.add(t.id)
+        if len(names) == before:
+            break
+    return names
+
+
+def _derives_from_eval(node, names) -> bool:
+    for n in ast.walk(node):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in EVAL_CALLS:
+            return True
+        if isinstance(n, ast.Name) and n.id in names:
+            return True
+    return False
+
+
+def d_eval_name_test(f: File):
+    names = None
+    for n in ast.walk(f.tree):
+        if not (isinstance(n, ast.Compare) and any(isinstance(o, (ast.Eq, ast.NotEq)) for o in n.ops)):
+            continue
+        sides = [n.left, *n.comparators]
+        if not any(isinstance(s, ast.Attribute) and s.attr == "name" for s in sides):
+            continue
+        if names is None:
+            names = _evaluated_names(f)
+        if any(isinstance(s, ast.Attribute) and s.attr == "name" and _derives_from_eval(s.value, names)
+               for s in sides):
+            yield n.lineno, ("compares an evaluated object's or mesh's .name: on 5.2 the evaluated "
+                             "mesh keeps the original's name, so the test cannot tell them apart; "
+                             "track where the mesh came from instead")
+
+
+VERSION_PARSERS = {"float", "int", "tuple", "map", "Version", "parse", "parse_version",
+                   "LooseVersion", "StrictVersion"}
+
+
+def _string_use(f: File, n) -> bool:
+    """n (version_string, or a name bound to it) is compared, sliced, parsed or
+    has a string method called on it, rather than shown."""
+    p = f.parents.get(n)
+    if isinstance(p, ast.Compare):
+        return True
+    if isinstance(p, ast.Subscript) and p.value is n:
+        return True
+    if isinstance(p, ast.Attribute) and p.value is n:
+        return True
+    if isinstance(p, ast.Call) and n in p.args and text(p.func).split(".")[-1] in VERSION_PARSERS:
+        return True
+    return False
+
+
+def d_version_string(f: File):
+    bound: set[str] = set()
+    msg = ("bpy.app.version_string is display text (\"4.5.14 LTS\"), not a version to compare; "
+           "branch on the bpy.app.version tuple")
+    for n in ast.walk(f.tree):
+        if isinstance(n, ast.Assign) and text(n.value).endswith("app.version_string"):
+            bound.update(t.id for t in n.targets if isinstance(t, ast.Name))
+    for n in ast.walk(f.tree):
+        if isinstance(n, ast.Attribute) and n.attr == "version_string" \
+                and text(n.value).endswith("app") and _string_use(f, n):
+            yield n.lineno, msg
+        elif isinstance(n, ast.Name) and n.id in bound and isinstance(n.ctx, ast.Load) \
+                and _string_use(f, n):
+            yield n.lineno, msg
+
+
 DETECTORS = {
     "always-free-bmesh": d_bmesh_free,
     "branch-eevee-engine-id": d_eevee,
+    "branch-grease-pencil-datablocks": d_grease_pencil,
     "no-bgl": d_no_bgl,
+    "no-idprop-access-for-registered-props": d_registered_idprops,
     "no-legacy-action-fcurves": d_action_fcurves,
     "no-legacy-vse-sequences": d_vse_sequences,
+    "no-name-test-for-evaluated-mesh": d_eval_name_test,
     "no-nodes-modifier-idprop-inputs": d_nodes_idprop,
     "no-removed-normals-api": d_normals,
     "no-unapplied-modifiers-on-export": d_unapplied_export,
+    "no-version-string-checks": d_version_string,
     "prefer-data-over-ops-in-loops": d_ops_in_loops,
     "prefer-temp-override-over-context-copy": d_context_copy,
     "principled-v2-socket-names": d_principled,

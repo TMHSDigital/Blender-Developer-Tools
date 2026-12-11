@@ -32,7 +32,7 @@ in `docs/VISUAL-STYLE.md`; the canonical run prompt is
 ```
 Blender-Developer-Tools/
   skills/<skill-name>/SKILL.md   # 26 skill files
-  rules/<rule-name>.mdc          # 16 rule files
+  rules/<rule-name>.mdc          # 20 rule files
   templates/<template-name>/     # 3 starter templates
   snippets/<snippet-name>.py     # 31 standalone Python snippets
   examples/<name>/               # 69 runnable smoke-gated examples (+ gallery.json)

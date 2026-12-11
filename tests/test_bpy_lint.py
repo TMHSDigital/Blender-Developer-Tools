@@ -67,6 +67,23 @@ CASES = {
         "bpy.ops.export_scene.gltf(filepath=p, axis_forward='-Z')\n",
         "bpy.ops.export_scene.gltf(filepath=p, export_yup=True)\n"
         "bpy.ops.export_scene.fbx(filepath=q, axis_forward='-Z', axis_up='Y')\n"),
+    "branch-grease-pencil-datablocks": (
+        "gp = bpy.data.grease_pencils.new('S')\nold = bpy.data.grease_pencils_v3\n",
+        "if bpy.app.version >= (5, 0, 0):\n    d = bpy.data.grease_pencils\n"
+        "else:\n    d = bpy.data.grease_pencils_v3\n"),
+    "no-idprop-access-for-registered-props": (
+        "bpy.types.Scene.n = bpy.props.IntProperty()\nx = scene['n']\n"
+        "if 'n' in scene.keys():\n    scene.get('n')\n",
+        "bpy.types.Scene.n = bpy.props.IntProperty()\nx = scene.n\n"
+        "scene.is_property_set('n')\nscene['other'] = 1\nmod.get('other')\n"),
+    "no-name-test-for-evaluated-mesh": (
+        "ev = obj.evaluated_get(dg)\nif ev.data.name != obj.data.name:\n    pass\n",
+        "ev = obj.evaluated_get(dg)\nif obj.data.name == 'Cube':\n    n = len(ev.data.vertices)\n"),
+    "no-version-string-checks": (
+        "if bpy.app.version_string >= '5.0':\n    pass\n"
+        "v = bpy.app.version_string\nmajor = v.split('.')[0]\n",
+        "if bpy.app.version >= (5, 0, 0):\n    pass\nprint(bpy.app.version_string)\n"
+        "label = f'Blender {bpy.app.version_string}'\n"),
 }
 
 
