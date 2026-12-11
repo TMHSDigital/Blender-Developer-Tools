@@ -282,5 +282,68 @@ class Cli(unittest.TestCase):
         self.assertIn("invalid choice", err)
 
 
+class Replacements621(unittest.TestCase):
+    """Findings name the replacement; --fix applies only the exact renames (#621)."""
+
+    SRC = ("import bpy\r\n"
+           "se = bpy.context.scene.sequence_editor\r\n"
+           "for s in se.sequences_all:\r\n"
+           "    pass\r\n"
+           "x = other.sequences\r\n"
+           "b = node.inputs['Emission']\r\n"
+           "d = node.inputs[\"Specular\"]\r\n"
+           "e = node.inputs[\"Subsurface Color\"]\r\n")
+
+    def lint(self, src=None):
+        return bl.lint_source("t.py", src or self.SRC)
+
+    def test_replacement_and_fixable(self):
+        by_line = {x.line: x for x in self.lint()}
+        self.assertEqual((by_line[3].replacement, by_line[3].fixable), (".strips_all", True))
+        self.assertEqual((by_line[5].replacement, by_line[5].fixable), (".strips", False))
+        self.assertIn('use "Emission Color"', by_line[6].message)
+        self.assertTrue(by_line[6].fixable)
+        self.assertIn("not a drop-in", by_line[7].message)
+        self.assertFalse(by_line[7].fixable)
+        self.assertIn("removed", by_line[8].message)
+        self.assertEqual(by_line[8].replacement, "")
+        self.assertNotIn("edit", by_line[6].as_json())
+
+    def test_apply_fixes_is_exact_and_keeps_crlf(self):
+        new = bl.apply_fixes(self.SRC, self.lint())
+        self.assertIn("se.strips_all:\r\n", new)
+        self.assertIn("node.inputs['Emission Color']\r\n", new)
+        self.assertIn("other.sequences", new)
+        self.assertIn('"Specular"', new)
+        self.assertEqual(new.count("\r\n"), self.SRC.count("\r\n"))
+        self.assertEqual([x.line for x in self.lint(new)], [5, 7, 8])
+
+    def test_guarded_fallback_is_not_fixed(self):
+        src = ('if "Emission Color" in b.inputs:\n    b.inputs["Emission Color"].default_value = c\n'
+               'elif "Emission" in b.inputs:\n    b.inputs["Emission"].default_value = c\n')
+        (finding,) = self.lint(src)
+        self.assertFalse(finding.fixable)
+        self.assertEqual(bl.apply_fixes(src, [finding]), src)
+
+    def test_fix_and_diff_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "t.py")
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(self.SRC)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(bl.main([path, "--diff"]), 0)
+            self.assertIn("+for s in se.strips_all:", out.getvalue())
+            with open(path, encoding="utf-8", newline="") as fh:
+                self.assertEqual(fh.read(), self.SRC)  # --diff changes nothing
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(bl.main([path, "--fix"]), 1)  # three findings left
+            with open(path, encoding="utf-8", newline="") as fh:
+                text = fh.read()
+            self.assertIn("se.strips_all", text)
+            self.assertIn("\r\n", text)
+
+
 if __name__ == "__main__":
     unittest.main()

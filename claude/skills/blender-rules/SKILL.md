@@ -119,3 +119,8 @@ python "${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py" <file or directory> --json
 Exit 0 means no findings, 1 means findings (each names its rule and the skill
 that owns the fix), 2 is a usage error. For a finding that is intended, put
 `# bpy-lint: ignore[rule-name]` on that line or the line above, with the reason.
+
+A finding whose fix is a known rename names it. `--diff` prints, and `--fix`
+applies, the renames that are exact on both 4.5 LTS and 5.x (`.sequences` to
+`.strips` on a sequence editor, the 1:1 Principled socket renames); code that
+tests for the old name on purpose is left alone.
