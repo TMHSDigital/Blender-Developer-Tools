@@ -32,6 +32,8 @@ render a still:
 """
 import bpy
 import sys
+import shutil
+import atexit
 import os
 import math
 import tempfile
@@ -244,6 +246,7 @@ def sample_column(scene, path):
 
 def check_pixels(scene):
     tmp = tempfile.mkdtemp(prefix="compositor_glare_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     try:
         on_path = os.path.join(tmp, "on.png")
         off_path = os.path.join(tmp, "off.png")

@@ -19,6 +19,8 @@ No gallery still. Two coincident cubes look like one cube.
 """
 import argparse
 import json
+import shutil
+import atexit
 import os
 import struct
 import sys
@@ -148,6 +150,7 @@ def check(ob, weld):
     if weld:
         weld_mesh(me)
     tmp = tempfile.mkdtemp(prefix="coincident_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     path = os.path.join(tmp, "dup.gltf").replace("\\", "/")
     bpy.ops.export_scene.gltf(filepath=path, **EXPORT_KWARGS)
     g, acc = read_gltf(path)
