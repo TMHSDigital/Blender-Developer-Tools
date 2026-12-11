@@ -21,6 +21,7 @@ sys.path.insert(0, str(TESTS))
 sys.path.insert(0, str(TESTS / "smoke"))
 
 import check_content_catalog as ccc  # noqa: E402
+import check_contact_sheets as ccs  # noqa: E402
 import check_counts  # noqa: E402
 import check_example_rules as cer  # noqa: E402
 import check_falsifier_targets as cft  # noqa: E402
@@ -390,6 +391,28 @@ class FalsifierTargets(unittest.TestCase):
     def test_no_falsifier_table(self):
         e = self.static("")
         self.assertTrue(any("no falsifier table" in m for _, m in e), e)
+
+
+class ContactSheetCoverage(unittest.TestCase):
+    """#579: a gallery entry with a hero and no contact sheet must fail the gate."""
+
+    def test_missing_sheet_fails(self):
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "docs" / "gallery" / "contact-sheets"
+            out.mkdir(parents=True)
+            write(root, "docs/gallery/heroes/bare.webp", "x")
+            gallery = [{"name": "bare", "hero": "docs/gallery/heroes/bare.webp"}]
+            err = io.StringIO()
+            with mock.patch.object(ccs, "entries", return_value=gallery), \
+                    mock.patch.object(ccs, "ROOT", root), mock.patch.object(ccs, "OUT", out), \
+                    contextlib.redirect_stderr(err):
+                rc = ccs.main()
+        self.assertEqual(rc, 1, err.getvalue())
+        self.assertIn("bare: has a hero but no contact sheet", err.getvalue())
 
 
 if __name__ == "__main__":
