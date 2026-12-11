@@ -344,6 +344,18 @@ class GateRejects(unittest.TestCase):
         self.assertIn("is 640x360, expected 1280x720", out.getvalue())
         self.assertIn("not a RIFF/WEBP file", out.getvalue())
 
+    def test_contact_sheets_reject_a_missing_sheet(self):
+        # #579: the check walked existing sheets, so a missing one passed.
+        try:
+            import check_contact_sheets as g
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        root = self.tree({"h/a.webp": "x", "h/b.webp": "x", "sheets/a-contact-sheet.webp": "x",
+                          "assets/p.webp": "x"})
+        heroes = {"a": root / "h/a.webp", "b": root / "h/b.webp", "gone": root / "h/gone.webp"}
+        e = g.missing_sheets(heroes, root / "sheets", root / "assets", ["p", "q"])
+        self.assertEqual([m.split(":")[0] for m in e], ["b", "q"], e)
+
     def test_contact_sheets_reject_a_tile_that_is_not_the_hero(self):
         try:
             from PIL import Image
