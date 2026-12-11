@@ -41,7 +41,7 @@ Child-process scaffolding matches
 
 **What failure each check would catch:**
 
-- exit 3 — the `--background` child failed, or its timer ran
+- exit 3 — the `--background` child failed or did not exit in time, or its timer ran
   (`--windowed-background-child` lands here: the same child with a window has
   an event loop, so its timer fires)
 - exit 4 — the windowed child wrote no result: no display, a crash, or a timeout
