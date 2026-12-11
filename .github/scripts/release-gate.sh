@@ -26,6 +26,20 @@ repo="${GITHUB_REPOSITORY:?}"
 sha="${SHA:?}"
 event="${GATE_EVENT:-push}"
 
+# The release bot's own version bump is pushed with [skip ci], so GitHub starts
+# no push workflows for it and a gate on it would wait out GATE_TIMEOUT. That
+# is the SHA a workflow_dispatch on main runs on after a release whose later
+# steps failed (#547). Its parent is the commit CI tested; gate on that. Needs
+# the git history the workflow checks out (fetch-depth: 0); without it the SHA
+# is used as given.
+bump_re='^chore: bump version to [0-9][0-9.]* \[skip ci\]$'
+if subject=$(git log -1 --format=%s "$sha" 2>/dev/null) && [[ "$subject" =~ $bump_re ]]; then
+  parent=$(git rev-parse "$sha^")
+  echo "$sha is the release bot's version bump ([skip ci], so no CI runs on it); gating on its parent $parent"
+  sha="$parent"
+  BEFORE=""
+fi
+
 # gh_retry ARGS...: run gh, retrying a failed call (rate limit, 5xx, network)
 # up to GH_ATTEMPTS times (default 4) before failing closed with a message.
 # One transient error in a 90-minute poll used to end the gate silently (#617).
