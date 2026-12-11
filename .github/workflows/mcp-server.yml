@@ -32,7 +32,7 @@ permissions:
 # raise it by hand, in all three workflows that carry it, after checking
 # `uv export --locked` still accepts uv.lock.
 env:
-  UV_VERSION: "0.13.10"
+  UV_VERSION: "0.13.14"
 
 jobs:
   handshake:

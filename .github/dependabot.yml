@@ -30,3 +30,11 @@ updates:
       dev-tools:
         patterns:
           - "*"
+  # The Claude Code CLI plugin-install.yml validates with (#614).
+  - package-ecosystem: "npm"
+    directory: "/.github/claude-cli"
+    schedule:
+      interval: "weekly"
+    target-branch: "main"
+    commit-message:
+      prefix: "chore(deps)"

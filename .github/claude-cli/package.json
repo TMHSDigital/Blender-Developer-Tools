@@ -1,0 +1,8 @@
+{
+  "name": "bdt-claude-cli-pin",
+  "private": true,
+  "description": "Pins the Claude Code CLI that plugin-install.yml validates the plugins with; Dependabot (npm) proposes bumps (#614).",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.341"
+  }
+}

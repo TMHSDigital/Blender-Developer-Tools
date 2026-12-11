@@ -23,7 +23,7 @@ site = [
 # Every Validate check that does not need Blender.
 dev = [
     { include-group = "site" },
-    "PyYAML==6.0.3",
+    "PyYAML==6.0.4",
     "numpy==2.5.5",
     "Pillow==13.0.0",
 ]

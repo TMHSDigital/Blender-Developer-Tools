@@ -23,6 +23,7 @@ on:
       - "tools/**"
       - "scripts/build_plugin_dist.py"
       - ".github/workflows/plugin-install.yml"
+      - ".github/claude-cli/**"
   pull_request:
     branches: [main]
     paths:
@@ -35,6 +36,7 @@ on:
       - "tools/**"
       - "scripts/build_plugin_dist.py"
       - ".github/workflows/plugin-install.yml"
+      - ".github/claude-cli/**"
 
 permissions:
   contents: read
@@ -44,13 +46,18 @@ jobs:
     name: Validate and install the plugins (Claude Code)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      CLAUDE_CODE_VERSION: "2.1.296"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install the Claude Code CLI (pinned)
-        run: npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+      - name: Install the Claude Code CLI (pinned in .github/claude-cli/package.json)
+        # Dependabot's npm entry keeps the pin current (#614).
+        run: |
+          set -euo pipefail
+          version=$(jq -r '.dependencies["@anthropic-ai/claude-code"]' .github/claude-cli/package.json)
+          case "$version" in
+            ''|null|*[!0-9.]*) echo "::error::.github/claude-cli/package.json must pin an exact version, got '$version'"; exit 1 ;;
+          esac
+          npm install -g "@anthropic-ai/claude-code@${version}"
 
       - name: Build plugin-dist and validate it strictly
         run: |
