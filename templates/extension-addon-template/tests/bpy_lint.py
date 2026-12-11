@@ -100,14 +100,22 @@ class Fix:
 
 
 class File:
-    def __init__(self, path: str, src: str):
+    def __init__(self, path: str, src: str, min_version=None):
         self.path, self.src = path, src
+        # The oldest Blender the code supports, (major, minor), or None when
+        # unknown: from --min-blender or the add-on's blender_manifest.toml.
+        # A detector whose finding only matters below a version skips it at
+        # or above (#571).
+        self.min_version = min_version
         self.lines = src.split("\n")
         self.tree = ast.parse(src)
         self.parents: dict[ast.AST, ast.AST] = {}
         for node in ast.walk(self.tree):
             for child in ast.iter_child_nodes(node):
                 self.parents[child] = node
+
+    def at_least(self, major, minor) -> bool:
+        return self.min_version is not None and tuple(self.min_version) >= (major, minor)
 
     def ancestors(self, node):
         node = self.parents.get(node)
@@ -469,6 +477,9 @@ def d_eevee(f: File):
         # bpy-lint: ignore[branch-eevee-engine-id] the detector's own table of the two ids
         if (isinstance(n, ast.Constant) and n.value in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")  # engine-id-exempt: the linter's table of ids
                 and not f.version_gated(n)):
+            # bpy-lint: ignore[branch-eevee-engine-id] the 5.0+ id, compared, not assigned
+            if n.value == "BLENDER_EEVEE" and f.at_least(5, 0):  # engine-id-exempt: compared, not assigned
+                continue  # the only id on a 5.0+ add-on
             yield n.lineno, (f"'{n.value}' without a version branch; the id is 'BLENDER_EEVEE_NEXT' "
                              "on 4.2-4.5 and 'BLENDER_EEVEE' on 5.0+")
 
@@ -539,6 +550,8 @@ def d_grease_pencil(f: File):
             probed = _probes(f, GP_NAMES)
         if probed or f.version_gated(n):
             continue
+        if n.attr == "grease_pencils" and f.at_least(5, 0):
+            continue  # v3 is the only Grease Pencil on a 5.0+ add-on
         if n.attr == "grease_pencils_v3":
             yield n.lineno, ("bpy.data.grease_pencils_v3 is gone in 5.x (AttributeError); "
                              "branch on bpy.app.version: grease_pencils_v3 on 4.5, grease_pencils on 5.x")
@@ -765,6 +778,8 @@ def d_new_effect_end(f: File):
             continue
         if probed is None:
             probed = _probes(f, ("frame_end", "length"))
+        if kw == "length" and f.at_least(5, 0):
+            continue  # the only keyword on a 5.0+ add-on
         if not probed and not f.version_gated(n):
             other = "length" if kw == "frame_end" else "frame_end"
             yield n.lineno, (f"new_effect({kw}=...) only exists on one side of 5.0 ({other}= on the other; "
@@ -810,10 +825,30 @@ def ignored(f: File, line: int, rule: str) -> bool:
     return False
 
 
-def lint_source(path: str, src: str, rules=None) -> list[Finding]:
+MANIFEST_MIN = re.compile(r'^\s*blender_version_min\s*=\s*"(\d+)\.(\d+)', re.M)
+
+
+def manifest_min_version(path: str):
+    """(major, minor) from blender_version_min in the nearest
+    blender_manifest.toml at or above path's directory, else None (#571).
+    A regex, not tomllib: the linter stays stdlib-only on Python 3.9+."""
+    d = os.path.dirname(os.path.abspath(path))
+    while True:
+        m = os.path.join(d, "blender_manifest.toml")
+        if os.path.isfile(m):
+            with open(m, encoding="utf-8", errors="replace") as fh:
+                found = MANIFEST_MIN.search(fh.read())
+            return (int(found.group(1)), int(found.group(2))) if found else None
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def lint_source(path: str, src: str, rules=None, min_version=None) -> list[Finding]:
     src = src.removeprefix("\ufeff")  # a UTF-8 BOM is not part of the program
     try:
-        f = File(path, src)
+        f = File(path, src, min_version)
     except SyntaxError as exc:
         return [Finding(path, exc.lineno or 1, "syntax", f"could not parse: {exc.msg}", "-")]
     out = []
@@ -874,11 +909,11 @@ def python_blocks(text: str):
         i = j + 1
 
 
-def lint_markdown(path: str, text: str, rules=None) -> list[Finding]:
+def lint_markdown(path: str, text: str, rules=None, min_version=None) -> list[Finding]:
     """Lint every ```python block of a Markdown file, line numbers in the file."""
     out = []
     for first, code in python_blocks(text.removeprefix("\ufeff")):
-        for x in lint_source(path, code, rules):
+        for x in lint_source(path, code, rules, min_version):
             x.line += first - 1
             x.fixable, x.edit = False, None  # --fix edits .py files only
             out.append(x)
@@ -923,14 +958,25 @@ def main(argv=None) -> int:
                     help="text (default), json (same as --json), or github: one "
                          "::error annotation per finding, for GitHub Actions")
     ap.add_argument("--rule", action="append", choices=sorted(DETECTORS), help="only these rules")
+    ap.add_argument("--min-blender", metavar="X.Y", default=None,
+                    help="oldest Blender the code supports; default: blender_version_min "
+                         "from the nearest blender_manifest.toml, else unknown (every "
+                         "version-branch finding is reported)")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--fix", action="store_true",
                       help="apply the exact renames in place, then report what is left")
     mode.add_argument("--diff", action="store_true",
                       help="print the exact renames as a unified diff; change nothing")
     args = ap.parse_args(argv)
+    flag_min = None
+    if args.min_blender:
+        m = re.fullmatch(r"(\d+)\.(\d+)", args.min_blender)
+        if not m:
+            ap.error(f"--min-blender takes X.Y, got {args.min_blender!r}")
+        flag_min = (int(m.group(1)), int(m.group(2)))
     findings = []
     fixed = 0
+    ranges = set()
     for path in iter_files(args.paths):
         if not os.path.isfile(path):
             ap.error(f"no such file: {path}")
@@ -943,10 +989,12 @@ def main(argv=None) -> int:
             # one unreadable file must not end the scan of the others
             findings.append(Finding(shown, 1, "syntax", f"could not read: {exc}", "-"))
             continue
+        min_version = flag_min or manifest_min_version(path)
+        ranges.add(min_version)
         if path.endswith(MD_SUFFIXES):
-            findings += lint_markdown(shown, src, args.rule)
+            findings += lint_markdown(shown, src, args.rule, min_version)
             continue
-        found = lint_source(shown, src, args.rule)
+        found = lint_source(shown, src, args.rule, min_version)
         if (args.fix or args.diff) and any(x.fixable for x in found):
             raw, encoding = _read(path)
             new = apply_fixes(raw, found)
@@ -958,12 +1006,17 @@ def main(argv=None) -> int:
                 with open(path, "w", encoding=encoding, newline="") as fh:
                     fh.write(new)
                 fixed += sum(x.fixable for x in found)
-                found = lint_source(shown, new.removeprefix("\ufeff"), args.rule)
+                found = lint_source(shown, new.removeprefix("\ufeff"), args.rule, min_version)
         findings += found
     if args.diff:
         return 0
     if args.fix:
         print(f"bpy_lint: applied {fixed} fix(es)", file=sys.stderr)
+    known = sorted(f"{v[0]}.{v[1]}+" for v in ranges if v)
+    if known:
+        print(f"bpy_lint: minimum Blender {', '.join(known)}"
+              + (" (and unknown for files with no manifest)" if None in ranges else ""),
+              file=sys.stderr)
     fmt = args.format or ("json" if args.json else "text")
     if fmt == "json":
         print(json.dumps([x.as_json() for x in findings], indent=2))
