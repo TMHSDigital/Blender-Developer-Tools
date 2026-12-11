@@ -212,6 +212,7 @@ bl_info = {
 
 ## Related
 
+- Start a new add-on with [`tools/new_addon.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/new_addon.py) (`--id my_tool --name "My Tool" --prefix MYT --dest DIR`): it copies the extension template and renames the manifest fields, class prefix, `bl_idname`s and Scene property in one step.
 - Check any add-on's register/unregister symmetry headless with [`tools/check_register.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/check_register.py) (`-- path/to/addon`); the extension template carries the same script in its own tests folder.
 - See the `extension-addon-template` template under [`templates/`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/templates) for a ready-to-copy version of this layout.
 - See the `operators`, `ui-panels`, and `custom-properties` skills for the contents of each submodule.

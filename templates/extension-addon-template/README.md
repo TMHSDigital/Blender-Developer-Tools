@@ -22,6 +22,17 @@ Targets Blender 4.5 LTS and 5.x.
 
 ## Use the template
 
+One command does steps 1 to 3 below (it copies the template, renames every
+identifier, and prints the round-trip to run next):
+
+```bash
+python tools/new_addon.py --id my_tool --name "My Tool" --prefix MYT --dest ./my_tool \
+    --maintainer "Your Name <you@example.org>"
+```
+
+Still review `license`, `tags`, `version`, `website` and
+`blender_version_min` by hand. To do it all by hand instead:
+
 1. Copy the directory to your add-on path under a new name. Pick an
    `id` (Python identifier, no hyphens) that is unique in your namespace.
 2. Edit `blender_manifest.toml`:

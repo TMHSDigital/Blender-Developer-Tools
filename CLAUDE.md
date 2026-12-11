@@ -25,6 +25,7 @@ examples/<name>/               - Runnable smoke-gated examples (+ gallery.json)
 showcase/<name>/               - Budget-conformance props, each with a gallery `category` (sibling of examples/; see showcase/README.md § Categories)
 scripts/build_gallery.py       - Regenerates docs/gallery/ from examples/gallery.json + showcase/gallery.json
 tools/bpy_lint.py              - Stdlib scanner, one detector per rule; ships in plugin-dist (tests/test_bpy_lint.py keeps rules and detectors in step)
+tools/new_addon.py             - Scaffold an add-on from the extension template (`--id --name --prefix --dest`); tests/test_new_addon.py
 tools/check_register.py        - Register/unregister round-trip for any add-on (`-- path/to/addon`); the extension template's tests/check_register.py, byte-identical (tests/test_template_ci.py)
 scripts/site/                  - Vendored landing-page build (Jinja2); tokens.css is the shared palette
 tests/check_site_links.py      - Internal link/anchor/alt gate over the built site (docs/)
