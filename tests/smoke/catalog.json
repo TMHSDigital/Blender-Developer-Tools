@@ -98,6 +98,7 @@
   {"name": "solidify-even-thickness", "script": "examples/solidify-even-thickness/solidify_even_thickness.py", "falsifiers": [{"args": ["--no-even"], "expect_exit": 4, "expect_output": "ERROR: even shell is"}]},
   {"name": "boolean-exact-volume", "script": "examples/boolean-exact-volume/boolean_exact_volume.py", "falsifiers": [{"args": ["--float-solver"], "expect_exit": 3}]},
   {"name": "extension-template-lifecycle", "script": "tests/smoke/check_extension_template.py", "falsifiers": [{"args": ["--skip-unregister"], "expect_exit": 4}]},
+  {"name": "gallery-gates", "script": "tests/smoke/check_gallery_gates.py", "falsifiers": [{"args": ["--too-close"], "expect_exit": 10, "expect_output": "framing violation"}, {"args": ["--bare-cube"], "expect_exit": 11, "expect_output": "asset-quality violation"}]},
   {"name": "shipping-crate", "script": "showcase/shipping-crate/shipping_crate.py", "falsifiers": [{"args": ["--short-skids"], "expect_exit": 16, "expect_output": "--short-skids is the designed fail"}]},
   {"name": "stone-well", "script": "showcase/stone-well/stone_well.py", "falsifiers": [{"args": ["--stand-posts"], "expect_exit": 15, "expect_output": "--stand-posts is the designed fail"}]},
   {"name": "wooden-barrel", "script": "showcase/wooden-barrel/wooden_barrel.py", "falsifiers": [{"args": ["--short-staves"], "expect_exit": 16}]},
