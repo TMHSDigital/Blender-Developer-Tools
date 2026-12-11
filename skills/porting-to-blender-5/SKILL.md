@@ -24,7 +24,7 @@ This skill is an index. Each row points at the skill, rule or runnable example t
    blender --background --factory-startup --python-exit-code 1 --python my_script.py --
    ```
 
-   For an add-on, run a script that imports the package and calls `register()`. An import-time break (`bgl`) never gets as far as your operators. See `headless-batch-scripting`.
+   For an add-on, run [`tools/check_register.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/check_register.py) on it: `blender --background --factory-startup --python-exit-code 1 --python <that file> -- path/to/addon`. It loads the package under its extension name and checks register, unregister and re-register (exit 3 or 4 names what is not symmetric). An import-time break (`bgl`) never gets as far as your operators. See `headless-batch-scripting`.
 2. **Read the first traceback, fix it, run again.** Breaks hide behind each other: an add-on that dies importing `bgl` has not reached its `action.fcurves` call yet.
 3. **Map the error to the table below** by the attribute or key it names.
 4. **Re-run on 4.5 LTS** if you still support it. Several fixes need a version branch (rows marked *branch*). Branch on the `bpy.app.version` tuple, never on `version_string` (see the `version-branch-skeleton.py` snippet).
