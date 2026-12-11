@@ -85,7 +85,7 @@ Recomputed from the generated mesh, not asserted about the script.
 | Doubles merged at 1e-5 | 0 | 0 |
 | Zero-area faces | 0 | 0 |
 | N-gons | 0 | 0 |
-| Coplanar disjoint face pairs | 0 | 0 |
+| Coplanar cross-shell face pairs | 0 | 0 |
 | Grounded: `zmin` | within 1e-4 of 0 | 0.0000 |
 | Named shoes | 2, each `zmin` ≤ 0.002 | 2, 0.00000 |
 

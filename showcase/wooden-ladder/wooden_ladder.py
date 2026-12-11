@@ -44,6 +44,7 @@ import traceback
 import bmesh
 import bpy
 from mathutils import Euler, Vector
+from mathutils.kdtree import KDTree
 
 # Showcase lives at repo-root/showcase/, not under examples/. The framing
 # helper is the repo's only shared import and lives next to the examples;
@@ -127,8 +128,9 @@ RAIL_ZMIN_MIN = 0.012
 ZMIN_EPS = 1e-4
 DOUBLES_EPS = 1e-5
 AREA_EPS = 1e-10
-ZFIGHT_EPS = 0.002
-ZFIGHT_COS = 0.98
+COPLANAR_NORMAL_EPS = 1e-4
+COPLANAR_PLANE_EPS = 1e-4
+COPLANAR_CENTRE_MAX = 0.05
 LIFT_Z = 0.05
 # Fitted after locking geometry. Recomputed from bound_box.
 OUTER_SIZE = (0.490, 0.376, 1.487)
@@ -762,24 +764,64 @@ def hygiene_audit(me):
 
 
 def zfight_pairs(me):
-    data = [
-        (p.center.copy(), p.normal.copy(), frozenset(p.vertices))
-        for p in me.polygons
-    ]
-    eps2 = ZFIGHT_EPS * ZFIGHT_EPS
-    count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
-            cj, nj, vj = data[j]
-            if (cj - ci).length_squared > eps2:
+    """Coplanar face pairs from *different shells* — the z-fighting budget.
+
+    Cross-shell, not merely share-no-vertex: two quads on one flat face of
+    a chamfered box share no vertex and are coplanar by construction.
+    Z-fighting is two separate bodies landing on one plane. Combinatorics
+    and constants copied from showcase/hay-bale (do not import across
+    pieces); candidate pairs come from a KD-tree range query at
+    COPLANAR_CENTRE_MAX.
+    """
+    owner = {}
+    for si, g in enumerate(shells(me)):
+        for vi in g:
+            owner[vi] = si
+    faces = [(p.normal.copy(), p.center.copy(), owner.get(p.vertices[0], -1))
+             for p in me.polygons]
+    kd = KDTree(len(faces))
+    for i, (_n, c, _s) in enumerate(faces):
+        kd.insert(c, i)
+    kd.balance()
+    hits = 0
+    for i, (ni, ci, si) in enumerate(faces):
+        for _co, j, _d in kd.find_range(ci, COPLANAR_CENTRE_MAX):
+            if j <= i:
                 continue
-            if abs(ni.dot(nj)) <= ZFIGHT_COS:
+            nj, cj, sj = faces[j]
+            if si == sj:
                 continue
-            if vi & vj:
+            if abs(abs(ni.dot(nj)) - 1.0) > COPLANAR_NORMAL_EPS:
                 continue
-            count += 1
-    return count
+            if abs(ni.dot(cj - ci)) > COPLANAR_PLANE_EPS:
+                continue
+            hits += 1
+    return hits
+
+
+def shells(me):
+    neighbors = [[] for _ in range(len(me.vertices))]
+    for edge in me.edges:
+        a, b = edge.vertices
+        neighbors[a].append(b)
+        neighbors[b].append(a)
+    seen = [False] * len(me.vertices)
+    groups = []
+    for start in range(len(me.vertices)):
+        if seen[start]:
+            continue
+        seen[start] = True
+        stack = [start]
+        group = []
+        while stack:
+            current = stack.pop()
+            group.append(current)
+            for nxt in neighbors[current]:
+                if not seen[nxt]:
+                    seen[nxt] = True
+                    stack.append(nxt)
+        groups.append(group)
+    return groups
 
 
 def shell_records(me):
