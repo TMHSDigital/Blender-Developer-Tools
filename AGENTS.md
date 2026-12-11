@@ -91,7 +91,8 @@ Blender-Developer-Tools/
   jobs (5.2 LTS and 4.5 LTS) passing on the PR head SHA that became the sole
   squash-merged commit, with the actual binary versions confirmed in the job
   logs. The push run is what `release-gate.sh` waits for on a direct push to
-  `main`; for a PR merge the gate reads the PR's own checks.
+  `main`; for a PR merge the gate reads the PR's own checks plus the newest
+  earlier smoke runs in the release range (#592).
 - **Post-merge, verify green on `main`:** Release (`release.yml`), Validate
   (`validate.yml`), Ecosystem drift check (`drift-check.yml`), and Deploy
   GitHub Pages (`pages.yml`; paths-filtered, so it does not trigger for every

@@ -242,6 +242,22 @@ class ReleaseGate(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("3 checks passed", out)
 
+    def test_pr_merge_over_red_earlier_smoke_blocks(self):
+        # #592: a PR merge releases the whole range too. Its own checks say
+        # nothing about an earlier direct push whose smoke run went red.
+        pr = dict(FAKE_PR="7", FAKE_CHECKS="3:", RANGE_BASE="v1.0.0",
+                  FAKE_COMMITS=r"abc123\nold2\nold1\nold0")
+        code, out = self.gate(**pr, FAKE_EARLIER_SMOKE="completed failure")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Blender Smoke (earlier push, unreleased) concluded 'failure' for old1", out)
+        code, out = self.gate(**pr, FAKE_EARLIER_CONTENT="completed failure")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Content Smoke (earlier push, unreleased) concluded 'failure' for old1", out)
+        code, out = self.gate(**pr, FAKE_EARLIER_SMOKE="completed success",
+                              FAKE_EARLIER_CONTENT="completed success")
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 checks passed", out)
+
     def test_failing_check_blocks(self):
         code, out = self.gate(FAKE_PR="7", FAKE_CHECKS="3:smoke=fail", FAKE_CHECKS_RC="1")
         self.assertEqual(code, 1)

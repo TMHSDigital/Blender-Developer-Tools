@@ -11,7 +11,8 @@
 #      (#546). So when this push has no Blender Smoke (or Content Smoke) run of
 #      its own, the newest such run on an earlier commit in RANGE_BASE..SHA
 #      must have succeeded: a docs-only push must not release code whose smoke
-#      run failed.
+#      run failed. A PR merge is checked the same way after its PR checks
+#      (#592).
 #
 # Env: GH_TOKEN, SHA, GITHUB_REPOSITORY. Optional: BEFORE (the push's previous
 # head, to diff the whole push), RANGE_BASE (the last release tag; unset skips
@@ -164,3 +165,8 @@ if [ -n "$bad" ]; then
   exit 1
 fi
 echo "PR #$pr: $count checks passed or were skipped"
+
+# Rule 4 holds for a PR merge too (#592): the PR's checks tested the PR, not
+# the earlier unreleased commits in RANGE_BASE..$sha.
+earlier_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-5400}"
+earlier_green content-smoke.yml "Content Smoke" "${CONTENT_TIMEOUT:-2700}"

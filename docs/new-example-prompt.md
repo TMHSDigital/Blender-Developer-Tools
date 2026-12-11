@@ -200,8 +200,9 @@ After implementation and local verification:
    fast-forward local `main` to `origin/main`, and verify main HEAD is green
    including all post-merge jobs (Release, Validate, Ecosystem drift check, Deploy
    GitHub Pages where path-triggered). Blender Smoke runs on the PR head and again
-   on the push to `main` (docs-only changes aside), and the release gate waits for
-   that push run, so verify it too: both smoke jobs green on the merge SHA, with
+   on the push to `main` (docs-only changes aside). For a merge the release gate
+   reads the PR's checks and the newest earlier smoke runs in the release range,
+   not that push run, so verify it yourself: both smoke jobs green on the merge SHA, with
    the actual Blender binary versions confirmed in the job logs. Content Smoke
    runs the same way when skills or snippets changed. Do not hand-edit
    release-owned version fields.
