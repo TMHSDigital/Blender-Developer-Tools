@@ -169,6 +169,49 @@ class Regressions549(unittest.TestCase):
                 self.assertIn(rule, rules_hit("import bpy\n" + src))
 
 
+class Regressions590(unittest.TestCase):
+    FOREACH = "use-foreach-set-for-bulk-data"
+    COPY = "prefer-temp-override-over-context-copy"
+
+    def test_foreach_covers_enumerate_and_edges(self):
+        # the rule's own headline Wrong forms, not just the bare-attribute loop
+        for src in (
+            "for i, v in enumerate(me.vertices):\n    v.co.z = 0.0\n",
+            "for e in me.edges:\n    e.use_seam = True\n",
+            "for lp in me.loops:\n    lp.index = 0\n",
+            "for face in me.polygons:\n    face.use_smooth = True\n",
+        ):
+            with self.subTest(src=src):
+                self.assertIn(self.FOREACH, rules_hit(src))
+        # reading an element does not fire
+        self.assertNotIn(self.FOREACH, rules_hit("for v in me.vertices:\n    x = v.co\n"))
+        # enumerate writing a parallel array (not the element) does not fire
+        self.assertNotIn(self.FOREACH, rules_hit(
+            "for i, v in enumerate(me.vertices):\n    coords[i] = v.co.x\n"))
+        # BMesh exposes .edges/.loops but has no foreach_set: never flag it
+        self.assertNotIn(self.FOREACH, rules_hit("for e in bm.edges:\n    e.use_seam = True\n"))
+        self.assertNotIn(self.FOREACH, rules_hit("for lp in face.loops:\n    lp.index = 0\n"))
+
+    def test_context_copy_flags_only_dicts_passed_to_ops(self):
+        # dict literal / dict(...) / context.copy() passed positionally: flagged
+        for src in (
+            "bpy.ops.object.delete({'active_object': o})\n",
+            "bpy.ops.object.delete(dict(active_object=o))\n",
+            "ctx = bpy.context.copy()\nbpy.ops.object.join(ctx)\n",
+        ):
+            with self.subTest(src=src):
+                self.assertIn(self.COPY, rules_hit(src))
+        # the supported forms stay quiet: copy() splatted into temp_override, and
+        # a keyword temp_override around the operator
+        for good in (
+            "ctx = bpy.context.copy()\n"
+            "with bpy.context.temp_override(**ctx):\n    bpy.ops.object.delete()\n",
+            "with bpy.context.temp_override(active_object=o):\n    bpy.ops.object.delete()\n",
+        ):
+            with self.subTest(good=good):
+                self.assertNotIn(self.COPY, rules_hit(good))
+
+
 class Cli(unittest.TestCase):
     def run_cli(self, src, *extra):
         with tempfile.TemporaryDirectory() as td:

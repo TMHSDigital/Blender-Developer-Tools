@@ -137,11 +137,38 @@ def d_normals(f: File):
                              "use set_sharp_from_angle / corner_normals")
 
 
+def _is_context_copy(node) -> bool:
+    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "copy" and text(node.func.value).endswith("context"))
+
+
+def _is_context_dict(node, dict_names) -> bool:
+    """A legacy context dict: a dict literal, a dict(...) call, a name bound to
+    one of those or to a context.copy(), or a context.copy() call itself."""
+    if isinstance(node, ast.Dict):
+        return True
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "dict":
+        return True
+    if isinstance(node, ast.Name) and node.id in dict_names:
+        return True
+    return _is_context_copy(node)
+
+
 def d_context_copy(f: File):
+    # Names bound to a context dict, so `bpy.ops.x.y(ctx)` is recognised. The
+    # override only breaks when a dict is passed positionally to an operator
+    # (removed in 4.0): `with temp_override(**ctx)` and keyword overrides are the
+    # supported forms and must stay quiet.
+    dict_names = set()
     for n in ast.walk(f.tree):
-        if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "copy"
-                and text(n.func.value).endswith("context")):
-            yield n.lineno, "context.copy() overrides were removed in 4.0; use bpy.context.temp_override(...)"
+        if (isinstance(n, ast.Assign) and len(n.targets) == 1
+                and isinstance(n.targets[0], ast.Name) and _is_context_dict(n.value, set())):
+            dict_names.add(n.targets[0].id)
+    for n in ast.walk(f.tree):
+        if (isinstance(n, ast.Call) and re.fullmatch(r"bpy\.ops\.\w+\.\w+", text(n.func))
+                and n.args and _is_context_dict(n.args[0], dict_names)):
+            yield n.lineno, ("context dict passed to an operator was removed in 4.0; "
+                             "use bpy.context.temp_override(...)")
 
 
 def _guard_text(stmt) -> str:
@@ -184,8 +211,7 @@ def d_props_and_context(f: File):
                         yield st.lineno, f"{name} = active_object is used without 'if {name} is None'"
 
 
-def _writes(loop: ast.For) -> bool:
-    var = loop.target.id
+def _writes(loop: ast.For, var: str) -> bool:
     for n in ast.walk(loop):
         targets = (n.targets if isinstance(n, ast.Assign)
                    else [n.target] if isinstance(n, ast.AugAssign) else [])
@@ -197,17 +223,60 @@ def _writes(loop: ast.For) -> bool:
     return False
 
 
-def d_foreach(f: File):
+def _mesh_data_names(f: File) -> set[str]:
+    """Names bound to a Mesh datablock (`x = obj.data`, `x = bpy.data.meshes...`)."""
+    names = set()
     for n in ast.walk(f.tree):
-        if (isinstance(n, ast.For) and isinstance(n.iter, ast.Attribute)
-                and n.iter.attr in ("vertices", "polygons") and isinstance(n.target, ast.Name)
-                and _writes(n)):
-            here = f.lines[n.lineno - 1]
-            above = f.lines[n.lineno - 2] if n.lineno >= 2 else ""
-            if FOREACH_EXEMPT in here or above.strip().startswith(FOREACH_EXEMPT):
-                continue
-            yield n.lineno, (f"per-element write in a loop over {text(n.iter)}; "
-                             "use foreach_get / foreach_set")
+        if (isinstance(n, ast.Assign) and len(n.targets) == 1
+                and isinstance(n.targets[0], ast.Name)):
+            v = text(n.value)
+            if v.endswith(".data") or v.startswith(("bpy.data.meshes.new(", "bpy.data.meshes[")):
+                names.add(n.targets[0].id)
+    return names
+
+
+def _is_mesh_collection(attr_node: ast.Attribute, mesh_names: set[str]) -> bool:
+    """True for a Mesh datablock collection, where foreach_set applies. BMesh
+    exposes .edges/.loops too but has no foreach_set, and its variables and face
+    chains (bm, bm.faces.new() -> fc) are not Mesh datablocks, so they stay
+    unflagged. `vertices`/`polygons` are Mesh-only names and always pass."""
+    if attr_node.attr in ("vertices", "polygons"):
+        return True
+    base = text(attr_node.value).strip()
+    root = base.split(".")[0]
+    return base.endswith(".data") or root in ("me", "mesh", "data") or root in mesh_names
+
+
+def _foreach_collection(node: ast.For, mesh_names: set[str]):
+    """(iterated attribute node, loop variable name) for a for-loop that walks a
+    per-element mesh collection, or (None, None). Unwraps enumerate(...) so
+    `for i, v in enumerate(mesh.vertices)` is recognised as `v` over vertices."""
+    iter_, target = node.iter, node.target
+    if (isinstance(iter_, ast.Call) and isinstance(iter_.func, ast.Name)
+            and iter_.func.id == "enumerate" and iter_.args
+            and isinstance(target, ast.Tuple) and target.elts):
+        iter_, target = iter_.args[0], target.elts[-1]
+    if (isinstance(iter_, ast.Attribute)
+            and iter_.attr in ("vertices", "polygons", "edges", "loops")
+            and isinstance(target, ast.Name) and _is_mesh_collection(iter_, mesh_names)):
+        return iter_, target.id
+    return None, None
+
+
+def d_foreach(f: File):
+    mesh_names = _mesh_data_names(f)
+    for n in ast.walk(f.tree):
+        if not isinstance(n, ast.For):
+            continue
+        coll, var = _foreach_collection(n, mesh_names)
+        if coll is None or var is None or not _writes(n, var):
+            continue
+        here = f.lines[n.lineno - 1]
+        above = f.lines[n.lineno - 2] if n.lineno >= 2 else ""
+        if FOREACH_EXEMPT in here or above.strip().startswith(FOREACH_EXEMPT):
+            continue
+        yield n.lineno, (f"per-element write in a loop over {text(coll)}; "
+                         "use foreach_get / foreach_set")
 
 
 def d_ops_in_loops(f: File):
