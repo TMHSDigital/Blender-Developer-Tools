@@ -15,7 +15,7 @@ repeats the other.
 
 Skills, rules, snippets, starter templates, and runnable smoke-gated examples
 for Blender Python development. The repo targets **Blender 5.2 LTS** (current
-stable) with a **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable. The repo ships no MCP server of its own; the opt-in `blender-live-session` plugin (`live-session/`) registers the upstream Blender Lab server (pinned commit and `--exclude-newer`, launched with `uvx`) for live sessions. It ships
+LTS) with a **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable; **Blender 5.3**, the newest release, runs in the weekly smoke. The repo ships no MCP server of its own; the opt-in `blender-live-session` plugin (`live-session/`) registers the upstream Blender Lab server (pinned commit and `--exclude-newer`, launched with `uvx`) for live sessions. It ships
 a `.cursor-plugin/plugin.json` manifest so the ecosystem drift checker
 classifies it as a `cursor-plugin`. This is content the AI loads when the user
 asks Blender questions or works on Blender add-ons in Cursor or Claude Code.
@@ -114,7 +114,7 @@ Blender-Developer-Tools/
 
 ## Blender version targeting
 
-- Primary: **Blender 5.2 LTS** (current stable). All examples assume 5.2
+- Primary: **Blender 5.2 LTS** (current LTS). All examples assume 5.2
   unless otherwise stated.
 - Prior stable: **Blender 5.1**. Skills document 5.1-only contracts where they
   still matter; weekly smoke keeps a 5.1 leg.

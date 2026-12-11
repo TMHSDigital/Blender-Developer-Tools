@@ -1,11 +1,11 @@
 name: Blender Smoke Test
 
 # Executes the snippets' and skills' headline examples inside REAL Blender, headless,
-# on the current stable (5.2.x LTS) and the fallback LTS (4.5.x) on every PR and
+# on the current LTS (5.2.x) and the fallback LTS (4.5.x) on every PR and
 # every push to main (direct pushes are released, and release-gate.sh waits for
 # this run on the pushed SHA),
-# plus 5.1.x on the weekly cron, the opt-in `needs-5.1` PR label, or a
-# workflow_dispatch series input, and fails on any error or
+# plus 5.1.x and the newest release 5.3.x on the weekly cron (5.1 also with the
+# opt-in `needs-5.1` PR label), or a workflow_dispatch series input, and fails on any error or
 # empty-output assertion. Shipped examples go through tests/smoke/run_example.py
 # (catalog.json): SKIP is exit 77 + SMOKE_SKIP below --min-version, never exit 0.
 # Post-exit sidecars are opt-in. A leg with zero PASSes is red.
@@ -26,6 +26,7 @@ on:
         required: true
         type: choice
         options:
+          - "5.3"
           - "5.2"
           - "5.1"
           - "4.5"
@@ -96,7 +97,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "schedule" ]; then
-            json='["5.2","5.1","4.5"]'
+            # 5.3 is the newest release (#595): weekly and on dispatch only,
+            # never PR- or release-gating, like 5.1.
+            json='["5.3","5.2","5.1","4.5"]'
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             json=$(printf '["%s"]' "$DISPATCH_SERIES")
           elif [ "$EVENT_ACTION" = "labeled" ]; then
