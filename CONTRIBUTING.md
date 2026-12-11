@@ -188,7 +188,7 @@ example needs:
    `python scripts/render_hero.py --blender PATH --only NAME` writes all three
    webps. A **check-only** example skips this step and stays out of
    `gallery.json`.
-5. Update the README example count (`validate-counts`).
+5. Run `python tests/check_counts.py --fix` to update every stated count (`validate-counts`).
 
 ## Adding a Showcase Piece
 
@@ -205,8 +205,8 @@ budget conformance, never an API contract.
 3. Add a `showcase/gallery.json` `pieces[]` entry, including an `alt`: one
    sentence saying what the still shows (the generator fails without it).
    Render a still, and run `python scripts/build_gallery.py`. Do not hand-edit `docs/gallery/` HTML.
-4. Update the README showcase-piece count. `validate-counts` checks it
-   separately from the example total.
+4. Run `python tests/check_counts.py --fix` to update the showcase-piece
+   counts. `validate-counts` checks them separately from the example total.
 
 ## Blender Version Targeting
 
@@ -344,7 +344,7 @@ The drift-check workflow enforces these on every push and PR.
 
 ## Aggregate Counts
 
-`README.md` declares aggregate counts (its first paragraph and overview table). The `validate-counts` job in `.github/workflows/validate.yml` enforces these substrings against the filesystem on every push and PR. Showcase pieces are counted separately from examples. When you add or remove content, update the README counts in the same commit.
+`README.md` declares aggregate counts (its first paragraph and overview table). The `validate-counts` job in `.github/workflows/validate.yml` enforces these substrings against the filesystem on every push and PR. Showcase pieces are counted separately from examples. When you add or remove content, run `python tests/check_counts.py --fix` in the same commit: it rewrites every stale count in the checked docs and adds or drops the skill and rule entries in `.cursor-plugin/plugin.json`. What it leaves is real writing: the README rule list entry, the CLAUDE.md table row and, for a new theme, the ROADMAP row.
 
 ## Pull Request Process
 
