@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.162.0] - 2026-12-11
+
+### For agents and users
+
+**Features**
+
+- feat: bpy_lint names the replacement and fixes exact renames (#621) ([`0a924a6`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/0a924a6b66b608a9661d913c692dac68780f9b71))
+- feat: tools/blender_matrix.py runs a script on both LTS lines (#612) ([`053da66`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/053da6602859c4d93ba655af26804c943eb81c09))
+- feat: plugin slash commands for lint, port to 5.x and new add-on (#610) ([`a9b767d`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/a9b767d1c6afccc974b3ca4d5395e412cb609e1a))
+- feat: plugin hook lints Blender Python after each Claude Code edit (#609) ([`c1c8004`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/c1c80040bb067e288c9b4a6804445a8aea5c35b9))
+- feat: tools/new_addon.py scaffolds an add-on from the extension template (#620) ([`1f8ecca`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/1f8ecca3529dbb323a022a55373a6bd17f58fba0))
+
+<details>
+<summary>Maintenance (4 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- fix: timers example's windowed child quits from a later tick (#628) ([`98c2614`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/98c261495ee6106c5ecb132a0deae73f9776983b))
+- test: wooden-bucket --short-staves lands on its own check (#603) ([`1b87baf`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/1b87bafbe9a79f4d0c4ce0a713323e0264a74085))
+- test: template contracts run from a case file, locally too (#607) ([`4ca5371`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/4ca53711a9a4b7dd797c8448f4dc8a721f392af4))
+- test: showcase sweep checks the message where a piece names its falsifier (#603) ([`2698a5a`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2698a5a4aee66551fbf64c121c3fefc4faee8557))
+
+</details>
+
+[Release v0.162.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.162.0)
+
 ## [0.161.0] - 2026-12-11
 
 ### For agents and users
