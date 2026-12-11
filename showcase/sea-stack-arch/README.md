@@ -302,6 +302,6 @@ remaps it.
 | 26 | Foam: off the waterline, or its land edge not under the ground or in the rock (`--lift-foam`) |
 | 27 | Loose rock: a sector of a block, boulder or pebble not bedded in the ground (`--perch-talus`) |
 | 28 | Loose rock: two pieces overlap (`--pile-talus`) |
-| 29 | Cover: a root out of its band in the turf, or a piece not joined to its top (`--float-cover`) |
+| 29 | Cover: fewer or more than the 324 planned roots, a root out of its band in the turf, or a piece not joined to its top (`--float-cover`) |
 | 30 | Asset-quality floor (render path only; remapped from 11) |
 | 31 | Ragged: too much of the rock's walls squared to its axes (`--tidy-rock`) |
