@@ -7,7 +7,7 @@ every mesh, and exports to glTF.
 ## Usage
 
 ```powershell
-blender --background <input.blend> --python script.py -- `
+blender --background <input.blend> --python-exit-code 1 --python script.py -- `
     --output .\out\result.glb `
     --apply-modifier SUBSURF `
     --subsurf-levels 2
@@ -16,7 +16,7 @@ blender --background <input.blend> --python script.py -- `
 Linux / macOS:
 
 ```bash
-blender --background <input.blend> --python script.py -- \
+blender --background <input.blend> --python-exit-code 1 --python script.py -- \
     --output ./out/result.glb \
     --apply-modifier SUBSURF \
     --subsurf-levels 2
@@ -49,6 +49,7 @@ is legal; argparse usage is `2`). Not a repo-wide table.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | Uncaught Python exception (only with `--python-exit-code 1`, as documented above; without it Blender exits 0 after the traceback) |
 | 2 | argparse rejected the flags (usage error only) |
 | 3 | Modifier bake failed: a mesh is hidden in viewports or excluded, so its stack would be dropped, or the bake raised `RuntimeError` |
 | 4 | glTF export raised `RuntimeError` |

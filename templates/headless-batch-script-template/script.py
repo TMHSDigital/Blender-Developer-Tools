@@ -1,11 +1,13 @@
 # Headless batch script template.
 #
 # Run with:
-#   blender --background <input.blend> --python script.py -- \
+#   blender --background <input.blend> --python-exit-code 1 --python script.py -- \
 #       --output /path/to/out.glb \
 #       --apply-modifier SUBSURF
 #
 # Everything after the `--` token is forwarded to this script as sys.argv.
+# --python-exit-code 1 makes an uncaught exception exit 1; without it Blender
+# exits 0 after the traceback and CI reports success.
 # Anything before `--` is consumed by Blender itself.
 #
 # This template demonstrates the safe headless batch pattern:

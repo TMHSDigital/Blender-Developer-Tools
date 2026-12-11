@@ -7,7 +7,7 @@ the input is a file path, not a generation vendor.
 ## Usage
 
 ```powershell
-blender --background --python pipeline.py -- `
+blender --background --python-exit-code 1 --python pipeline.py -- `
     --input .\source.glb `
     --outdir .\out `
     --preset unity `
@@ -18,7 +18,7 @@ blender --background --python pipeline.py -- `
 Linux / macOS:
 
 ```bash
-blender --background --python pipeline.py -- \
+blender --background --python-exit-code 1 --python pipeline.py -- \
     --input ./source.glb \
     --outdir ./out \
     --preset unity \
@@ -90,6 +90,7 @@ as `export-preset-axis` number their own checks independently.
 | 9 | An LOD's evaluated triangle count is over its `--lod-budgets` entry |
 | 12 | `transform_apply` or `object.join` raised `RuntimeError` (for example multi-user data that was not isolated) |
 | 13 | `--input` file does not exist |
+| 14 | An unexpected Python exception inside the run (the traceback is printed and `--report` still gets an `error`) |
 
 10 and 11 are skipped on purpose. The repo's shared render gates use them
 (framing and asset quality), so a template never reuses them.

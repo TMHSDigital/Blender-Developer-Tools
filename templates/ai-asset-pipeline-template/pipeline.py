@@ -1,7 +1,7 @@
 # AI asset pipeline template.
 #
 # Run with:
-#   blender --background --python pipeline.py -- \
+#   blender --background --python-exit-code 1 --python pipeline.py -- \
 #       --input /path/to/source.glb \
 #       --outdir /path/to/out \
 #       --preset unity \
@@ -38,6 +38,7 @@ import collections
 import json
 import os
 import sys
+import traceback
 
 import bmesh
 import bpy
@@ -499,7 +500,14 @@ def main():
         "collider": None,
         "error": None,
     }
-    code = run(args, report)
+    try:
+        code = run(args, report)
+    except Exception as exc:  # noqa: BLE001 - reported, then a distinct exit code
+        # Anything run() does not turn into a named code: still write the
+        # report, and exit 14 rather than Blender's default 0 (#594).
+        traceback.print_exc()
+        report["error"] = f"unexpected {type(exc).__name__}: {exc}"
+        code = 14
     report["exit_code"] = code
     if args.report:
         try:
