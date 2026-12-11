@@ -249,23 +249,32 @@ def check_runtime(blender, only=None, shard=None):
         for flag, (want, _target) in sorted(falsifiers.items()):
             checked += 1
             started = time.monotonic()
+            output = ""
             try:
                 proc = subprocess.run(
-                    [blender, "--background", "--python-exit-code", "1", "--python", script,
-                     "--", flag],
+                    [blender, "--background", "--factory-startup", "--python-exit-code", "1",
+                     "--python", script, "--", flag],
                     capture_output=True,
                     timeout=RUN_TIMEOUT,
                 )
                 got = proc.returncode
-            except subprocess.TimeoutExpired:
+                output = (proc.stdout + proc.stderr).decode("utf-8", errors="replace")
+            except subprocess.TimeoutExpired as exc:
                 # subprocess.run kills Blender on expiry; record it and move on so
                 # one hang cannot stall the weekly sweep.
                 got = f"timeout after {RUN_TIMEOUT}s"
+                output = ((exc.stdout or b"") + (exc.stderr or b"")).decode(
+                    "utf-8", errors="replace")
             status = "ok" if got == want else "MISMATCH"
             secs = time.monotonic() - started
             print(f"  {status:9} {name} {flag}: want {want}, got {got} ({secs:.0f}s)",
                   flush=True)
             if got != want:
+                tail = output.strip().splitlines()[-20:]
+                if tail:
+                    print("    last output lines:", flush=True)
+                    for line in tail:
+                        print(f"      {line}", flush=True)
                 failures.append(
                     (name, f"{flag} declared exit {want} but exited {got}")
                 )
