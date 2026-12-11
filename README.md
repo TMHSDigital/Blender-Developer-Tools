@@ -270,7 +270,7 @@ python tools/bpy_lint.py my_addon/ --json            # for agents
 python tools/bpy_lint.py my_addon/ --format github   # ::error annotations in GitHub Actions
 ```
 
-It reads `.py` files and the ```` ```python ```` blocks of `.md` / `.mdc` files, at their line in the file. A block that shows an anti-pattern on purpose is skipped under a heading that says "Wrong", when it carries a `# WRONG` comment, or with `<!-- bpy-lint: wrong -->` in the three lines above its fence. The extension template ships a copy as `tests/bpy_lint.py` and runs it in its CI. Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bpy-lint: ignore[rule-name] <why>` on the line or the line above. The detectors are deliberately narrow: a clean run is not proof the code is right, so still run it on 4.5 LTS and 5.2 LTS.
+It reads `.py` files and the ```` ```python ```` blocks of `.md` / `.mdc` files, at their line in the file. A block that shows an anti-pattern on purpose is skipped under a heading that says "Wrong", when it carries a `# WRONG` comment, or with `<!-- bpy-lint: wrong -->` in the three lines above its fence. The extension template ships a copy as `tests/bpy_lint.py` and runs it in its CI. Version-branch rules read the add-on's `blender_version_min` from the nearest `blender_manifest.toml` (or `--min-blender X.Y`): on a 5.0+ add-on a bare `'BLENDER_EEVEE'`, `bpy.data.grease_pencils` or `new_effect(length=...)` is correct and is not reported. Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bpy-lint: ignore[rule-name] <why>` on the line or the line above. The detectors are deliberately narrow: a clean run is not proof the code is right, so still run it on 4.5 LTS and 5.2 LTS.
 
 ## Using the templates
 
