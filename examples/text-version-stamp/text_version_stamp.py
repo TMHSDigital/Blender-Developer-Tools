@@ -89,6 +89,7 @@ def check(obj):
     # version_string starts with the dotted version tuple on every supported
     # release ("5.1.2", "4.5.11 LTS") — a fact about Blender, not the stamp
     dotted = "%d.%d.%d" % bpy.app.version
+    # bpy-lint: ignore[no-version-string-checks] checks the string's format, not a version
     if not bpy.app.version_string.startswith(dotted):
         print(f"ERROR: version_string={bpy.app.version_string!r} does not start "
               f"with tuple {bpy.app.version}", file=sys.stderr)

@@ -61,6 +61,10 @@ TOPICS = {
     "principled-v2-socket-names": "Principled v2 socket names",
     "no-nodes-modifier-idprop-inputs": "NodesModifier inputs on 5.2",
     "branch-eevee-engine-id": "the EEVEE engine id",
+    "no-idprop-access-for-registered-props": "registered props read as ID properties",
+    "branch-grease-pencil-datablocks": "grease_pencils vs grease_pencils_v3",
+    "no-name-test-for-evaluated-mesh": "evaluated-mesh name tests",
+    "no-version-string-checks": "version_string checks",
 }
 
 

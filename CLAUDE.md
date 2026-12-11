@@ -67,7 +67,7 @@ VERSION                        - Source of truth for the repo version
 | compositor-nodes | 4.5 `scene.node_tree` vs 5.x `scene.compositing_node_group`, Glare node enum-to-menu-socket change, `use_compositing` |
 | uv-and-mesh-attributes | UV layers (`calc_uvs=True` no-op without a layer), lightmap channel `active` / `active_render`, re-fetch layers by name after `calc_tangents`, color-attribute domains, shape keys, four-influence skin weights |
 
-## Rules (16)
+## Rules (20)
 
 Every rule sets `alwaysApply: false`, so the Scope column below is the rule's
 actual load condition, not a description: a rule enters context only when a file
@@ -91,6 +91,10 @@ matching its `globs` does. Changing a glob changes when the rule fires.
 | principled-v2-socket-names | `*.py` | Principled BSDF inputs by 3.x name (`Emission`, `Specular`, `Clearcoat`, ...) or by index (renamed in 4.0) |
 | no-nodes-modifier-idprop-inputs | `*.py` | `mod["Socket_N"] = value` on a NODES modifier without a 5.2 branch (TypeError on 5.2; `mod.properties.inputs` does not exist before it) |
 | branch-eevee-engine-id | `*.py` | literal `'BLENDER_EEVEE_NEXT'` / `'BLENDER_EEVEE'` engine id without a 5.0 version branch |
+| no-idprop-access-for-registered-props | `*.py` | `scene["my_prop"]`, `.get()` or `in .keys()` on a `bpy.props` property the file registers (KeyError on 5.x; `keys()`/`get()` silently miss it) |
+| branch-grease-pencil-datablocks | `*.py` | `bpy.data.grease_pencils` / `grease_pencils_v3` without a version branch (legacy GPencil on 4.5; `_v3` gone in 5.x) |
+| no-name-test-for-evaluated-mesh | `*.py` | `==` / `!=` on an evaluated object's or mesh's `.name` (equal to the original's on 5.2) |
+| no-version-string-checks | `*.py` | `bpy.app.version_string` compared, sliced, parsed or given a string method |
 
 ## Templates (3)
 
