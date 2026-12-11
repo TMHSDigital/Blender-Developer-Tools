@@ -469,6 +469,9 @@ jobs:
       - name: Template contract cases are valid, each template has a falsifier (#607)
         run: python3 tests/test_run_templates.py -v
 
+      - name: new_addon.py scaffolds the extension template with no template names left (#620)
+        run: python3 tests/test_new_addon.py -v
+
       - name: Hero-drift tool exit-code tests
         run: python3 tests/test_measure_hero_drift.py -v
 
