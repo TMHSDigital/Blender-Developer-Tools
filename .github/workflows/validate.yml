@@ -472,6 +472,9 @@ jobs:
       - name: new_addon.py scaffolds the extension template with no template names left (#620)
         run: python3 tests/test_new_addon.py -v
 
+      - name: new_example.py scaffolds a check-only example that passes the gates (#572)
+        run: python3 tests/test_new_example.py -v
+
       - name: Plugin lint hook reports bpy_lint findings after an edit (#609)
         run: python3 tests/test_bpy_lint_hook.py -v
 

@@ -165,8 +165,11 @@ showcase/
 An example is a runnable headless script that asserts one API contract and
 exits non-zero when it breaks. The full procedure, render standard and gates
 are in [`docs/new-example-prompt.md`](docs/new-example-prompt.md) and
-`CLAUDE.md` § Examples; copy the anatomy of `examples/bmesh-gear/`. Every
-example needs:
+`CLAUDE.md` § Examples; copy the anatomy of `examples/bmesh-gear/`.
+`python scripts/new_example.py NAME --skills skill-a,skill-b` starts one: it
+writes a runnable check-only skeleton (one check, one falsifier, the README
+exit table) and wires the catalog row, `examples/skills.json` and the index,
+then prints what is left. Every example needs:
 
 1. `examples/<kebab-name>/` with the script and a README that has an exit-code
    table (`0` pass, `1` uncaught exception, `2` argparse usage, checks from

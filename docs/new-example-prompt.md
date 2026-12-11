@@ -92,7 +92,9 @@ The example must:
   ships no render and no gallery entry, and the PR body says which criterion put it
   there.
 
-Complete every integration required for a shipped example. Infer the exact current
+Complete every integration required for a shipped example. `python scripts/new_example.py
+NAME --skills a,b` scaffolds a check-only example with its catalog row, skills mapping and
+index already wired; start there, then infer the exact current
 shape from neighboring examples and repository configuration, including the example
 directory, README, gallery metadata and assets, smoke catalog
 (`tests/smoke/catalog.json`, whose row must list the falsifier under
