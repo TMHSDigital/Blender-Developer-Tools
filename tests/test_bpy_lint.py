@@ -317,6 +317,31 @@ class Cli(unittest.TestCase):
         self.assertIn("invalid choice", err)
 
 
+class Markdown568(unittest.TestCase):
+    DOC = ("# Skill\n\n```python\nimport bgl\n```\n\n"          # line 4: flagged
+           "## Wrong\n\n```python\nimport bgl\n```\n\n"           # skipped: heading
+           "## Notes\n\n<!-- bpy-lint: wrong -->\n```python\nimport bgl\n```\n\n"  # marker
+           "```python\n# WRONG: shown on purpose\nimport bgl\n```\n\n"           # comment
+           "1. item\n\n   ```python\n   x = 1\n   import bgl\n   ```\n")  # line 29: flagged
+
+    def test_blocks_are_linted_at_their_file_lines(self):
+        found = bl.lint_markdown("doc.md", self.DOC)
+        self.assertEqual([(f.line, f.rule) for f in found if f.rule == "no-bgl"],
+                         [(4, "no-bgl"), (29, "no-bgl")])
+        self.assertTrue(all(not f.fixable for f in found))
+
+    def test_directories_include_markdown_and_github_format(self):
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "SKILL.md").write_text(self.DOC, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = bl.main([td, "--format", "github"])
+        lines = [x for x in out.getvalue().splitlines() if x.startswith("::error")]
+        self.assertEqual(code, 1)
+        self.assertEqual(len(lines), 2, out.getvalue())
+        self.assertRegex(lines[0], r"^::error file=.*SKILL\.md,line=4,title=bpy_lint no-bgl::")
+
+
 class Replacements621(unittest.TestCase):
     """Findings name the replacement; --fix applies only the exact renames (#621)."""
 

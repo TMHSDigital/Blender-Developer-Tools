@@ -265,11 +265,12 @@ Cursor: the plugin covers the rules (see [Quick start](#quick-start)); copying `
 `tools/bpy_lint.py` (stdlib only, shipped in the plugin) flags the pattern each rule names, with the owning skill:
 
 ```bash
-python tools/bpy_lint.py my_addon/            # path:line: rule: message [skill: ...]
-python tools/bpy_lint.py my_addon/ --json     # for agents and CI
+python tools/bpy_lint.py my_addon/                   # path:line: rule: message [skill: ...]
+python tools/bpy_lint.py my_addon/ --json            # for agents
+python tools/bpy_lint.py my_addon/ --format github   # ::error annotations in GitHub Actions
 ```
 
-Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bpy-lint: ignore[rule-name] <why>` on the line or the line above. The detectors are deliberately narrow: a clean run is not proof the code is right, so still run it on 4.5 LTS and 5.2 LTS.
+It reads `.py` files and the ```` ```python ```` blocks of `.md` / `.mdc` files, at their line in the file. A block that shows an anti-pattern on purpose is skipped under a heading that says "Wrong", when it carries a `# WRONG` comment, or with `<!-- bpy-lint: wrong -->` in the three lines above its fence. The extension template ships a copy as `tests/bpy_lint.py` and runs it in its CI. Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bpy-lint: ignore[rule-name] <why>` on the line or the line above. The detectors are deliberately narrow: a clean run is not proof the code is right, so still run it on 4.5 LTS and 5.2 LTS.
 
 ## Using the templates
 

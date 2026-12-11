@@ -170,6 +170,7 @@ Notes:
 
 On 4.4 and 4.5 LTS the legacy flat API is still present, but on a fresh Action it does **not** bind a slot. `action.fcurves.new(...)` creates a slot named `Legacy Slot` and leaves `obj.animation_data.action_slot` as `None`, so the keys exist and the object never animates. Bind the slot yourself after the first legacy write:
 
+<!-- bpy-lint: ignore (4.4 / 4.5 only, by design) -->
 ```python
 import bpy
 

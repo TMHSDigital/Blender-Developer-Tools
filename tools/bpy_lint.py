@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """bpy_lint: flag the Blender Python anti-patterns this pack's rules describe.
 
-    python bpy_lint.py PATH [PATH ...] [--json] [--rule NAME ...] [--fix | --diff]
+    python bpy_lint.py PATH [PATH ...] [--json | --format github] [--rule NAME ...] [--fix | --diff]
 
-Scans .py files (directories recursively) and prints one line per finding:
+Scans .py files, and the ```python blocks of .md / .mdc files (directories
+recursively), and prints one line per finding:
 
     path:line: rule-name: what is wrong [skill: owning-skill]
 
@@ -117,9 +118,10 @@ class File:
     def _version_names(self) -> set[str]:
         """Names bound to a bpy.app.version test (`IS_5X = bpy.app.version >= (5, 0, 0)`)."""
         if not hasattr(self, "_vnames"):
-            self._vnames = {t.id for a in ast.walk(self.tree) if isinstance(a, ast.Assign)
+            # also names unpacked from it: `major, minor, _patch = bpy.app.version`
+            self._vnames = {n.id for a in ast.walk(self.tree) if isinstance(a, ast.Assign)
                             and "app.version" in ast.unparse(a.value)
-                            for t in a.targets if isinstance(t, ast.Name)}
+                            for t in a.targets for n in ast.walk(t) if isinstance(n, ast.Name)}
         return self._vnames
 
     def _tests_version(self, test) -> bool:
@@ -464,7 +466,8 @@ def d_nodes_idprop(f: File):
 
 def d_eevee(f: File):
     for n in ast.walk(f.tree):
-        if (isinstance(n, ast.Constant) and n.value in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")
+        # bpy-lint: ignore[branch-eevee-engine-id] the detector's own table of the two ids
+        if (isinstance(n, ast.Constant) and n.value in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")  # engine-id-exempt: the linter's table of ids
                 and not f.version_gated(n)):
             yield n.lineno, (f"'{n.value}' without a version branch; the id is 'BLENDER_EEVEE_NEXT' "
                              "on 4.2-4.5 and 'BLENDER_EEVEE' on 5.0+")
@@ -831,6 +834,57 @@ def lint_source(path: str, src: str, rules=None) -> list[Finding]:
     return sorted(out, key=lambda x: (x.line, x.rule))
 
 
+MD_SUFFIXES = (".md", ".mdc")
+FENCE = re.compile(r"^(\s*)```(?:python|py)\s*$")
+MD_SKIP = re.compile(r"<!--\s*bpy-lint:\s*(wrong|ignore)\b")
+# A teaching block that shows the mistake beside the fix marks it "# WRONG".
+WRONG_COMMENT = re.compile(r"^\s*#\s*WRONG\b")
+
+
+def python_blocks(text: str):
+    """(first code line number, code) for each ```python block in Markdown.
+
+    A block is skipped when it shows the anti-pattern on purpose: under a
+    heading that says "Wrong" (every rule's Wrong section), or with a
+    `<!-- bpy-lint: wrong -->` (or `ignore`) comment in the three lines above
+    its fence, or when it marks its own mistake with a `# WRONG` comment
+    (#568)."""
+    lines = text.split("\n")
+    heading = ""
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("#"):
+            heading = line
+        m = FENCE.match(line)
+        if not m:
+            i += 1
+            continue
+        indent = len(m.group(1))
+        start = i + 1
+        j = start
+        while j < len(lines) and lines[j].strip() != "```":
+            j += 1
+        skip = ("wrong" in heading.lower()
+                or any(MD_SKIP.search(x) for x in lines[max(0, i - 3):i])
+                or any(WRONG_COMMENT.match(x) for x in lines[start:j]))
+        if not skip:
+            body = "\n".join(x[indent:] if x[:indent].isspace() else x for x in lines[start:j])
+            yield start + 1, body + "\n"
+        i = j + 1
+
+
+def lint_markdown(path: str, text: str, rules=None) -> list[Finding]:
+    """Lint every ```python block of a Markdown file, line numbers in the file."""
+    out = []
+    for first, code in python_blocks(text.removeprefix("\ufeff")):
+        for x in lint_source(path, code, rules):
+            x.line += first - 1
+            x.fixable, x.edit = False, None  # --fix edits .py files only
+            out.append(x)
+    return out
+
+
 def apply_fixes(src: str, findings) -> str:
     """src with every fixable finding's edit applied (byte columns, per line)."""
     lines = src.splitlines(keepends=True)
@@ -855,7 +909,7 @@ def iter_files(paths):
             for root, dirs, files in os.walk(p):
                 dirs[:] = sorted(d for d in dirs if not d.startswith((".", "__pycache__")))
                 for name in sorted(files):
-                    if name.endswith(".py"):
+                    if name.endswith((".py",) + MD_SUFFIXES):
                         yield os.path.join(root, name)
         else:
             yield p
@@ -865,6 +919,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--json", action="store_true", help="print findings as a JSON list")
+    ap.add_argument("--format", choices=("text", "json", "github"), default=None,
+                    help="text (default), json (same as --json), or github: one "
+                         "::error annotation per finding, for GitHub Actions")
     ap.add_argument("--rule", action="append", choices=sorted(DETECTORS), help="only these rules")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--fix", action="store_true",
@@ -886,6 +943,9 @@ def main(argv=None) -> int:
             # one unreadable file must not end the scan of the others
             findings.append(Finding(shown, 1, "syntax", f"could not read: {exc}", "-"))
             continue
+        if path.endswith(MD_SUFFIXES):
+            findings += lint_markdown(shown, src, args.rule)
+            continue
         found = lint_source(shown, src, args.rule)
         if (args.fix or args.diff) and any(x.fixable for x in found):
             raw, encoding = _read(path)
@@ -904,8 +964,14 @@ def main(argv=None) -> int:
         return 0
     if args.fix:
         print(f"bpy_lint: applied {fixed} fix(es)", file=sys.stderr)
-    if args.json:
+    fmt = args.format or ("json" if args.json else "text")
+    if fmt == "json":
         print(json.dumps([x.as_json() for x in findings], indent=2))
+    elif fmt == "github":
+        for x in findings:
+            msg = f"{x.message} [skill: {x.skill}]".replace("%", "%25").replace("\n", "%0A")
+            print(f"::error file={x.path},line={x.line},title=bpy_lint {x.rule}::{msg}")
+        print(f"bpy_lint: {len(findings)} finding(s)", file=sys.stderr)
     else:
         for x in findings:
             print(x.text())

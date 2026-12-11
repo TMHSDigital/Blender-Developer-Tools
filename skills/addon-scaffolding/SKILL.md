@@ -135,6 +135,8 @@ class MESH_OT_my_addon_action(bpy.types.Operator):
 
     def execute(self, context):
         obj = context.active_object
+        if obj is None:  # poll() can be bypassed, e.g. by a script calling the operator
+            return {'CANCELLED'}
         settings = context.scene.my_addon
         self.report({'INFO'}, f"Ran on {obj.name} with intensity {settings.intensity:.2f}")
         return {'FINISHED'}

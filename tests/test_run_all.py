@@ -56,7 +56,9 @@ class RunAllParity(unittest.TestCase):
         links = [c for n, c in argv.items() if n.startswith("check_site_links.py")]
         self.assertTrue(links and links[0][-2:] == ["--root", "SITE"],
                         "check_site_links must read the staged tree")
-        self.assertTrue(any(n.startswith("bpy_lint.py snippets templates") for n in argv))
+        lint = [c for n, c in argv.items() if n.startswith("bpy_lint.py")]
+        self.assertTrue(lint and {"skills", "rules", "snippets", "templates"} <= set(lint[0]),
+                        "bpy_lint must lint the skills' and rules' Markdown too (#568)")
 
     def test_builders_run_first_not_in_the_pool(self):
         _, rest = run_all.commands("SITE")
