@@ -212,6 +212,7 @@ bl_info = {
 
 ## Related
 
+- Check any add-on's register/unregister symmetry headless with [`tools/check_register.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/check_register.py) (`-- path/to/addon`); the extension template carries the same script in its own tests folder.
 - See the `extension-addon-template` template under [`templates/`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/templates) for a ready-to-copy version of this layout.
 - See the `operators`, `ui-panels`, and `custom-properties` skills for the contents of each submodule.
 - See rules `target-extensions-platform-format` and `type-annotate-props-and-defend-context`.

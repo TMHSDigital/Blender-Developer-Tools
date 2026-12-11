@@ -1,10 +1,12 @@
-"""Register/unregister round-trip for this add-on, headless. Copy it with the template.
+"""Register/unregister round-trip for an add-on, headless. Copy it with the template.
 
     blender --background --factory-startup --python-exit-code 1 \
         --python tests/check_register.py [-- --skip-unregister | --leak-property]
+    blender --background --factory-startup --python-exit-code 1 \
+        --python check_register.py -- path/to/addon [--skip-unregister | --leak-property]
 
-Loads the add-on package (the directory above tests/) under the module name
-Blender gives an installed extension, then:
+Loads the add-on package (the directory given after `--`, else the directory
+above tests/) under the module name Blender gives an installed extension, then:
 
 1. register(): every bpy.types class the package defines must be registered,
    and register() must add something (exit 3 otherwise);
@@ -28,7 +30,8 @@ EXTRA_OWNERS.
 Two falsifiers, both must exit 4: --skip-unregister skips step 2's unregister;
 --leak-property binds one extra property on bpy.types.Armature after
 register() and never deletes it, the way a forgotten `del` would. Exit 0 means
-the lifecycle is symmetric on this Blender.
+the lifecycle is symmetric on this Blender. Exit 5: the directory holds no
+add-on package (__init__.py).
 """
 import importlib.util
 import inspect
@@ -39,8 +42,12 @@ import tomllib
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PKG_DIR = os.path.dirname(HERE)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+# tools/check_register.py in the plugin is this file: it takes the add-on
+# directory as an argument, so it works on any add-on, not only a copy of the
+# template (#611). Without one it checks the directory above tests/.
+PATHS = [a for a in ARGS if not a.startswith("--")]
+PKG_DIR = os.path.abspath(PATHS[0]) if PATHS else os.path.dirname(HERE)
 SKIP_UNREGISTER = "--skip-unregister" in ARGS
 LEAK_PROPERTY = "--leak-property" in ARGS
 LEAK_NAME = "check_register_leak"
@@ -100,6 +107,8 @@ def load_package():
 
 
 def main():
+    if not os.path.isfile(os.path.join(PKG_DIR, "__init__.py")):
+        return fail(f"no add-on package at {PKG_DIR} (no __init__.py)", 5)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     pkg = load_package()
     classes = package_classes(pkg.__name__)
