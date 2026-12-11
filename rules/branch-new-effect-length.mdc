@@ -1,0 +1,54 @@
+---
+description: Flag `new_effect(..., frame_end=...)` and `new_effect(..., length=...)` outside a version branch. 4.5 LTS accepts only `frame_end` and 5.x only `length`, so either unbranched call raises TypeError on the other line. See the vse-python skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# Branch `new_effect`'s end keyword on the version
+
+Blender 5.0 changed how an effect strip's extent is given: `frame_end` (an
+absolute frame) became `length` (a duration). Neither keyword exists on the
+other side.
+
+Measured with `scene.sequence_editor_create().strips.new_effect(name=..., type="COLOR", channel=..., frame_start=1, ...)`:
+
+| Keyword | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `frame_end=10` | ok | `TypeError: ... invalid keyword argument(s) (frame_end)` |
+| `length=10` | `TypeError: ... invalid keyword argument(s) (length)` | ok |
+
+## What this rule flags
+
+- a `new_effect(...)` call passing `frame_end=` or `length=` outside a
+  `bpy.app.version` branch (or a name bound to one, such as `IS_5X`)
+
+## Wrong
+
+```python
+import bpy
+
+se = bpy.context.scene.sequence_editor_create()
+strip = se.strips.new_effect(name="Title", type="COLOR", channel=1,
+                             frame_start=1, frame_end=48)
+```
+
+## Right
+
+```python
+import bpy
+
+se = bpy.context.scene.sequence_editor_create()
+if bpy.app.version >= (5, 0, 0):
+    strip = se.strips.new_effect(name="Title", type="COLOR", channel=1,
+                                 frame_start=1, length=47)
+else:
+    strip = se.strips.new_effect(name="Title", type="COLOR", channel=1,
+                                 frame_start=1, frame_end=48)
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.types.StripsTopLevel.html
+- https://docs.blender.org/api/4.5/bpy.types.SequencesTopLevel.html
