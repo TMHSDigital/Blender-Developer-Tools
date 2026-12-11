@@ -17,6 +17,8 @@ check. Pass --output to also render a still:
     blender --background --python usd_export_evaluation_mode.py --
     blender --background --python usd_export_evaluation_mode.py -- --output u.png
 """
+import atexit
+import shutil
 import bpy, bmesh, sys, os, math, argparse, tempfile
 from mathutils import Matrix, Vector
 
@@ -116,7 +118,8 @@ def export_usda(path, evaluation_mode, export_subdivision):
         raise RuntimeError(f"usd_export {result} for {path}")
     if not (os.path.exists(path) and os.path.getsize(path) > 0):
         raise RuntimeError(f"no USDA written to {path}")
-    return open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
 
 
 def check(obj, mod, out_dir, force_mode=None, force_subdiv=None):
@@ -331,6 +334,7 @@ def render_still(obj, path, engine):
 
     goblet = build_goblet()
     out_dir = tempfile.mkdtemp(prefix="bdt_usd_goblet_")
+    atexit.register(shutil.rmtree, out_dir, ignore_errors=True)  # #574
     p_vp = os.path.join(out_dir, "goblet_viewport.usda")
     p_rd = os.path.join(out_dir, "goblet_render.usda")
     export_usda(p_vp, "VIEWPORT", "TESSELLATE")
@@ -507,6 +511,7 @@ def main():
 
     obj, mod = build()
     out_dir = tempfile.mkdtemp(prefix="bdt_usd_")
+    atexit.register(shutil.rmtree, out_dir, ignore_errors=True)  # #574
     code = check(
         obj, mod, out_dir,
         force_mode=args.evaluation_mode, force_subdiv=args.subdivision,

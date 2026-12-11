@@ -20,6 +20,8 @@ the PNG-mangled reload, right is the EXR-clean reload.
     blender --background --python png_exr_alpha.py -- --opaque-alpha
     blender --background --python png_exr_alpha.py -- --output alpha.png
 """
+import atexit
+import shutil
 import bpy
 import bmesh
 import sys
@@ -144,6 +146,7 @@ def save_and_reload(img, fmt, ext):
     file. Non-Color keeps the buffer linear so the unpremul trap is isolated.
     """
     td = tempfile.mkdtemp(prefix="png_exr_alpha_")
+    atexit.register(shutil.rmtree, td, ignore_errors=True)  # #574
     path = os.path.join(td, f"probe.{ext}")
     img.filepath_raw = path
     img.file_format = fmt
@@ -298,6 +301,7 @@ def check(opaque_alpha=False):
     scene.render.image_settings.file_format = "OPEN_EXR"
     scene.render.image_settings.color_mode = "RGB"
     td3 = tempfile.mkdtemp(prefix="png_exr_alpha_rgb_")
+    atexit.register(shutil.rmtree, td3, ignore_errors=True)  # #574
     rgb_path = os.path.join(td3, "probe_rgb.exr")
     img_f3.save_render(filepath=rgb_path, scene=scene)
     rgb_loaded = bpy.data.images.load(rgb_path)
