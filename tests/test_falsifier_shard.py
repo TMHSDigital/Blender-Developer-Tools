@@ -65,5 +65,44 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual(cft.judge(18, 18, "", None), (True, ""))
 
 
+class MessagesTest(unittest.TestCase):
+    """#603: a falsifier whose code two checks return needs text that tells
+    its check from the other one."""
+
+    SRC = ("def fail(msg, code):\n    print(msg)\n    return code\n\n"
+           "def check(a, b):\n"
+           "    if a:\n        return (fail('grounded zmin=0', 16),) + (None,)\n"
+           "    if b:\n        return (fail('feet: zmin per foot', 16),) + (None,)\n"
+           "    return (fail('collider tris', 20),) + (None,)\n")
+    FALSIFIERS = {"--float-foot": (16, "feet"), "--fat-collider": (20, "collider")}
+
+    def errors(self, recorded, src=SRC):
+        return cft.check_messages("piece", src, self.FALSIFIERS, recorded)
+
+    def test_shared_code_without_text_fails(self):
+        e = self.errors({})
+        self.assertEqual(len(e), 1, e)
+        self.assertIn("--float-foot: exit 16 is returned from 2 places", e[0][1])
+
+    def test_recorded_fragment_or_marker_passes(self):
+        self.assertEqual(self.errors({"--float-foot": "zmin per foot"}), [])
+        marked = self.SRC.replace("feet: zmin per foot", "feet (--float-foot is the designed fail)")
+        self.assertEqual(self.errors({}, marked), [])
+
+    def test_recorded_text_must_be_in_the_script(self):
+        e = self.errors({"--float-foot": "zmin per shoe"})
+        self.assertTrue(any("is not in the script" in m for _, m in e), e)
+
+    def test_stale_entry_fails(self):
+        e = self.errors({"--float-foot": "zmin per foot", "--gone": "grounded"})
+        self.assertTrue(any("--gone: recorded" in m for _, m in e), e)
+
+    def test_expected_text_prefers_the_marker(self):
+        src = "x = '--f is the designed fail'\n"
+        self.assertEqual(cft.expected_text(src, "--f", {"--f": "other"}), "--f is the designed fail")
+        self.assertEqual(cft.expected_text("", "--f", {"--f": "other"}), "other")
+        self.assertIsNone(cft.expected_text("", "--f", {}))
+
+
 if __name__ == "__main__":
     unittest.main()

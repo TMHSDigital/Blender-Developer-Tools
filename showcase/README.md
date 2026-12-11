@@ -93,7 +93,12 @@ entry in `showcase/gallery.json`, and a rendered still.
   restored exit 17 with the identical measured clearance.
   `tests/check_falsifier_targets.py` checks the
   declaration statically, and with `--run BLENDER` executes each falsifier
-  and asserts the observed exit matches.
+  and asserts the observed exit matches. When another check in the piece returns
+  the same code, the exit alone cannot tell them apart: end the targeted
+  check's message with `(--flag is the designed fail)`, or record a
+  fragment of it in `tests/smoke/falsifier_messages.json`. The static check
+  fails a shared-code falsifier with neither, and the run must print the
+  text (#603).
 - **Hygiene budgets.** Copied combinatorics from
   `examples/mesh-hygiene-audit` (do not import the example). Every piece
   asserts on the generated mesh: non-manifold edges 0, loose verts 0,
