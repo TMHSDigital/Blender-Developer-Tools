@@ -366,7 +366,7 @@ def setup_probe_render(sc, w, h, samples):
 
 def mean_center_luma(img, half=2):
     w, h = img.size
-    px = img.pixels
+    px = img.pixels[:]  # one copy; indexing Image.pixels copies the image per access
     acc = 0.0
     n = 0
     for y in range(h // 2 - half, h // 2 + half + 1):

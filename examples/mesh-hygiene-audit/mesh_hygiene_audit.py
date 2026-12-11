@@ -32,6 +32,7 @@ to also render a still:
     blender --background --python mesh_hygiene_audit.py -- --output h.png
 """
 import bpy, bmesh, sys, os, math, argparse
+import numpy as np
 from mathutils import Matrix, Vector
 
 # Shared Layer 1 helpers (render path only) — see gallery_framing.py
@@ -55,34 +56,38 @@ def eevee_engine_id():
 # ---------------------------------------------------------------- measurement
 
 def signed_volume(me):
-    """Divergence-theorem volume; positive when face winding points outward."""
-    vol = 0.0
-    for p in me.polygons:
-        vs = [me.vertices[i].co for i in p.vertices]
-        v0 = vs[0]
-        for i in range(1, len(vs) - 1):
-            vol += v0.dot(vs[i].cross(vs[i + 1])) / 6.0
-    return vol
+    """Divergence-theorem volume; positive when face winding points outward.
 
-
-def face_area(me, poly):
-    vs = [me.vertices[i].co for i in poly.vertices]
-    if len(vs) < 3:
+    Bulk reads, not a Python loop per corner (#599): one foreach_get for the
+    vertex positions, one for the loop triangles, then numpy.
+    """
+    nv = len(me.vertices)
+    if nv == 0 or len(me.polygons) == 0:
         return 0.0
-    v0 = vs[0]
-    area = 0.0
-    for i in range(1, len(vs) - 1):
-        area += (vs[i] - v0).cross(vs[i + 1] - v0).length * 0.5
-    return area
+    co = np.empty(nv * 3, dtype=np.float64)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(nv, 3)
+    me.calc_loop_triangles()
+    tris = np.empty(len(me.loop_triangles) * 3, dtype=np.int32)
+    me.loop_triangles.foreach_get("vertices", tris)
+    a, b, c = (co[tris[k::3]] for k in range(3))
+    return float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6.0)
+
+
+def face_areas(me):
+    """Every polygon's area, as Blender computes it (MeshPolygon.area), in one read."""
+    areas = np.empty(len(me.polygons), dtype=np.float64)
+    me.polygons.foreach_get("area", areas)
+    return areas
 
 
 def audit(me):
     """Return a dict of hygiene metrics for the mesh datablock."""
     nv, ne, nf = len(me.vertices), len(me.edges), len(me.polygons)
     ngons = sum(1 for p in me.polygons if len(p.vertices) > 4)
-    areas = [face_area(me, p) for p in me.polygons]
-    min_area = min(areas) if areas else 0.0
-    zero_area = sum(1 for a in areas if a <= AREA_EPS)
+    areas = face_areas(me)
+    min_area = float(areas.min()) if len(areas) else 0.0
+    zero_area = int((areas <= AREA_EPS).sum())
 
     bm = bmesh.new()
     try:

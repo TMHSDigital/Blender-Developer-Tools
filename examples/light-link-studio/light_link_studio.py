@@ -271,11 +271,12 @@ def setup_render(sc, w, h, samples):
     sc.view_settings.view_transform = 'Standard'
 
 
-def luma_at(img, fx, fy):
-    w, h = img.size
+def luma_at(px, size, fx, fy):
+    """Luma at a normalized position. `px` is a buffer read once from
+    Image.pixels: indexing Image.pixels itself copies the image per access."""
+    w, h = size
     x, y = int(fx * w), int(fy * h)
     i = (y * w + x) * 4
-    px = img.pixels
     return 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]
 
 
@@ -285,6 +286,7 @@ def render_lumas(sc, tmp, name, hero, decoy):
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
     img = bpy.data.images.load(path)
+    px, size = img.pixels[:], tuple(img.size)
     # sample AT each sphere's projected center (framing-independent), taking
     # the max over a small disc to stay off edges
     out = []
@@ -293,7 +295,7 @@ def render_lumas(sc, tmp, name, hero, decoy):
         best = 0.0
         for dy in (-2, 0, 2):
             for dx in (-2, 0, 2):
-                best = max(best, luma_at(img, ndc.x + dx / PXW,
+                best = max(best, luma_at(px, size, ndc.x + dx / PXW,
                                          ndc.y + dy / PXH))
         out.append(best)
     bpy.data.images.remove(img)

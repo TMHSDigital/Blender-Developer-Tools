@@ -203,13 +203,16 @@ def write_ao_attributes(me, values, invert=False):
     (measured: BYTE first on 4.5, FLOAT first on 5.1), so indexing into the
     collection is not portable.
     """
+    rgba = []
+    for a in values:
+        v = (1.0 - a) if invert else a
+        rgba.extend((v, v, v, 1.0))
     for name, dtype in ((AO_ATTR, "FLOAT_COLOR"), (AO_BYTE_ATTR, "BYTE_COLOR")):
         if name in me.color_attributes:
             me.color_attributes.remove(me.color_attributes[name])
         attr = me.color_attributes.new(name=name, type=dtype, domain="POINT")
-        for i, a in enumerate(values):
-            v = (1.0 - a) if invert else a
-            attr.data[i].color = (v, v, v, 1.0)
+        # One RGBA buffer and one foreach_set, not a write per vertex (#599).
+        attr.data.foreach_set("color", rgba)
     me.color_attributes.active_color = me.color_attributes[AO_ATTR]
     me.attributes.default_color_name = AO_ATTR
     me.attributes.active_color_name = AO_ATTR
