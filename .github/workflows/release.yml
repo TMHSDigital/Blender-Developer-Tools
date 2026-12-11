@@ -160,16 +160,54 @@ jobs:
           echo "version=$new_version" >> "$GITHUB_OUTPUT"
           echo "New version: $new_version"
 
-      - name: Check if tag already exists
+      - name: Check for a release to finish
         id: check
+        # skip=false cuts a new release. skip=true means this version's bump
+        # already landed: a re-run after a later step failed (the tag exists,
+        # or main's head is the bot's bump for an untagged version), or a
+        # dispatch on that bump commit. Then nothing is bumped again; the steps
+        # below publish what is missing from the bumped tree (#547).
+        env:
+          NEW_VERSION: ${{ steps.new.outputs.version }}
         run: |
-          new_version="${{ steps.new.outputs.version }}"
-          if git rev-parse "v$new_version" >/dev/null 2>&1; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Tag v$new_version already exists, skipping"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+          git fetch -q origin main --tags
+          version="$NEW_VERSION"
+          skip=false
+          ref=""
+          bump_re='^chore: bump version to ([0-9][0-9.]*) \[skip ci\]$'
+          main_subject=$(git log -1 --format=%s origin/main)
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            skip=true
+            ref="v$version"
+          elif [[ "$main_subject" =~ $bump_re ]] \
+              && ! git rev-parse -q --verify "refs/tags/v${BASH_REMATCH[1]}" >/dev/null; then
+            skip=true
+            version="${BASH_REMATCH[1]}"
+            ref=$(git rev-parse origin/main)
           fi
+          {
+            echo "skip=$skip"
+            echo "version=$version"
+            echo "ref=$ref"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$skip" = "true" ]; then
+            echo "v$version was already bumped ($ref); finishing its release"
+          fi
+
+      - name: Check out the bumped tree (finishing a release)
+        if: steps.check.outputs.skip == 'true' && steps.bump.outputs.release == 'true'
+        env:
+          REF: ${{ steps.check.outputs.ref }}
+          VERSION_TO_FINISH: ${{ steps.check.outputs.version }}
+        run: |
+          git checkout -q "$REF"
+          if [ "$(tr -d '[:space:]' < VERSION)" != "$VERSION_TO_FINISH" ]; then
+            echo "::error::$REF has VERSION $(cat VERSION), not $VERSION_TO_FINISH; not publishing"
+            exit 1
+          fi
+          prev=$(git describe --tags --abbrev=0 --exclude "v$VERSION_TO_FINISH" HEAD 2>/dev/null || echo "")
+          python3 .github/scripts/release_notes.py ${prev:+--since "$prev"} \
+            --version "$VERSION_TO_FINISH" --notes "$RUNNER_TEMP/release-notes.md"
 
       - name: Update VERSION file
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
@@ -286,9 +324,13 @@ jobs:
           fi
 
       - name: Create and push tag
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         run: |
-          new_version="${{ steps.new.outputs.version }}"
+          new_version="${{ steps.check.outputs.version }}"
+          if git rev-parse -q --verify "refs/tags/v$new_version" >/dev/null; then
+            echo "Tag v$new_version already exists"
+            exit 0
+          fi
           IFS='.' read -r major minor _patch <<< "$new_version"
 
           git tag "v$new_version"
@@ -300,22 +342,27 @@ jobs:
           git push origin "v$major.$minor" --force
 
       - name: Create GitHub Release
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_VERSION: ${{ steps.check.outputs.version }}
         run: |
-          gh release create "v${{ steps.new.outputs.version }}" \
-            --title "v${{ steps.new.outputs.version }}" \
+          if gh release view "v$NEW_VERSION" >/dev/null 2>&1; then
+            echo "Release v$NEW_VERSION already exists"
+            exit 0
+          fi
+          gh release create "v$NEW_VERSION" \
+            --title "v$NEW_VERSION" \
             --notes-file "$RUNNER_TEMP/release-notes.md"
 
       - name: Publish the slim plugin build to plugin-dist
         # Claude Code installs from this branch (marketplace.json on main points
         # its plugin source here). One orphan commit, force-pushed, so the
         # branch never grows history; only main is protected by the ruleset.
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NEW_VERSION: ${{ steps.new.outputs.version }}
+          NEW_VERSION: ${{ steps.check.outputs.version }}
         run: |
           set -euo pipefail
           dist="$RUNNER_TEMP/plugin-dist"
@@ -346,7 +393,7 @@ jobs:
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:plugin-dist
 
       - name: Dispatch Pages
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run pages.yml --ref main
