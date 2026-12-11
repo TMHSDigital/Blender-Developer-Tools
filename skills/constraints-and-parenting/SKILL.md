@@ -23,8 +23,9 @@ Use this skill when the user:
 import bpy
 
 def parent_keep_world(child, parent):
-    """Parent without moving the child (both already linked to the scene)."""
-    bpy.context.view_layer.update()            # parent.matrix_world must be current
+    """Parent an unparented child without moving it. parent.matrix_world must
+    be current: call bpy.context.view_layer.update() once before a batch of
+    these, not inside them (it evaluates the whole scene)."""
     child.parent = parent
     child.matrix_parent_inverse = parent.matrix_world.inverted()
 
@@ -35,7 +36,7 @@ def aim_at(ob, target):
     return con
 ```
 
-Read results back from an updated scene: `view_layer.update()` before trusting `matrix_world`, or `ob.evaluated_get(depsgraph).matrix_world` for the constrained pose.
+Read results back from an updated scene: `view_layer.update()` before trusting `matrix_world`, or `ob.evaluated_get(depsgraph).matrix_world` for the constrained pose. `view_layer.update()` evaluates the whole scene, so call it once per batch (after moving parents, before parenting or reading back many objects), never inside a per-object helper: at 2,000 objects one call costs about 0.2 s.
 
 None of the calls in this skill diverge between 4.5 LTS and 5.x: the three examples run the same code on both, and `socket-attach-points` check output is byte-identical on 4.5.11 LTS and 5.1.2. No version branch is needed.
 
@@ -145,8 +146,7 @@ def add_socket(root, name, centre, normal):
     skt = bpy.data.objects.new(name, None)
     skt.empty_display_type = "ARROWS"
     bpy.context.scene.collection.objects.link(skt)
-    skt.matrix_world = root.matrix_world @ local
-    bpy.context.view_layer.update()
+    skt.matrix_world = root.matrix_world @ local   # root.matrix_world must be current
     skt.parent = root
     skt.matrix_parent_inverse = root.matrix_world.inverted()
     return skt
