@@ -39,6 +39,12 @@ from dataclasses import asdict, dataclass, field
 
 SKILL = {
     "always-free-bmesh": "mesh-editing-and-bmesh",
+    "branch-compositor-node-tree": "compositor-nodes",
+    "branch-new-effect-length": "vse-python",
+    "branch-use-nodes": "procedural-materials-and-shaders",
+    "no-blf-size-dpi": "gpu-drawing-and-overlays",
+    "no-node-group-socket-new": "geometry-nodes-python",
+    "no-prefixed-gpu-builtin-shaders": "gpu-drawing-and-overlays",
     "branch-eevee-engine-id": "procedural-materials-and-shaders",
     "branch-grease-pencil-datablocks": "grease-pencil-v3",
     "no-idprop-access-for-registered-props": "custom-properties",
@@ -108,16 +114,31 @@ class File:
             yield node
             node = self.parents.get(node)
 
+    def _version_names(self) -> set[str]:
+        """Names bound to a bpy.app.version test (`IS_5X = bpy.app.version >= (5, 0, 0)`)."""
+        if not hasattr(self, "_vnames"):
+            self._vnames = {t.id for a in ast.walk(self.tree) if isinstance(a, ast.Assign)
+                            and "app.version" in ast.unparse(a.value)
+                            for t in a.targets if isinstance(t, ast.Name)}
+        return self._vnames
+
+    def _tests_version(self, test) -> bool:
+        if "app.version" in ast.unparse(test):
+            return True
+        names = self._version_names()
+        return bool(names) and any(isinstance(n, ast.Name) and n.id in names for n in ast.walk(test))
+
     def version_gated(self, node) -> bool:
-        """Inside an if / conditional expression that tests bpy.app.version, or in
-        a function that branches on it (`if version >= ...: return A` then `return B`).
-        A function with no version test of its own does not end the search: it
-        may itself be defined under `if bpy.app.version >= ...:`."""
+        """Inside an if / conditional expression that tests bpy.app.version (or a
+        name bound to such a test, like IS_5X), or in a function that branches on
+        it (`if version >= ...: return A` then `return B`). A function with no
+        version test of its own does not end the search: it may itself be
+        defined under `if bpy.app.version >= ...:`."""
         for a in self.ancestors(node):
-            if isinstance(a, (ast.If, ast.IfExp)) and "app.version" in ast.unparse(a.test):
+            if isinstance(a, (ast.If, ast.IfExp)) and self._tests_version(a.test):
                 return True
             if isinstance(a, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
-                    isinstance(n, (ast.If, ast.IfExp)) and "app.version" in ast.unparse(n.test)
+                    isinstance(n, (ast.If, ast.IfExp)) and self._tests_version(n.test)
                     for n in ast.walk(a)):
                 return True
         return False
@@ -652,16 +673,117 @@ def d_version_string(f: File):
             yield n.lineno, msg
 
 
+def d_gpu_builtin_prefix(f: File):
+    for n in ast.walk(f.tree):
+        if (isinstance(n, ast.Call) and text(n.func).split(".")[-1] == "from_builtin" and n.args
+                and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)
+                and n.args[0].value[:3] in ("2D_", "3D_")):
+            new = n.args[0].value[3:]
+            yield n.lineno, (f"'{n.args[0].value}' is not a builtin shader name on 5.x (ValueError); "
+                             f"use '{new}'", Fix(f"'{new}'"))
+
+
+def d_blf_size_dpi(f: File):
+    for n in ast.walk(f.tree):
+        if isinstance(n, ast.Call) and text(n.func) == "blf.size" and len(n.args) + len(n.keywords) >= 3:
+            yield n.lineno, ("blf.size takes (font_id, size) since 4.0; the dpi argument raises "
+                             "TypeError on 4.5 and 5.x")
+
+
+def _names_bound_to(f: File, pred) -> set[str]:
+    out = set()
+    for a in ast.walk(f.tree):
+        if isinstance(a, ast.Assign) and pred(text(a.value)):
+            out.update(t.id for t in a.targets if isinstance(t, ast.Name))
+        elif isinstance(a, (ast.For, ast.comprehension)) and isinstance(a.target, ast.Name) \
+                and pred(text(a.iter)):
+            out.add(a.target.id)
+    return out
+
+
+def _is_group_text(t: str) -> bool:
+    return "node_groups" in t or t.endswith(".node_tree") or t.endswith("node_tree")
+
+
+def d_node_group_sockets(f: File):
+    groups = None
+    for n in ast.walk(f.tree):
+        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "new"
+                and isinstance(n.func.value, ast.Attribute) and n.func.value.attr in ("inputs", "outputs")):
+            continue
+        owner = n.func.value.value
+        if groups is None:
+            groups = _names_bound_to(f, _is_group_text)
+        if _is_group_text(text(owner)) or (isinstance(owner, ast.Name) and owner.id in groups):
+            side = "INPUT" if n.func.value.attr == "inputs" else "OUTPUT"
+            yield n.lineno, (f"a node group has no .{n.func.value.attr} since 4.0 (AttributeError); "
+                             f"use group.interface.new_socket(name, in_out='{side}', socket_type=...)")
+
+
+def d_use_nodes(f: File):
+    for n in ast.walk(f.tree):
+        if (isinstance(n, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "use_nodes"
+                                               for t in n.targets)
+                and isinstance(n.value, ast.Constant) and n.value.value is True
+                and not f.version_gated(n)):
+            yield n.lineno, ("use_nodes = True is deprecated on 5.x (DeprecationWarning, removal planned) but "
+                             "still needed on 4.5; set it only under bpy.app.version < (5, 0, 0)")
+
+
+def _is_scene_text(t: str) -> bool:
+    last = t.split(".")[-1]
+    return last == "scene" or last.startswith("scenes[") or t.endswith("scenes.new()") or "scenes.new(" in t
+
+
+def d_compositor_node_tree(f: File):
+    scenes = None
+    probed = None
+    for n in ast.walk(f.tree):
+        if not (isinstance(n, ast.Attribute) and n.attr == "node_tree"):
+            continue
+        if scenes is None:
+            scenes = _names_bound_to(f, _is_scene_text) | {"scene", "scn", "sc"}
+            probed = _probes(f, ("node_tree", "compositing_node_group"))
+        owner = n.value
+        is_scene = _is_scene_text(text(owner)) or (isinstance(owner, ast.Name) and owner.id in scenes)
+        if is_scene and not probed and not f.version_gated(n):
+            yield n.lineno, ("scene.node_tree (the compositor) is gone in 5.x (AttributeError); branch on "
+                             "bpy.app.version: scene.compositing_node_group on 5.0+")
+
+
+def d_new_effect_end(f: File):
+    probed = None
+    for n in ast.walk(f.tree):
+        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                and n.func.attr == "new_effect"):
+            continue
+        kw = next((k for k in ("frame_end", "length") if _kw(n, k) is not None), None)
+        if kw is None:
+            continue
+        if probed is None:
+            probed = _probes(f, ("frame_end", "length"))
+        if not probed and not f.version_gated(n):
+            other = "length" if kw == "frame_end" else "frame_end"
+            yield n.lineno, (f"new_effect({kw}=...) only exists on one side of 5.0 ({other}= on the other; "
+                             "TypeError); branch on bpy.app.version")
+
+
 DETECTORS = {
     "always-free-bmesh": d_bmesh_free,
+    "branch-compositor-node-tree": d_compositor_node_tree,
     "branch-eevee-engine-id": d_eevee,
     "branch-grease-pencil-datablocks": d_grease_pencil,
+    "branch-new-effect-length": d_new_effect_end,
+    "branch-use-nodes": d_use_nodes,
     "no-bgl": d_no_bgl,
+    "no-blf-size-dpi": d_blf_size_dpi,
     "no-idprop-access-for-registered-props": d_registered_idprops,
     "no-legacy-action-fcurves": d_action_fcurves,
     "no-legacy-vse-sequences": d_vse_sequences,
     "no-name-test-for-evaluated-mesh": d_eval_name_test,
+    "no-node-group-socket-new": d_node_group_sockets,
     "no-nodes-modifier-idprop-inputs": d_nodes_idprop,
+    "no-prefixed-gpu-builtin-shaders": d_gpu_builtin_prefix,
     "no-removed-normals-api": d_normals,
     "no-unapplied-modifiers-on-export": d_unapplied_export,
     "no-version-string-checks": d_version_string,
