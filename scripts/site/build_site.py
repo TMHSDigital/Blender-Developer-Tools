@@ -47,10 +47,24 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
         return {}, text
 
     meta: dict[str, str] = {}
-    for line in lines[1:end_idx]:
-        if ":" in line and not line.strip().startswith("-"):
+    block = lines[1:end_idx]
+    i = 0
+    while i < len(block):
+        line = block[i]
+        i += 1
+        if ":" in line and not line.strip().startswith("-") and not line[:1].isspace():
             key, _, val = line.partition(":")
-            meta[key.strip().lower()] = val.strip()
+            val = val.strip()
+            if val in (">", ">-", "|", "|-"):
+                # A folded or literal block scalar: the indented lines below
+                # are the value (folded joins them with spaces).
+                parts = []
+                while i < len(block) and (block[i][:1].isspace() or not block[i].strip()):
+                    parts.append(block[i].strip())
+                    i += 1
+                sep = " " if val.startswith(">") else "\n"
+                val = sep.join(p for p in parts if p)
+            meta[key.strip().lower()] = val
 
     body = "".join(lines[end_idx + 1:])
     return meta, body
@@ -258,6 +272,7 @@ def parse_changelog(repo_root: Path, max_entries: int = 2) -> list[dict]:
                     current_entry["sections"].append(current_section)
                 entries.append(current_entry)
                 if len(entries) >= max_entries:
+                    current_entry = None  # already stored; the tail below must not touch it
                     break
             current_entry = {"version": version, "date": date, "sections": []}
             current_section = None

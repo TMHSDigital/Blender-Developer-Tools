@@ -22,6 +22,7 @@ def problems(report, exit_code, lods=None, collider=None, error=None):
     out = []
     if not isinstance(report, dict):
         return ["report is not a JSON object"]
+    # Every malformed shape is reported as a FAIL line, never a traceback (#615).
     missing = sorted(KEYS - set(report))
     if missing:
         out.append(f"missing keys: {missing}")
@@ -34,13 +35,23 @@ def problems(report, exit_code, lods=None, collider=None, error=None):
             if not isinstance(report.get(key), (int, float)) or report.get(key) <= 0:
                 out.append(f"{key} is {report.get(key)!r}, expected a positive number")
         files = []
-        for i, lod in enumerate(report.get("lods") or []):
+        lod_list = report.get("lods")
+        if not isinstance(lod_list, list) or not lod_list:
+            out.append(f"lods is {lod_list!r}, expected a non-empty list")
+            lod_list = []
+        for i, lod in enumerate(lod_list):
+            if not isinstance(lod, dict):
+                out.append(f"lods[{i}] is {lod!r}, expected an object")
+                continue
             if not (isinstance(lod.get("tris"), int) and isinstance(lod.get("budget"), int)
                     and 0 < lod["tris"] <= lod["budget"]):
                 out.append(f"lods[{i}]: tris {lod.get('tris')!r} not within budget {lod.get('budget')!r}")
             files.append((f"lods[{i}].file", lod.get("file")))
-        if report.get("collider"):
-            files.append(("collider.file", report["collider"].get("file")))
+        col = report.get("collider")
+        if col is not None and not isinstance(col, dict):
+            out.append(f"collider is {col!r}, expected an object or null")
+        elif col:
+            files.append(("collider.file", col.get("file")))
         for label, path in files:
             if not path or not os.path.isfile(path) or os.path.getsize(path) == 0:
                 out.append(f"{label} {path!r} is missing or empty")
@@ -49,10 +60,12 @@ def problems(report, exit_code, lods=None, collider=None, error=None):
             out.append("a failure report has no error message")
         elif error and error not in report["error"]:
             out.append(f"error {report['error']!r} does not contain {error!r}")
-    if lods is not None and len(report.get("lods") or []) != lods:
-        out.append(f"{len(report.get('lods') or [])} lods, expected {lods}")
+    lod_list = report.get("lods") if isinstance(report.get("lods"), list) else []
+    if lods is not None and len(lod_list) != lods:
+        out.append(f"{len(lod_list)} lods, expected {lods}")
     if collider is not None:
-        kind = (report.get("collider") or {}).get("kind")
+        col = report.get("collider")
+        kind = col.get("kind") if isinstance(col, dict) else None
         if kind != collider:
             out.append(f"collider kind is {kind!r}, expected {collider!r}")
     return out
@@ -76,7 +89,7 @@ def main(argv=None) -> int:
     for p in found:
         print(f"FAIL: {args.report}: {p}", file=sys.stderr)
     if not found:
-        print(f"OK: {args.report} (exit_code {args.exit_code}, {len(report['lods'])} lods)")
+        print(f"OK: {args.report} (exit_code {args.exit_code}, {len(report.get('lods') or [])} lods)")
     return 1 if found else 0
 
 

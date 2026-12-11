@@ -442,6 +442,12 @@ jobs:
       - name: tests/run_all.py covers every Validate step
         run: python3 tests/test_run_all.py -v
 
+      - name: Pipeline report checker rejects malformed reports
+        run: python3 tests/test_pipeline_report.py -v
+
+      - name: Landing-page builder parses frontmatter, summaries and the changelog
+        run: python3 tests/test_build_site.py -v
+
       - name: Release notes generator
         run: python3 tests/test_release_notes.py -v
 
