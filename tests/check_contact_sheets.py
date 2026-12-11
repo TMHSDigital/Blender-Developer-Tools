@@ -39,9 +39,30 @@ def tile_diff(sheet: Path, hero: Path) -> float:
     return float(np.abs(np.asarray(tile, dtype=np.float64) - np.asarray(ref, dtype=np.float64)).mean())
 
 
+def missing_sheets(gallery: list[dict], out_dir: Path, root: Path) -> list[str]:
+    """Gallery entries that ship a hero but have no committed contact sheet (#579).
+
+    Iterates the entries, not the sheets on disk: a sheet that was never
+    committed is invisible to a glob over the sheets that exist.
+    """
+    errors = []
+    for e in gallery:
+        hero = root / e["hero"] if e.get("hero") else None
+        if hero is None or not hero.is_file():
+            continue  # check-only entry: no hero, so no sheet is required
+        sheet = out_dir / f"{e['name']}-contact-sheet.webp"
+        if not sheet.is_file():
+            errors.append(f"{e['name']}: has a hero but no contact sheet at "
+                          f"{sheet.relative_to(root).as_posix()}. Run python "
+                          f"scripts/contact_sheet.py {e['name']} and record the verdicts")
+    return errors
+
+
 def main() -> int:
-    heroes = {e["name"]: ROOT / e["hero"] for e in entries()}
-    errors, checked = [], 0
+    gallery = entries()
+    heroes = {e["name"]: ROOT / e["hero"] for e in gallery}
+    errors = missing_sheets(gallery, OUT, ROOT)
+    checked = 0
     for sheet in sorted(OUT.glob("*-contact-sheet.webp")):
         name = sheet.name[: -len("-contact-sheet.webp")]
         hero = heroes.get(name)
