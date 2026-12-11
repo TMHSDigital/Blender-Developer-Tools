@@ -92,7 +92,9 @@ def parse(path: Path) -> tuple[str, list[str]]:
 # from an install, where Claude Code expands ${CLAUDE_PLUGIN_ROOT}; the others
 # are read from a checkout or from the plugin-dist clone the README names bdt/.
 LINT_PLUGIN = ('"${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py"',
-               "It ships with this plugin.")
+               "It ships with this plugin, whose hook also runs it after every Write or "
+               "Edit of a .py file that imports bpy and shows you its findings "
+               "(`BDT_LINT_HOOK=0` turns that off, #609).")
 LINT_CHECKOUT = ("tools/bpy_lint.py",
                  "The path is relative to the Blender Developer Tools checkout; give its "
                  "full path when you run it from another project.")
