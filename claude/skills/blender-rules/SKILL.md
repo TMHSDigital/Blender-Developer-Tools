@@ -110,7 +110,7 @@ Applies to: `**/*.py`. Full rule: [`rules/validate-imported-mesh-scale.mdc`](htt
 
 After writing or changing Blender Python, run the linter over it. It has one
 detector per rule above, needs only the Python standard library, and does not
-need Blender. It ships with this plugin.
+need Blender. It ships with this plugin, whose hook also runs it after every Write or Edit of a .py file that imports bpy and shows you its findings (`BDT_LINT_HOOK=0` turns that off, #609).
 
 ```text
 python "${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py" <file or directory> --json
