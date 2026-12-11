@@ -40,29 +40,32 @@ on:
     - cron: "0 7 * * 1"   # weekly, Monday 07:00 UTC
   push:
     branches: [main]
-    # Same filter as pull_request below. release-gate.sh mirrors these globs to
-    # decide whether a push has a smoke run to wait for; keep them in step.
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "assets/**"
-      - ".claude-plugin/**"
-      - ".cursor-plugin/**"
-      - "live-session/**"
-      - ".github/ISSUE_TEMPLATE/**"
+    # Same filter as pull_request below: only what the jobs execute (#596).
+    # Rules, tools, scripts, Validate-only tests and docs run no Blender code.
+    # release-gate.sh mirrors these globs to decide whether a push has a smoke
+    # run to wait for; tests/test_release_gate.py keeps them in step.
+    paths:
+      - "examples/**"
+      - "showcase/**"
+      - "templates/**"
+      - "tests/smoke/**"
+      - "tests/check_falsifier_targets.py"
+      - ".github/workflows/blender-smoke.yml"
+      - ".github/scripts/resolve-blender.sh"
+      - "!**.md"
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
-    # Docs-only PRs do not touch anything Blender runs. A PR that also changes
-    # code is not ignored: paths-ignore skips only when every file matches.
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "assets/**"
-      - ".claude-plugin/**"
-      - ".cursor-plugin/**"
-      - "live-session/**"
-      - ".github/ISSUE_TEMPLATE/**"
+    # A PR runs smoke when any changed file matches (Markdown excluded).
+    paths:
+      - "examples/**"
+      - "showcase/**"
+      - "templates/**"
+      - "tests/smoke/**"
+      - "tests/check_falsifier_targets.py"
+      - ".github/workflows/blender-smoke.yml"
+      - ".github/scripts/resolve-blender.sh"
+      - "!**.md"
 
 permissions:
   contents: read

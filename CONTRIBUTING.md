@@ -223,10 +223,10 @@ Default PR smoke is Blender 5.2 and 4.5 (`.github/workflows/blender-smoke.yml`).
   not apply this; it is opt-in.
 - Run any series on demand: Actions > Blender Smoke Test > Run workflow,
   pick the branch and the `series` input.
-- Monday 07:00 UTC cron still runs 5.2, 5.1, and 4.5. Do not treat cron as
+- Monday 07:00 UTC cron runs 5.3, 5.2, 5.1, and 4.5. Do not treat cron as
   PR evidence.
 - **`blender-smoke.yml` also runs on `push` to `main`**, with the same
-  `paths-ignore` as pull requests. It exists so a direct push to `main` is
+  `paths` filter as pull requests (examples/, showcase/, templates/, tests/smoke/, the sweep gate, the workflow and its resolver; Markdown excluded). It exists so a direct push to `main` is
   smoke-tested before `release.yml` releases it: the release gate waits for
   that run. For a merged PR the gate reads the PR's own checks, so the PR-head
   5.2 and 4.5 jobs remain the merge evidence.

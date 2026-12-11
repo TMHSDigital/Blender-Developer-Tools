@@ -5,8 +5,8 @@
 #   2. If the SHA was merged from a PR, every check on that PR passed or was
 #      skipped (that includes the PR's Blender Smoke run).
 #   3. If it was a direct push, Blender Smoke (push event) finished and
-#      succeeded on this SHA -- unless every file the push changed matches the
-#      workflow's paths-ignore, in which case no smoke run exists to wait for.
+#      succeeded on this SHA -- unless no file the push changed matches the
+#      workflow's `paths` filter, in which case no smoke run exists to wait for.
 #   4. The release ships every commit since the last tag, not only this push
 #      (#546). So when this push has no Blender Smoke (or Content Smoke) run of
 #      its own, the newest such run on an earlier commit in RANGE_BASE..SHA
@@ -51,10 +51,10 @@ wait_green() {
   echo "$label: success"
 }
 
-# smoke_applies: 0 when some changed file falls outside blender-smoke.yml's
-# paths-ignore ("**.md", "docs/**", "assets/**", the two plugin manifest dirs,
-# "live-session/**", ".github/ISSUE_TEMPLATE/**"; tests/test_release_gate.py
-# checks the two lists agree). Unreadable file lists count
+# smoke_applies: 0 when some changed file matches blender-smoke.yml's positive
+# `paths` filter (examples, showcase, templates, the smoke harness, the sweep
+# gate, the workflow and its resolver; Markdown excluded, #596;
+# tests/test_release_gate.py checks the two lists agree). Unreadable file lists count
 # as "applies" so the gate fails toward waiting, not toward skipping. So do
 # lists of 300 or more: the compare and commit APIs return at most 300 files,
 # in path order, so a big docs/gallery regeneration can hide the code change
@@ -70,8 +70,8 @@ smoke_applies() {
   [ "$(printf '%s\n' "$files" | wc -l)" -lt 300 ] || return 0
   while IFS= read -r f; do
     case "$f" in
-      *.md|docs/*|assets/*|.claude-plugin/*|.cursor-plugin/*|live-session/*|.github/ISSUE_TEMPLATE/*) ;;
-      *) return 0 ;;
+      *.md) ;;
+      examples/*|showcase/*|templates/*|tests/smoke/*|tests/check_falsifier_targets.py|.github/workflows/blender-smoke.yml|.github/scripts/resolve-blender.sh) return 0 ;;
     esac
   done <<< "$files"
   return 1

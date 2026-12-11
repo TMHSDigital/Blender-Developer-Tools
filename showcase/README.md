@@ -817,5 +817,5 @@ canonical profile, a sea level held to the rim.
 
 `tests/smoke/catalog.json` takes opaque script paths. A showcase row is
 enough; `blender-smoke.yml` runs the whole catalog on every PR and every
-push to `main` that touches a file outside its `paths-ignore` (`**.md`,
-`docs/**`, `assets/**`). Measure wall-clock before adding the next piece.
+push to `main` that touches a file its `paths` filter lists (examples,
+showcase, templates, the smoke harness; Markdown excluded). Measure wall-clock before adding the next piece.

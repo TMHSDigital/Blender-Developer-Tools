@@ -88,7 +88,7 @@ Blender-Developer-Tools/
   fast-forward local `main`.
 - **Smoke runs on the PR head and again on `main`.** `blender-smoke.yml`
   triggers on `pull_request`, on `push` to `main` (both with the same
-  `paths-ignore`: `**.md`, `docs/**`, `assets/**`), weekly, and on manual
+  positive `paths` filter: examples/, showcase/, templates/, tests/smoke/, the sweep gate, the workflow and its resolver; Markdown excluded, #596), weekly, and on manual
   dispatch. The merge evidence for example changes is still both Blender smoke
   jobs (5.2 LTS and 4.5 LTS) passing on the PR head SHA that became the sole
   squash-merged commit, with the actual binary versions confirmed in the job
@@ -189,7 +189,7 @@ way, and a one-paragraph rationale. 30 to 80 lines is the right size.
   5.2 LTS and 4.5 LTS for every PR. 5.1 is weekly cron, the opt-in
   `needs-5.1` PR label (`pull_request` types include `labeled`), or
   `workflow_dispatch` with a `series` input. Auto-label does not apply
-  `needs-5.1`. It also runs on `push` to `main` (same `paths-ignore`), which
+  `needs-5.1`. It also runs on `push` to `main` (same `paths` filter), which
   is what the release gate waits for on a direct push. Contributor-facing
   notes for the smoke lever, Pages path filters, and the three-role exit-code
   convention live in CONTRIBUTING.md. Examples run

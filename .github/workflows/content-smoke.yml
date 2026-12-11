@@ -2,8 +2,8 @@ name: Content Smoke
 
 # Runs the shipped snippets and the `<!-- smoke: run -->` blocks in
 # skills/*/SKILL.md in place, on 5.2 LTS and 4.5 LTS (#447). A positive
-# `paths` filter, not blender-smoke.yml's paths-ignore: that one ignores
-# "**.md", so a SKILL.md-only change would never reach Blender.
+# `paths` filter of its own: blender-smoke.yml's filter excludes "**.md"
+# and skills/, so a SKILL.md-only change would never reach Blender there.
 # release-gate.sh waits for this run on a direct push that touches these paths.
 
 on:

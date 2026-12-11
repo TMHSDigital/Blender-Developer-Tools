@@ -187,20 +187,41 @@ class ReleaseGate(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("only smoke-ignored paths", out)
 
-    def test_gate_mirrors_smoke_paths_ignore(self):
+    def test_gate_mirrors_smoke_paths(self):
         # release-gate.sh decides "no smoke run to wait for" from its own copy
-        # of blender-smoke.yml's paths-ignore; the two must not drift.
+        # of blender-smoke.yml's positive `paths` filter (#596); the two must
+        # not drift. The workflow's "!**.md" is the gate's `*.md) ;;` arm.
         import re
         import yaml
         wf = yaml.safe_load((REPO / ".github" / "workflows" / "blender-smoke.yml")
                             .read_text(encoding="utf-8"))
         on = wf.get("on", wf.get(True))
+        body = GATE.read_text(encoding="utf-8").split("smoke_applies() {", 1)[1]
+        body = body.split("\n}", 1)[0]
+        self.assertIsNotNone(re.search(r"^\s*\*\.md\) ;;", body, re.M), "Markdown exclusion arm missing")
+        case = re.search(r"^\s*([^\n]*\|[^\n]*)\) return 0 ;;", body, re.M)
+        self.assertIsNotNone(case, "smoke_applies case line not found")
+        have = set(case.group(1).split("|"))
         for event in ("push", "pull_request"):
-            globs = on[event]["paths-ignore"]
-            want = {g.replace("**.", "*.").replace("/**", "/*") for g in globs}
-            case = re.search(r"^\s*([^\n]*\*\.md\|[^\n]*)\) ;;", GATE.read_text(encoding="utf-8"), re.M)
-            self.assertIsNotNone(case, "release-gate.sh smoke-ignored case line not found")
-            self.assertEqual(set(case.group(1).split("|")), want, event)
+            globs = on[event]["paths"]
+            self.assertIn("!**.md", globs, event)
+            want = {g.replace("/**", "/*") for g in globs if not g.startswith("!")}
+            self.assertEqual(have, want, event)
+
+    def test_rules_tools_and_tests_only_push_skips_smoke(self):
+        # #596: none of these run inside Blender Smoke.
+        code, out = self.gate(
+            FAKE_PR="", FAKE_SMOKE="none none", SMOKE_TIMEOUT="0",
+            FAKE_FILES=r"rules/no-bgl.mdc\ntools/bpy_lint.py\ntests/test_bpy_lint.py\npyproject.toml",
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIn("only smoke-ignored paths", out)
+        code, out = self.gate(
+            FAKE_PR="", FAKE_SMOKE="none none", SMOKE_TIMEOUT="0",
+            FAKE_FILES=r"examples/a/README.md\ntests/smoke/run_example.py",
+        )
+        self.assertEqual(code, 1, out)
+        self.assertIn("Blender Smoke did not finish", out)
 
     def test_gate_mirrors_content_smoke_paths(self):
         # content_smoke_applies is release-gate.sh's copy of content-smoke.yml's
