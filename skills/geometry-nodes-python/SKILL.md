@@ -205,14 +205,17 @@ mod = obj.modifiers.new(name="MyDisplace", type='NODES')
 mod.node_group = tree
 ```
 
-To set the tree's input values per-modifier (each modifier has its own copies of the tree's exposed inputs), look up the socket **identifier**, then branch on `bpy.app.version`. The dict form is correct on 4.5 LTS and 5.1. It is **removed** in 5.2: `mod[identifier] = value` raises `TypeError: bpy_struct[key] = val: id properties not supported for this type` rather than silently no-opping. 5.2+ uses the RNA properties added on `NodesModifier`.
+To set the tree's input values per-modifier (each modifier has its own copies of the tree's exposed inputs), look up the socket **identifier**, then branch on `bpy.app.version`. Interface items can also be panels, so check `item_type` before reading socket attributes. The dict form is correct on 4.5 LTS and 5.1. It is **removed** in 5.2: `mod[identifier] = value` raises `TypeError: bpy_struct[key] = val: id properties not supported for this type` rather than silently no-opping. 5.2+ uses the RNA properties added on `NodesModifier`.
 
 ```python
 ident = None
 for item in tree.interface.items_tree:
-    if item.in_out == 'INPUT' and item.name == "Strength":
+    if item.item_type == 'SOCKET' and item.in_out == 'INPUT' and item.name == "Strength":
         ident = item.identifier
         break
+
+if ident is None:
+    raise ValueError("No input socket named 'Strength'")
 
 if bpy.app.version >= (5, 2, 0):
     getattr(mod.properties.inputs, ident).value = 2.5
@@ -224,7 +227,7 @@ Find identifiers via the interface (do not guess `"Input_2"` — current trees e
 
 ```python
 for item in tree.interface.items_tree:
-    if item.in_out == 'INPUT':
+    if item.item_type == 'SOCKET' and item.in_out == 'INPUT':
         print(item.identifier, item.name, item.socket_type)
 ```
 
