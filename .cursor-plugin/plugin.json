@@ -63,6 +63,10 @@
     "rules/no-legacy-action-fcurves.mdc",
     "rules/principled-v2-socket-names.mdc",
     "rules/no-nodes-modifier-idprop-inputs.mdc",
-    "rules/branch-eevee-engine-id.mdc"
+    "rules/branch-eevee-engine-id.mdc",
+    "rules/no-idprop-access-for-registered-props.mdc",
+    "rules/branch-grease-pencil-datablocks.mdc",
+    "rules/no-name-test-for-evaluated-mesh.mdc",
+    "rules/no-version-string-checks.mdc"
   ]
 }

@@ -1,6 +1,6 @@
 ---
 name: blender-rules
-description: Blender Python anti-pattern rules (bmesh leaks, bpy.ops in loops, deprecated context-copy overrides, bulk mesh writes, prop annotations and context guards, Extensions manifest, import scale, export modifiers, glTF/FBX axis RNA, the removed bgl module, the normals API removed in 4.1, VSE .sequences, action.fcurves, Principled v2 socket names, NodesModifier inputs on 5.2, the EEVEE engine id). Use when writing, reviewing or fixing any bpy / Blender add-on or script code.
+description: Blender Python anti-pattern rules (bmesh leaks, bpy.ops in loops, deprecated context-copy overrides, bulk mesh writes, prop annotations and context guards, Extensions manifest, import scale, export modifiers, glTF/FBX axis RNA, the removed bgl module, the normals API removed in 4.1, VSE .sequences, action.fcurves, Principled v2 socket names, NodesModifier inputs on 5.2, the EEVEE engine id, registered props read as ID properties, grease_pencils vs grease_pencils_v3, evaluated-mesh name tests, version_string checks). Use when writing, reviewing or fixing any bpy / Blender add-on or script code.
 ---
 
 # Blender Developer Tools rules (Claude Code)
@@ -22,11 +22,23 @@ Flag `render.engine = 'BLENDER_EEVEE_NEXT'` or `= 'BLENDER_EEVEE'` written witho
 
 Applies to: `**/*.py`. Full rule: [`rules/branch-eevee-engine-id.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-eevee-engine-id.mdc).
 
+## branch-grease-pencil-datablocks
+
+Flag `bpy.data.grease_pencils` and `bpy.data.grease_pencils_v3` with no `bpy.app.version` branch. On 4.5 LTS `grease_pencils` holds legacy GPencil (silently the wrong type for v3 code) and v3 lives in `grease_pencils_v3`; on 5.x v3 took the `grease_pencils` name and `grease_pencils_v3` is gone. See the grease-pencil-v3 skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-grease-pencil-datablocks.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-grease-pencil-datablocks.mdc).
+
 ## no-bgl
 
 Flag `import bgl` and any `bgl.` call. The `bgl` OpenGL wrapper was deprecated in 3.x and is gone in Blender 5.x (`importlib.util.find_spec('bgl')` is `None` on 5.0, 5.1 and 5.2), so an add-on that imports it fails to register. Draw with the `gpu` module, `gpu.state` and `gpu_extras.batch` instead; see the gpu-drawing-and-overlays skill.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-bgl.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-bgl.mdc).
+
+## no-idprop-access-for-registered-props
+
+Flag `scene["my_prop"]`, `.get("my_prop")` and `"my_prop" in x.keys()` for a property the same file registers with `bpy.props` on a `bpy.types` class. On 5.x a registered property is no longer an ID property, so the subscript raises KeyError and `keys()` / `get()` silently miss it. Use attribute access, `property_unset` and `is_property_set`. See the custom-properties skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-idprop-access-for-registered-props.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-idprop-access-for-registered-props.mdc).
 
 ## no-legacy-action-fcurves
 
@@ -39,6 +51,12 @@ Applies to: `**/*.py`. Full rule: [`rules/no-legacy-action-fcurves.mdc`](https:/
 Flag `sequence_editor.sequences` and `.sequences_all`. Both are gone in Blender 5.x (AttributeError on 5.0, 5.1 and 5.2), while `.strips` and `.strips_all` already exist on 4.5 LTS, so use those everywhere with no version branch. See the vse-python skill.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-legacy-vse-sequences.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-legacy-vse-sequences.mdc).
+
+## no-name-test-for-evaluated-mesh
+
+Flag `==` / `!=` on the `.name` of an object or mesh that came from `evaluated_get`, `to_mesh` or `new_from_object`. On 5.2 the evaluated mesh keeps the original's name, so a name test can no longer tell evaluated from original data, and it fails silently. Track where the mesh came from instead. See the depsgraph-and-evaluated-data skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-name-test-for-evaluated-mesh.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-name-test-for-evaluated-mesh.mdc).
 
 ## no-nodes-modifier-idprop-inputs
 
@@ -57,6 +75,12 @@ Applies to: `**/*.py`. Full rule: [`rules/no-removed-normals-api.mdc`](https://g
 Flag an export call on objects that still carry unapplied modifiers when the export arguments do not request evaluated geometry. The engine then receives the authored cage, not the modifier result.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-unapplied-modifiers-on-export.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-unapplied-modifiers-on-export.mdc).
+
+## no-version-string-checks
+
+Flag `bpy.app.version_string` used in a comparison, slice, string method or number parse. It is display text ("4.5.14 LTS"), not semver, so string tests misorder versions and parsing it breaks on the suffix. Branch on the `bpy.app.version` tuple. See the porting-to-blender-5 skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-version-string-checks.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-version-string-checks.mdc).
 
 ## prefer-data-over-ops-in-loops
 
