@@ -2197,9 +2197,9 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
     print(f"measured talus faces={n_talus} min={t_min:.3f} max={t_max:.3f} median={t_med:.3f}deg")
     print(f"measured wash rise={w_rise:.7f} drop={w_drop:.4f} ends={tuple(round(e, 4) for e in w_ends)} "
           f"bank={w_bank:.4f} rows={w_rows} len={T.length:.3f}")
-    print(f"measured blocks rest min={min(rest):.4f} max={max(rest):.4f} n={n_rocks} overlaps={pairs}")
-    print(f"measured plants roots min={min(roots):.4f} max={max(roots):.4f} n={len(roots)} "
-          f"scrub min={min(scrub):.4f} n={len(scrub)}")
+    print(f"measured blocks rest min={min(rest, default=math.nan):.4f} max={max(rest, default=math.nan):.4f} n={n_rocks} overlaps={pairs}")
+    print(f"measured plants roots min={min(roots, default=math.nan):.4f} max={max(roots, default=math.nan):.4f} n={len(roots)} "
+          f"scrub min={min(scrub, default=math.nan):.4f} n={len(scrub)}")
 
     if not (BASE_TRIS_MIN <= base_tris <= BASE_TRIS_MAX):
         return (fail(f"base tris {base_tris} not in [{BASE_TRIS_MIN}, {BASE_TRIS_MAX}]", 4),) + none2
@@ -2229,8 +2229,8 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
         return (fail(f"hygiene {hyg} zfight={zf}", 15),) + none2
     if bb[2] > ZMIN_EPS:
         return (fail(f"grounded zmin={bb[2]:.5f}", 16),) + none2
-    if min(seals) < SEAL_MIN:
-        return (fail(f"formations: a foot {min(seals):.4f} m under its apron (min {SEAL_MIN}): "
+    if min(seals, default=-math.inf) < SEAL_MIN:
+        return (fail(f"formations: a foot {min(seals, default=math.nan):.4f} m under its apron (min {SEAL_MIN}): "
                      f"{[round(s, 4) for s in seals]}", 17),) + none2
     if s_worst > STRATA_EPS or not s_canyon or len(s_report) != len(BOUNDARY_H):
         return (fail(f"strata: bedding plane {s_k} spread {s_worst:.5f} m across the formations (max "
@@ -2243,22 +2243,22 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
     if n_talus < TALUS_FACES_MIN or t_min < TALUS_BAND[0] or t_max > TALUS_BAND[1]:
         return (fail(f"talus: {n_talus} faces (min {TALUS_FACES_MIN}), slopes {t_min:.2f}..{t_max:.2f} deg "
                      f"(angle of repose {TALUS_BAND})", 20),) + none2
-    if (w_rise > DRAIN_EPS or w_drop <= 0.0 or max(w_ends) > EXIT_TOL or min(w_ends) < 0.0
+    if (w_rise > DRAIN_EPS or w_drop <= 0.0 or max(w_ends, default=math.inf) > EXIT_TOL or min(w_ends, default=-math.inf) < 0.0
             or w_bank < WASH_ENCLOSE_MIN):
         return (fail(f"wash: rises {w_rise:.6f} m between rows (max {DRAIN_EPS}), falls {w_drop:.4f} m, ends "
                      f"{w_ends[0]:.4f}/{w_ends[1]:.4f} m in from the back and front edges (max {EXIT_TOL}), banks "
                      f"{w_bank:.4f} m over its edges (min {WASH_ENCLOSE_MIN})", 21),) + none2
     n_want = len(plan["blocks"])
-    if n_rocks != n_want or min(rest) < PERCH_BAND:
-        return (fail(f"blocks: {n_rocks}/{n_want}, worst sector {min(rest):.4f} m under the ground "
+    if n_rocks != n_want or min(rest, default=-math.inf) < PERCH_BAND:
+        return (fail(f"blocks: {n_rocks}/{n_want}, worst sector {min(rest, default=math.nan):.4f} m under the ground "
                      f"(min {PERCH_BAND})", 22),) + none2
     if pairs:
         return (fail(f"blocks: {pairs} pairs overlap", 23),) + none2
-    if (n_trunks != n_want_trunks or len(scrub) != n_want_scrub or min(roots) < ROOT_BAND[0]
-            or max(roots) > ROOT_BAND[1] or min(scrub) < PERCH_BAND):
-        return (fail(f"plants: {n_trunks}/{n_want_trunks} trunks, feet {min(roots):.4f}..{max(roots):.4f} m under "
+    if (n_trunks != n_want_trunks or len(scrub) != n_want_scrub or min(roots, default=-math.inf) < ROOT_BAND[0]
+            or max(roots, default=math.inf) > ROOT_BAND[1] or min(scrub, default=-math.inf) < PERCH_BAND):
+        return (fail(f"plants: {n_trunks}/{n_want_trunks} trunks, feet {min(roots, default=math.nan):.4f}..{max(roots, default=math.nan):.4f} m under "
                      f"the ground (band {ROOT_BAND}); {len(scrub)}/{n_want_scrub} scrub, worst sector "
-                     f"{min(scrub):.4f} m (min {PERCH_BAND})", 24),) + none2
+                     f"{min(scrub, default=math.nan):.4f} m (min {PERCH_BAND})", 24),) + none2
     if col_tris > COLLIDER_TRIS_MAX:
         return (fail(f"collider tris {col_tris} > {COLLIDER_TRIS_MAX}", 26),) + none2
     return 0, low, bake_mat

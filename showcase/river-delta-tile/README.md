@@ -167,7 +167,7 @@ and onto the ground, along and across the channels' courses.
 | Water contained: the ground over every rim vertex and rim-edge midpoint of every water sheet (save the river's cut in the back edge) | ≥ 0.0015 m | 0.0025 over 2719 points; 19 at the cut |
 | Reeds rooted: every blade's foot (its bottom cap) under the ground | 0.002–0.030 m, 4350 blades | 0.0037–0.0059 |
 | Afloat: every floating log and the boat, the share of its height under the water; every stranded log sealed in the ground in each sector | 0.25–0.75; ≥ 0.0025 m | 0.33–0.55 (4); 0.0070–0.0124 (4) |
-| Posts: every stilt, jetty post and weir stake, its foot under the bed and its top over the water | foot 0.004–0.050 m, top ≥ 0.003 m over | 0.0099–0.0155 (28); 0.0082 |
+| Posts: every stilt, jetty post and weir stake, its foot under the bed and its top over the water | every planned post (6 stilts, the jetty's pairs, the weir's stakes); foot 0.004–0.050 m, top ≥ 0.003 m over | 0.0099–0.0155 (28 of 28); 0.0082 |
 | Trees rooted: every trunk's foot under the ground | 0.004–0.050 m, 35 trunks | 0.0094–0.0113 |
 
 ## Falsifiers
@@ -270,6 +270,6 @@ File-local. `9` is a valid check code. `10` is reserved for
 | 24 | Water contained: a sheet's rim not under the ground (`--short-sea`) |
 | 25 | Reeds: a blade's foot out of its band under the ground (`--float-reeds`) |
 | 26 | Afloat: a floating log or the boat out of its draft band, or a stranded log not sealed (`--sink-logs`) |
-| 27 | Posts: a stilt, jetty post or stake's foot out of its band, or its top not over the water (`--lift-hut`) |
+| 27 | Posts: a stilt, jetty post or stake missing from the mesh, its foot out of its band, or its top not over the water (`--lift-hut`) |
 | 28 | Trees: a trunk's foot out of its band under the ground (`--float-trees`) |
 | 29 | Collider triangle count above ceiling |
