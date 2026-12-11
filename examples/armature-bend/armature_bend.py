@@ -243,10 +243,6 @@ def check(tube, arm):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def render_still(rigs, path, engine):
     scene = bpy.context.scene
 
@@ -407,18 +403,9 @@ def render_still(rigs, path, engine):
     scene.collection.objects.link(cam)
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 32
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX (the 4.x/5.x default) desaturates the BoneTint bands toward pastel,
     # hiding exactly the weight boundaries the LBS check asserts.
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=32, eevee_samples=64)
     bpy.context.view_layer.update()
     # Layer 1 framing gate before the beauty render (exit 10 on violation)
     fcode = gallery_framing.check_framing(scene, cam, hero=tubes,

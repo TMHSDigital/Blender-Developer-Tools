@@ -240,10 +240,6 @@ def check(obj):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def _principled(name, color, rough, metal=0.0):
     mat = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
@@ -411,17 +407,8 @@ def render_still(obj, path, engine):
     track.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 64
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would wash the cobalt glaze toward slate (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=64, eevee_samples=64)
     bpy.context.view_layer.update()
 
     code = gallery_framing.check_framing(scene, cam, hero=vases, elements=vases + [ghost],

@@ -96,6 +96,34 @@ def _eevee_id():
     return "BLENDER_EEVEE" if bpy.app.version >= (5, 0, 0) else "BLENDER_EEVEE_NEXT"
 
 
+def eevee_engine_id():
+    """The EEVEE render engine id: 'BLENDER_EEVEE' on 5.0+, 'BLENDER_EEVEE_NEXT'
+    on 4.2-4.5. Render paths call this instead of keeping their own copy (#608)."""
+    return _eevee_id()
+
+
+STILL_RESOLUTION = (1280, 720)  # docs/VISUAL-STYLE.md: every hero still
+
+
+def configure_still(scene, path, engine, *, eevee_samples=64, cycles_samples=48,
+                    view_transform="Standard"):
+    """Set up a gallery still the way docs/VISUAL-STYLE.md specifies: the
+    engine ('cycles' or EEVEE), its sample count, 1280x720 PNG to ``path``,
+    and the view transform (Standard: AgX flattens the palette). A look or
+    engine-id change is then one edit here, not one per render path (#608).
+    Pass a script's own sample counts explicitly when they differ."""
+    rd = scene.render
+    rd.engine = "CYCLES" if engine == "cycles" else eevee_engine_id()
+    if engine == "cycles":
+        scene.cycles.samples = cycles_samples
+    else:
+        scene.eevee.taa_render_samples = eevee_samples
+    rd.resolution_x, rd.resolution_y = STILL_RESOLUTION
+    rd.image_settings.file_format = "PNG"
+    rd.filepath = path
+    scene.view_settings.view_transform = view_transform
+
+
 class FramingResult:
     """Measured framing for one staged scene. Fractions of frame dimension."""
 

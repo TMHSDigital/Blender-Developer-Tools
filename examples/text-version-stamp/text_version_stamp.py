@@ -168,10 +168,6 @@ def check(obj):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def bundled_font(name):
     """Load a font Blender ships in datafiles/fonts (both 4.5 LTS and 5.x ship
     Inter.woff2 and DejaVuSansMono.woff2). None if the install lacks it."""
@@ -388,17 +384,8 @@ def render_still(obj, path, engine):
     con.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 32
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would dull the brass toward tan (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=32, eevee_samples=64)
     # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
     # the beauty render so a defective composition ships no artifact. The hero
     # is the version stamp; caption and plinth count for margins.

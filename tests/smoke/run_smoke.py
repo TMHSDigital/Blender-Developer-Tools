@@ -148,6 +148,40 @@ def smoke_eevee():
     img = bpy.data.images.load(png); px = list(img.pixels); mx = max(px) if px else 0.0
     require("render-nonblack", mx > 0.05, f"max pixel {round(mx,3)} > 0.05 (emissive material renders bright)")
 
+# ---------- gallery render setup: one helper for every render path (#608) ----------
+def smoke_gallery_still():
+    # The render paths call examples/gallery_framing.configure_still instead of
+    # each typing the engine id, samples, 1280x720 and view transform; none of
+    # them runs in CI, so this is the helper's only gate. Imported, not copied:
+    # the helper itself is what is under test.
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, "examples"))
+    import gallery_framing
+    reset()
+    sc = bpy.context.scene
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    png = os.path.join(OUT, f"smoke_still_{V[0]}{V[1]}.png")
+    expected = 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
+    gallery_framing.configure_still(sc, png, "eevee", eevee_samples=12)
+    rd = sc.render
+    require("gallery-still-eevee",
+            (rd.engine, sc.eevee.taa_render_samples, rd.resolution_x, rd.resolution_y,
+             rd.image_settings.file_format, rd.filepath, sc.view_settings.view_transform)
+            == (expected, 12, 1280, 720, 'PNG', png, 'Standard'),
+            f"engine={rd.engine} (expected {expected}) samples={sc.eevee.taa_render_samples} "
+            f"{rd.resolution_x}x{rd.resolution_y} {rd.image_settings.file_format} "
+            f"view={sc.view_settings.view_transform}")
+    gallery_framing.configure_still(sc, png, "cycles", cycles_samples=2)
+    require("gallery-still-cycles", (rd.engine, sc.cycles.samples) == ('CYCLES', 2),
+            f"engine={rd.engine} samples={sc.cycles.samples}")
+    # one real frame through it (Cycles CPU, shrunk: the 1280x720 is asserted above)
+    rd.resolution_percentage = 5
+    bpy.ops.render.render(write_still=True)
+    require("gallery-still-render", os.path.exists(png) and os.path.getsize(png) > 0,
+            f"rendered {png}")
+
+
 # ---------- slotted actions: correct branch + legacy behaviour ----------
 def smoke_slotted():
     reset()
@@ -185,7 +219,7 @@ def smoke_save_pre():
 
 # Blender runs --python scripts but exits 0 even on an uncaught exception, so wrap every
 # example: a raised exception is a failure just like a failed content assertion.
-for fn in (smoke_mesh, smoke_driver, smoke_sdf, smoke_eevee, smoke_slotted, smoke_save_pre):
+for fn in (smoke_mesh, smoke_driver, smoke_sdf, smoke_eevee, smoke_gallery_still, smoke_slotted, smoke_save_pre):
     try:
         fn()
     except SystemExit:

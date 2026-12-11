@@ -790,10 +790,6 @@ def check(obj, arm, no_skins=False):
 
 
 # ------------------------------------------------------------- the still --
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def make_materials():
     def pbr(name, base, metallic, roughness, emission=None, strength=0.0):
         mat = bpy.data.materials.new(name)
@@ -878,17 +874,8 @@ def render_still(sc, heroes, path, engine):
     con.target = target
     sc.camera = cam
 
-    sc.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        sc.cycles.samples = 48
-    else:
-        sc.eevee.taa_render_samples = 64
-    sc.render.resolution_x = 1280
-    sc.render.resolution_y = 720
-    sc.render.image_settings.file_format = 'PNG'
-    sc.render.filepath = path
     # AgX would wash the hazard paint and venom glow (docs/VISUAL-STYLE.md)
-    sc.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(sc, path, engine, cycles_samples=48, eevee_samples=64)
     bpy.context.view_layer.update()
 
     code = gallery_framing.check_framing(sc, cam, hero=heroes, elements=heroes,
