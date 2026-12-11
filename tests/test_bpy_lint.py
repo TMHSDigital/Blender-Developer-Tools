@@ -342,6 +342,43 @@ class Markdown568(unittest.TestCase):
         self.assertRegex(lines[0], r"^::error file=.*SKILL\.md,line=4,title=bpy_lint no-bgl::")
 
 
+class MinBlender571(unittest.TestCase):
+    SRC = ("scene.render.engine = 'BLENDER_EEVEE'\nold = 'BLENDER_EEVEE_NEXT'\n"
+           "gp = bpy.data.grease_pencils.new('S')\nv3 = bpy.data.grease_pencils_v3\n"
+           "se.strips.new_effect(name='a', type='COLOR', channel=1, frame_start=1, length=8)\n")
+
+    def hits(self, min_version):
+        return sorted((f.line, f.rule) for f in bl.lint_source("x.py", self.SRC, min_version=min_version))
+
+    def test_a_5x_floor_drops_only_what_is_right_on_5x(self):
+        unknown, five = self.hits(None), self.hits((5, 0))
+        self.assertEqual(len(unknown), 5, unknown)
+        # kept: the 4.x id and grease_pencils_v3 are wrong on 5.x
+        self.assertEqual(five, [(2, "branch-eevee-engine-id"), (4, "branch-grease-pencil-datablocks")])
+        self.assertEqual(self.hits((4, 5)), unknown)
+
+    def test_manifest_lookup_and_flag(self):
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td, "addon", "sub")
+            pkg.mkdir(parents=True)
+            (pkg.parent / "blender_manifest.toml").write_text(
+                'schema_version = "1.0.0"\nblender_version_min = "5.0.0"\n', encoding="utf-8")
+            f = pkg / "m.py"
+            f.write_text(self.SRC, encoding="utf-8")
+            self.assertEqual(bl.manifest_min_version(str(f)), (5, 0))
+            self.assertIsNone(bl.manifest_min_version(str(Path(td, "loose.py"))))
+
+            def run(*args):
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    bl.main([str(f), "--json", *args])
+                return len(json.loads(out.getvalue())), err.getvalue()
+            n, err = run()
+            self.assertEqual(n, 2)
+            self.assertIn("minimum Blender 5.0+", err)
+            self.assertEqual(run("--min-blender", "4.5")[0], 5)
+
+
 class Replacements621(unittest.TestCase):
     """Findings name the replacement; --fix applies only the exact renames (#621)."""
 
