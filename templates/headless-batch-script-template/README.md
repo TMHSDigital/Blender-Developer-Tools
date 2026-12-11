@@ -7,7 +7,7 @@ every mesh, and exports to glTF.
 ## Usage
 
 ```powershell
-blender --background <input.blend> --python script.py -- `
+blender --background <input.blend> --python-exit-code 1 --python script.py -- `
     --output .\out\result.glb `
     --apply-modifier SUBSURF `
     --subsurf-levels 2
@@ -16,7 +16,7 @@ blender --background <input.blend> --python script.py -- `
 Linux / macOS:
 
 ```bash
-blender --background <input.blend> --python script.py -- \
+blender --background <input.blend> --python-exit-code 1 --python script.py -- \
     --output ./out/result.glb \
     --apply-modifier SUBSURF \
     --subsurf-levels 2
@@ -29,7 +29,8 @@ it is forwarded to `script.py` as `sys.argv`.
 ## What it does
 
 1. Parses script-side args after `--`.
-2. Iterates every mesh object in the loaded `.blend`.
+2. Iterates every mesh object in the active view layer (meshes in other
+   scenes are listed as not processed).
 3. If `--apply-modifier` was passed, appends that modifier to the end of
    each mesh's stack. It then bakes the **whole** stack in stack order
    through the data API: `bpy.data.meshes.new_from_object` on the
@@ -48,10 +49,11 @@ is legal; argparse usage is `2`). Not a repo-wide table.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | Uncaught Python exception (only with `--python-exit-code 1`, as documented above; without it Blender exits 0 after the traceback) |
 | 2 | argparse rejected the flags (usage error only) |
-| 3 | Modifier apply raised `RuntimeError` |
+| 3 | Modifier bake failed: a mesh is hidden in viewports or excluded, so its stack would be dropped, or the bake raised `RuntimeError` |
 | 4 | glTF export raised `RuntimeError` |
-| 5 | No mesh objects in the input `.blend` (same code as the pipeline template's no-mesh) |
+| 5 | No mesh objects in the active view layer (same code as the pipeline template's no-mesh) |
 
 ## Expected environment
 

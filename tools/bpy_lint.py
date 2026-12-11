@@ -137,11 +137,47 @@ def d_normals(f: File):
                              "use set_sharp_from_angle / corner_normals")
 
 
+def _dotted(node) -> str:
+    """`a.b.c` for a Name/Attribute chain, "" otherwise. Cheaper than
+    ast.unparse on every call in a large file."""
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name):
+        return ""
+    parts.append(node.id)
+    return ".".join(reversed(parts))
+
+
+def _is_context_dict(node) -> bool:
+    """A dict literal, dict(...), or <...>context.copy(): what an old-style
+    override passed to an operator looks like."""
+    if isinstance(node, ast.Dict):
+        return True
+    if isinstance(node, ast.Call):
+        if isinstance(node.func, ast.Name) and node.func.id == "dict":
+            return True
+        if (isinstance(node.func, ast.Attribute) and node.func.attr == "copy"
+                and text(node.func.value).endswith("context")):
+            return True
+    return False
+
+
 def d_context_copy(f: File):
+    # Names bound to a dict or a context copy anywhere in the file (#590).
+    dict_names = {t.id for n in ast.walk(f.tree) if isinstance(n, ast.Assign)
+                  and _is_context_dict(n.value) for t in n.targets if isinstance(t, ast.Name)}
     for n in ast.walk(f.tree):
-        if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "copy"
-                and text(n.func.value).endswith("context")):
-            yield n.lineno, "context.copy() overrides were removed in 4.0; use bpy.context.temp_override(...)"
+        if not (isinstance(n, ast.Call) and n.args and _dotted(n.func).startswith("bpy.ops.")):
+            continue
+        first = n.args[0]
+        if _is_context_dict(first) or (isinstance(first, ast.Name) and first.id in dict_names):
+            # A context dict passed positionally: removed in 4.0. A copy()
+            # that only feeds temp_override(**copy) is the supported form
+            # and is not flagged.
+            yield n.lineno, ("a context dict passed to an operator was removed in 4.0 "
+                             "(ValueError); use bpy.context.temp_override(...)")
 
 
 def _guard_text(stmt) -> str:
@@ -184,8 +220,7 @@ def d_props_and_context(f: File):
                         yield st.lineno, f"{name} = active_object is used without 'if {name} is None'"
 
 
-def _writes(loop: ast.For) -> bool:
-    var = loop.target.id
+def _writes(loop: ast.For, var: str) -> bool:
     for n in ast.walk(loop):
         targets = (n.targets if isinstance(n, ast.Assign)
                    else [n.target] if isinstance(n, ast.AugAssign) else [])
@@ -197,16 +232,37 @@ def _writes(loop: ast.For) -> bool:
     return False
 
 
+BULK_COLLECTIONS = ("vertices", "polygons", "edges")
+# bmesh sequences (bm.edges, face.loops) have no foreach_set: a per-element
+# loop there is the only way, so an owner named like a BMesh is not flagged.
+BMESH_OWNER = re.compile(r"(^|\.)bm\w*$")
+
+
+def _loop_element(loop: ast.For):
+    """(collection node, element name) for `for v in X.vertices` and
+    `for i, v in enumerate(X.vertices)`; (None, None) otherwise (#590)."""
+    it, target = loop.iter, loop.target
+    if (isinstance(it, ast.Call) and isinstance(it.func, ast.Name) and it.func.id == "enumerate"
+            and it.args and isinstance(target, ast.Tuple) and len(target.elts) == 2):
+        it, target = it.args[0], target.elts[1]
+    if isinstance(it, ast.Attribute) and it.attr in BULK_COLLECTIONS and isinstance(target, ast.Name):
+        if it.attr == "edges" and BMESH_OWNER.search(text(it.value)):
+            return None, None
+        return it, target.id
+    return None, None
+
+
 def d_foreach(f: File):
     for n in ast.walk(f.tree):
-        if (isinstance(n, ast.For) and isinstance(n.iter, ast.Attribute)
-                and n.iter.attr in ("vertices", "polygons") and isinstance(n.target, ast.Name)
-                and _writes(n)):
+        if not isinstance(n, ast.For):
+            continue
+        coll, var = _loop_element(n)
+        if coll is not None and _writes(n, var):
             here = f.lines[n.lineno - 1]
             above = f.lines[n.lineno - 2] if n.lineno >= 2 else ""
             if FOREACH_EXEMPT in here or above.strip().startswith(FOREACH_EXEMPT):
                 continue
-            yield n.lineno, (f"per-element write in a loop over {text(n.iter)}; "
+            yield n.lineno, (f"per-element write in a loop over {text(coll)}; "
                              "use foreach_get / foreach_set")
 
 

@@ -8,9 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-The **Blender Developer Tools** repository is at **v0.160.0**. It packages skills, rules, snippets, starter templates, and runnable smoke-gated examples for Blender Python development with Cursor and Claude Code. Coverage targets **Blender 5.2 LTS** (current LTS) with **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable; **Blender 5.3**, the newest release, runs in the weekly smoke. The repo ships no MCP server of its own: an opt-in second plugin, `blender-live-session` (`live-session/`), registers the official Blender Lab server (see Live MCP vs Headless Harness). Content is consumed directly by the AI when working in Blender add-on or scripting projects.
+The **Blender Developer Tools** repository is at **v0.161.0**. It packages skills, rules, snippets, starter templates, and runnable smoke-gated examples for Blender Python development with Cursor and Claude Code. Coverage targets **Blender 5.2 LTS** (current LTS) with **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable; **Blender 5.3**, the newest release, runs in the weekly smoke. The repo ships no MCP server of its own: an opt-in second plugin, `blender-live-session` (`live-session/`), registers the official Blender Lab server (see Live MCP vs Headless Harness). Content is consumed directly by the AI when working in Blender add-on or scripting projects.
 
-**Version:** 0.160.0
+**Version:** 0.161.0
 **License:** CC-BY-NC-ND-4.0
 **Author:** TM Hospitality Strategies
 
@@ -25,6 +25,7 @@ examples/<name>/               - Runnable smoke-gated examples (+ gallery.json)
 showcase/<name>/               - Budget-conformance props, each with a gallery `category` (sibling of examples/; see showcase/README.md § Categories)
 scripts/build_gallery.py       - Regenerates docs/gallery/ from examples/gallery.json + showcase/gallery.json
 tools/bpy_lint.py              - Stdlib scanner, one detector per rule; ships in plugin-dist (tests/test_bpy_lint.py keeps rules and detectors in step)
+tools/check_register.py        - Register/unregister round-trip for any add-on (`-- path/to/addon`); the extension template's tests/check_register.py, byte-identical (tests/test_template_ci.py)
 scripts/site/                  - Vendored landing-page build (Jinja2); tokens.css is the shared palette
 tests/check_site_links.py      - Internal link/anchor/alt gate over the built site (docs/)
 docs/gallery/                  - Committed generated gallery pages + hero renders
@@ -38,7 +39,7 @@ VERSION                        - Source of truth for the repo version
 | addon-scaffolding | Extensions Platform manifest, file layout, register/unregister symmetry |
 | ai-mesh-cleanup | Ordered cleanup for imported generated meshes: units, transform apply, origin, normals, budget, collider |
 | bake-high-to-low | Cycles cage-bake of high-poly detail onto a low-poly target as a tangent-space normal map |
-| engine-export-presets | Unity, Godot and Unreal presets: glTF is +Y up and meters for every engine (export_yup=True; Unreal converts to cm on import), FBX uses axis_forward/axis_up plus centimeter scale |
+| engine-export-presets | Unity, Godot and Unreal presets: glTF is +Y up and meters for every engine (export_yup=True; Unreal converts to cm on import), FBX takes axis_forward/axis_up and leaves global_scale at 1.0 (the exporter already writes centimeters) |
 | operators | `bpy.types.Operator` lifecycle, `bl_idname`, redo, defensive context handling |
 | ui-panels | `bpy.types.Panel` declarative `draw()`, layout primitives, conditional UI |
 | custom-properties | `bpy.props` annotations, PropertyGroup, PointerProperty, storage tradeoffs |

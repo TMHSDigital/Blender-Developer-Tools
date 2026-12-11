@@ -306,7 +306,12 @@ entry in `showcase/gallery.json`, and a rendered still.
   in check order. `9` is legal. FATAL `sys.exit(1)` is a crash, never a
   named check. `15`–`19` are reserved across pieces for the hygiene
   family above: `15` hygiene, `16` grounded, `17` joint fit, `18` seat
-  conformance and contact, `19` plumb and real-world size.
+  conformance and contact, `19` plumb and real-world size. The terrain and
+  nature tiles (`river-delta-tile`, `caldera-island-tile`,
+  `canyon-mesa-tile`, `hex-island-tile`, `pond-edge`) have no joints or
+  seats and use `17`–`19` for their own ground invariants (for example
+  water slope, channel width, fork angle); their exit tables name them, so
+  read a `17`–`19` from those pieces against the piece's README (#616).
 - **Shading is part of the model.** A flat-shaded low-poly body and a
   smooth-shaded one are different objects to a viewer, so decide per
   part and say why. Facet what is faceted in life — a chamfered axe

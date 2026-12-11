@@ -79,6 +79,8 @@ def attach_tree_to_object(obj, tree):
 
 tree = build_displace_tree()
 obj = bpy.context.active_object
+if obj is None or obj.type != 'MESH':
+    raise RuntimeError("select a mesh object first")
 mod = attach_tree_to_object(obj, tree)
 ```
 
@@ -210,9 +212,12 @@ To set the tree's input values per-modifier (each modifier has its own copies of
 ```python
 ident = None
 for item in tree.interface.items_tree:
-    if item.in_out == 'INPUT' and item.name == "Strength":
+    # items_tree also yields panels, which have no in_out: check item_type first
+    if item.item_type == 'SOCKET' and item.in_out == 'INPUT' and item.name == "Strength":
         ident = item.identifier
         break
+if ident is None:
+    raise KeyError("no input socket named 'Strength' on the tree interface")
 
 if bpy.app.version >= (5, 2, 0):
     getattr(mod.properties.inputs, ident).value = 2.5
@@ -224,7 +229,7 @@ Find identifiers via the interface (do not guess `"Input_2"` — current trees e
 
 ```python
 for item in tree.interface.items_tree:
-    if item.in_out == 'INPUT':
+    if item.item_type == 'SOCKET' and item.in_out == 'INPUT':
         print(item.identifier, item.name, item.socket_type)
 ```
 

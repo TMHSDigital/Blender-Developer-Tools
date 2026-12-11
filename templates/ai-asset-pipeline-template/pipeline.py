@@ -1,7 +1,7 @@
 # AI asset pipeline template.
 #
 # Run with:
-#   blender --background --python pipeline.py -- \
+#   blender --background --python-exit-code 1 --python pipeline.py -- \
 #       --input /path/to/source.glb \
 #       --outdir /path/to/out \
 #       --preset unity \
@@ -38,9 +38,11 @@ import collections
 import json
 import os
 import sys
+import traceback
 
 import bmesh
 import bpy
+from mathutils import Matrix
 
 
 def parse_args(argv):
@@ -209,9 +211,10 @@ def origin_to_base(obj):
     flat = [0.0] * (n * 3)
     mesh.vertices.foreach_get("co", flat)
     min_z = min(flat[2::3])
-    for i in range(n):
-        flat[i * 3 + 2] -= min_z
-    mesh.vertices.foreach_set("co", flat)
+    # Mesh.transform with shape_keys=True moves every key block too: with
+    # shape keys the evaluated mesh comes from the keys, not mesh.vertices,
+    # so shifting only the vertices would leave the geometry where it was.
+    mesh.transform(Matrix.Translation((0.0, 0.0, -min_z)), shape_keys=True)
     mesh.update()
     obj.location.z += min_z
 
@@ -497,7 +500,14 @@ def main():
         "collider": None,
         "error": None,
     }
-    code = run(args, report)
+    try:
+        code = run(args, report)
+    except Exception as exc:  # noqa: BLE001 - reported, then a distinct exit code
+        # Anything run() does not turn into a named code: still write the
+        # report, and exit 14 rather than Blender's default 0 (#594).
+        traceback.print_exc()
+        report["error"] = f"unexpected {type(exc).__name__}: {exc}"
+        code = 14
     report["exit_code"] = code
     if args.report:
         try:

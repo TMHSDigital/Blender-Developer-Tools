@@ -1,6 +1,6 @@
 ---
 name: engine-export-presets
-description: "Export presets for Unity, Godot and Unreal. glTF is +Y up and meters by spec, so every engine gets export_yup=True with no scale bake (Unreal converts to centimeters on import); FBX takes axis_forward/axis_up plus global_scale. Use when the user exports for a game engine, mentions export_yup, axis_forward, axis_up, global_scale, Y-up or centimeters, passes FBX axis kwargs to export_scene.gltf, or gets a model that imports lying on its back or 100x too large. Targets 5.2 LTS with 4.5 LTS fallback."
+description: "Export presets for Unity, Godot and Unreal. glTF is +Y up and meters by spec, so every engine gets export_yup=True with no scale bake (Unreal converts to centimeters on import); FBX takes axis_forward/axis_up and leaves global_scale at 1.0 (the exporter already writes centimeters; 100 stacks to 100x). Use when the user exports for a game engine, mentions export_yup, axis_forward, axis_up, global_scale, Y-up or centimeters, passes FBX axis kwargs to export_scene.gltf, or gets a model that imports lying on its back or 100x too large. Targets 5.2 LTS with 4.5 LTS fallback."
 standards-version: 1.10.0
 ---
 
@@ -13,7 +13,7 @@ Use this skill when the user:
 - Needs a Unity, Godot, or Unreal export from Blender Python
 - Mentions Y-up, Z-up, centimeter scale, `export_yup`, `axis_forward`, or `axis_up`
 - Is about to pass FBX axis kwargs to `bpy.ops.export_scene.gltf`
-- Wants a headless preset the later `ai-asset-pipeline-template` can call
+- Wants a headless preset the [`ai-asset-pipeline-template`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/templates/ai-asset-pipeline-template) can call
 
 This skill is the export layer. It composes `ai-mesh-cleanup` (apply transforms, units), `depsgraph-and-evaluated-data` (`export_apply` ships evaluated mesh), and the `unapplied-scale-gltf` witness (`export_apply` does not bake object scale). It does not generate meshes.
 
@@ -31,28 +31,33 @@ That split is the contract. Verified on current RNA:
 Before any preset: meters in the scene (`scale_length == 1.0`), identity object scale via `transform_apply` through `temp_override`, `export_apply=True` / `use_mesh_modifiers=True` so modifiers ship. See `ai-mesh-cleanup` and `unapplied-scale-gltf`.
 
 ```python
+from mathutils import Matrix
+
+
 def apply_selected_mesh_transforms():
-    # One operator call for the whole selection. transform_apply reads
-    # selected_editable_objects, so that is the key to override. It refuses
-    # shared (glTF-instanced) mesh data, so copy it per object first, and
-    # unparent keeping the world placement, or a rotated root stays on the node.
-    meshes = [o for o in bpy.context.selected_objects if o.type == "MESH"]
+    # EDITS THE SCENE (call it in an operator with bl_options={'UNDO'}): bakes
+    # world rotation and scale into the selected meshes that have any. Shared
+    # mesh data is copied only for those (#597): identity instances stay
+    # shared, so the GLB does not grow by the instance count. transform_apply
+    # reads selected_editable_objects; unparent keeps the world placement.
+    meshes = [o for o in bpy.context.selected_objects if o.type == "MESH" and any(
+        abs(a - b) > 1e-6 for r, i in zip(o.matrix_world.to_3x3(), Matrix.Identity(3))
+        for a, b in zip(r, i))]
     if not meshes:
         return
     for o in meshes:
         if o.data.users > 1:
             o.data = o.data.copy()
-        if o.parent is not None:
-            world = o.matrix_world.copy()
-            o.parent = None
-            o.matrix_world = world
-    with bpy.context.temp_override(
-        object=meshes[0], active_object=meshes[0], selected_editable_objects=meshes
-    ):
+        if o.parent is not None:  # the right side is copied before parent clears
+            o.parent, o.matrix_world = None, o.matrix_world.copy()
+    with bpy.context.temp_override(object=meshes[0], active_object=meshes[0],
+                                   selected_editable_objects=meshes):
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 ```
 
-The two guards are for ordinary imports. Instanced glTF nodes come back as several objects sharing one Mesh, and `transform_apply` then raises `Cannot apply to a multi user` (4.5.11 and 5.2.1). A mesh under a rotated root has an identity `matrix_basis`. Applying it leaves the root's rotation in `matrix_world`, and `use_selection=True` writes that rotation onto the exported node. Copying the data means instances no longer share one mesh. That is the cost of baking transforms into vertices.
+The two guards are for ordinary imports. Instanced glTF nodes come back as several objects sharing one Mesh, and `transform_apply` then raises `Cannot apply to a multi user` (4.5.11 and 5.2.1). A mesh under a rotated root has an identity `matrix_basis`. Applying it leaves the root's rotation in `matrix_world`, and `use_selection=True` writes that rotation onto the exported node. Copying the data means those instances no longer share one mesh, so the helper copies and applies only objects whose world rotation or scale is not identity: an unrotated instance stays shared and exports as one glTF mesh. Rotated instances are the real trade-off: baking rotation into N copies multiplies the exported geometry by N (100 instances of an 8k-vertex mesh went from 0.9 MB to about 80 MB). glTF and all three engines handle rotation on the node, so for an instanced kit or level, keep rotation on the node and skip this helper.
+
+The helper edits the open scene: copied mesh data, cleared parents and applied rotation and scale stay after the export. Call it from an operator with `bl_options={'UNDO'}`, or on duplicates of the selection that you delete afterwards.
 
 `use_selection=True` on every preset. Draco is opt-in on glTF; do not copy `gltf_draco_export.py` wholesale.
 

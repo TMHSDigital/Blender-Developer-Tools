@@ -30,7 +30,11 @@ asserts they agree:
 
 **Runtime (``--run BLENDER``).** Executes each falsifier and asserts the
 *observed* exit equals the declared one. This is the mode that catches a
-falsifier tripping an earlier check. It costs one Blender launch per
+falsifier tripping an earlier check. Where the script's own message names
+the flag ("--flag is the designed fail"), the run must also print that text,
+so a sibling check sharing the exit code cannot pass for the target (#603);
+every run prints its last ERROR line, which is what to quote when giving the
+other falsifiers a message. It costs one Blender launch per
 falsifier: measured at 276 s for the whole showcase tree on one version
 (160 falsifiers, 25 pieces, Blender 5.2.1). That is an authoring and cron
 tool, not a per-PR smoke step. At 80 pieces and 800+ falsifiers one serial
@@ -190,8 +194,28 @@ def piece_paths():
             yield name, readme, script
 
 
+def misnamed_pieces(showcase=None):
+    """Showcase directories piece_paths() would skip silently (#616): a piece
+    needs README.md and <name with - as _>.py, or the gate never sees it."""
+    showcase = showcase or SHOWCASE
+    out = []
+    for name in sorted(os.listdir(showcase)):
+        d = os.path.join(showcase, name)
+        if not os.path.isdir(d) or name.startswith((".", "_")):
+            continue
+        files = os.listdir(d)
+        if not any(f.endswith((".py", ".md")) for f in files):
+            continue  # an empty or asset-only directory is not a piece
+        want = name.replace("-", "_") + ".py"
+        missing = [f for f in ("README.md", want) if f not in files]
+        if missing:
+            out.append((name, "missing " + " and ".join(missing)
+                        + " (the falsifier gate and the sweep skip this piece)"))
+    return out
+
+
 def check_static():
-    failures, checked, pieces = [], 0, 0
+    failures, checked, pieces = list(misnamed_pieces()), 0, 0
     undocumented_only = []
     undocumented_pieces = []
     for name, readme, script in piece_paths():
@@ -238,6 +262,36 @@ def check_static():
 RUN_TIMEOUT = 900  # seconds per Blender run, matching tests/smoke/run_example.py
 
 
+def designed_fail_marker(src, flag):
+    """The text a falsifier's own check prints, when the script names it.
+
+    Many pieces end a check's message with "(--flag is the designed fail)".
+    Where the script carries that text for ``flag``, a run that exits with
+    the declared code but lacks it came through a sibling check that shares
+    the code (#603), so the sweep requires it. None when the script does not
+    name the flag in a message: such falsifiers are still judged by code
+    alone.
+    """
+    marker = f"{flag} is the designed fail"
+    return marker if marker in src else None
+
+
+def last_error_line(out):
+    # Pieces print "FAIL[code]: ..."; examples print "ERROR: ...".
+    lines = [ln.strip() for ln in out.splitlines() if "FAIL[" in ln or "ERROR" in ln]
+    return lines[-1][:200] if lines else ""
+
+
+def judge(want, got, out, marker):
+    """(ok, detail) for one falsifier run."""
+    if got != want:
+        return False, f"declared exit {want} but exited {got}"
+    if marker is not None and marker not in out:
+        return False, (f"exited {want} as declared, but not from the targeted check: "
+                       f"output lacks '{marker}' (got: {last_error_line(out) or 'no ERROR line'})")
+    return True, ""
+
+
 def check_runtime(blender, only=None, shard=None):
     failures, checked = [], 0
     for index, (name, readme, script) in enumerate(piece_paths()):
@@ -246,10 +300,13 @@ def check_runtime(blender, only=None, shard=None):
         if not in_shard(index, shard):
             continue
         falsifiers, _exits = parse_readme(readme)
+        with io.open(script, encoding="utf-8") as fh:
+            src = fh.read()
         for flag, (want, _target) in sorted(falsifiers.items()):
             checked += 1
+            marker = designed_fail_marker(src, flag)
             started = time.monotonic()
-            output = ""
+            out = ""
             try:
                 proc = subprocess.run(
                     [blender, "--background", "--factory-startup", "--python-exit-code", "1",
@@ -258,26 +315,26 @@ def check_runtime(blender, only=None, shard=None):
                     timeout=RUN_TIMEOUT,
                 )
                 got = proc.returncode
-                output = (proc.stdout + proc.stderr).decode("utf-8", errors="replace")
+                out = (proc.stdout + proc.stderr).decode("utf-8", errors="replace")
             except subprocess.TimeoutExpired as exc:
                 # subprocess.run kills Blender on expiry; record it and move on so
                 # one hang cannot stall the weekly sweep.
                 got = f"timeout after {RUN_TIMEOUT}s"
-                output = ((exc.stdout or b"") + (exc.stderr or b"")).decode(
+                out = ((exc.stdout or b"") + (exc.stderr or b"")).decode(
                     "utf-8", errors="replace")
-            status = "ok" if got == want else "MISMATCH"
+            ok, detail = judge(want, got, out, marker)
             secs = time.monotonic() - started
-            print(f"  {status:9} {name} {flag}: want {want}, got {got} ({secs:.0f}s)",
-                  flush=True)
-            if got != want:
-                tail = output.strip().splitlines()[-20:]
+            how = "code+message" if marker else "code"
+            print(f"  {'ok' if ok else 'MISMATCH':9} {name} {flag}: want {want} ({how}), "
+                  f"got {got} ({secs:.0f}s) {last_error_line(out)}", flush=True)
+            if not ok:
+                tail = out.strip().splitlines()[-20:]
                 if tail:
                     print("    last output lines:", flush=True)
                     for line in tail:
                         print(f"      {line}", flush=True)
-                failures.append(
-                    (name, f"{flag} declared exit {want} but exited {got}")
-                )
+                failures.append((name, f"{flag} {detail}"))
+
     return failures, checked
 
 

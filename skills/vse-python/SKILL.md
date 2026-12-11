@@ -24,7 +24,7 @@ import bpy
 
 scene = bpy.context.scene
 se = scene.sequence_editor or scene.sequence_editor_create()
-coll = se.strips if hasattr(se, "strips") else se.sequences
+coll = se.strips  # on 4.5 LTS too: no branch, no .sequences
 
 if bpy.app.version >= (5, 0, 0):
     strip = coll.new_effect(
@@ -39,7 +39,7 @@ else:
 strip.color = (0.85, 0.10, 0.22)
 ```
 
-Branch on the `bpy.app.version` tuple for known API boundaries (such as the 5.2 COLOR strip `width`/`height` bake), never on `bpy.app.version_string`. Pick the `.strips` vs `.sequences` accessor with `hasattr`, not version: an empty `bpy_prop_collection` is falsy, so `se.strips or se.sequences` silently falls through to the legacy accessor on an empty timeline.
+Branch on the `bpy.app.version` tuple for known API boundaries (such as the 5.2 COLOR strip `width`/`height` bake), never on `bpy.app.version_string`. The accessor needs no branch at all: `.strips` exists on 4.5 LTS and 5.x. Never write `se.strips or se.sequences`: an empty `bpy_prop_collection` is falsy, so it falls through to the legacy accessor on an empty timeline.
 
 ## Accessor: `.strips` vs `.sequences`
 
@@ -48,12 +48,7 @@ Branch on the `bpy.app.version` tuple for known API boundaries (such as the 5.2 
 | Canonical collection | `.strips` (`.sequences` is a bridge to the same strips) | `.strips` only |
 | `.sequences` | Present, same contents as `.strips` | `AttributeError` |
 
-```python
-def strips_coll(se):
-    return se.strips if hasattr(se, "strips") else se.sequences
-```
-
-Do not write `se.sequences` in new code. On 5.x it is gone; on 4.5 `.strips` already exists. The same split applies to `.sequences_all` / `.strips_all` (measured on 4.5.14 and 5.2.1). The [`no-legacy-vse-sequences`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-legacy-vse-sequences.mdc) rule flags both.
+Use `se.strips` (and `se.strips_all`) everywhere: it exists on every supported version, so it needs no `hasattr` and no version branch. Do not write `se.sequences` in new code. On 5.x it is gone; on 4.5 `.strips` already exists. The same split applies to `.sequences_all` / `.strips_all` (measured on 4.5.14 and 5.2.1). The [`no-legacy-vse-sequences`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-legacy-vse-sequences.mdc) rule flags both.
 
 ## `new_effect` end kwarg
 
@@ -92,7 +87,7 @@ scene.render.resolution_x = width
 scene.render.resolution_y = height
 
 se = scene.sequence_editor or scene.sequence_editor_create()
-coll = se.strips if hasattr(se, "strips") else se.sequences
+coll = se.strips  # on 4.5 LTS too: no branch, no .sequences
 
 if bpy.app.version >= (5, 0, 0):
     strip = coll.new_effect(
@@ -123,7 +118,7 @@ A lone COLOR strip **does** honor `transform.scale_*` on 5.2. The break is media
 
 ## Common AI mistakes
 
-1. **`sequence_editor.sequences` on 5.x.** `AttributeError`. Use `.strips` (with `hasattr` only as a 4.5 bridge).
+1. **`sequence_editor.sequences` on 5.x.** `AttributeError`. Use `.strips`, which 4.5 LTS has too.
 
 2. **Wrong `new_effect` end kwarg.** `frame_end=` on 5.x and `length=` on 4.5 both raise `TypeError`.
 

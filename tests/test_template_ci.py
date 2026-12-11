@@ -39,6 +39,13 @@ class TemplateWorkflow(unittest.TestCase):
         self.assertIn("tests/check_register.py", self.runs)
         self.assertTrue((TEMPLATE / "tests" / "check_register.py").is_file())
 
+    def test_shipped_tool_is_the_template_check(self):
+        # #611: tools/check_register.py (in the plugin) and the template's copy
+        # are one script; the tool takes the add-on directory as an argument.
+        tool = TEMPLATE.parent.parent / "tools" / "check_register.py"
+        self.assertEqual(tool.read_bytes(), (TEMPLATE / "tests" / "check_register.py").read_bytes(),
+                         "copy templates/extension-addon-template/tests/check_register.py to tools/")
+
     def test_download_is_verified(self):
         self.assertIn("sha256sum -c", self.runs)
 

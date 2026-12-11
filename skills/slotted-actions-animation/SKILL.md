@@ -83,10 +83,13 @@ def get_channelbag_for_object(obj):
     return get_channelbag_for_slot(action, slot)
 
 # Usage: every F-curve write goes through the slot's channelbag, on 4.5 and 5.x.
-cbag = get_channelbag_for_object(bpy.context.active_object)
+obj = bpy.context.active_object
+if obj is None:
+    raise RuntimeError("no active object")
+cbag = get_channelbag_for_object(obj)
 fc = cbag.fcurves.new(data_path="location", index=2)
 fc.keyframe_points.insert(1, 0.0)
-assert bpy.context.active_object.animation_data.action_slot is not None
+assert obj.animation_data.action_slot is not None
 ```
 
 The version boundary that matters is `bpy.app.version >= (5, 0, 0)` (legacy removed / ensure-helper added), **not** `hasattr(action, "slots")` — `action.slots` is present on 4.4 and 4.5 too, so that check does not distinguish 4.5 from 5.x.
@@ -99,6 +102,8 @@ The high-level `obj.keyframe_insert(data_path, frame=...)` works on both 4.5 LTS
 import bpy
 
 obj = bpy.context.active_object
+if obj is None:
+    raise RuntimeError("no active object")
 obj.location = (0.0, 0.0, 0.0)
 obj.keyframe_insert(data_path="location", frame=1)
 

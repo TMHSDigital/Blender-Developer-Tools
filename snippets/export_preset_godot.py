@@ -14,26 +14,27 @@
 import tempfile
 
 import bpy
+from mathutils import Matrix
 
 
 def apply_selected_mesh_transforms():
-    # One operator call for the whole selection. transform_apply reads
-    # selected_editable_objects, so that is the key to override. It refuses
-    # shared (glTF-instanced) mesh data, so copy it per object first, and
-    # unparent keeping the world placement, or a rotated root stays on the node.
-    meshes = [o for o in bpy.context.selected_objects if o.type == "MESH"]
+    # EDITS THE SCENE (call it in an operator with bl_options={'UNDO'}): bakes
+    # world rotation and scale into the selected meshes that have any. Shared
+    # mesh data is copied only for those (#597): identity instances stay
+    # shared, so the GLB does not grow by the instance count. transform_apply
+    # reads selected_editable_objects; unparent keeps the world placement.
+    meshes = [o for o in bpy.context.selected_objects if o.type == "MESH" and any(
+        abs(a - b) > 1e-6 for r, i in zip(o.matrix_world.to_3x3(), Matrix.Identity(3))
+        for a, b in zip(r, i))]
     if not meshes:
         return
     for o in meshes:
         if o.data.users > 1:
             o.data = o.data.copy()
-        if o.parent is not None:
-            world = o.matrix_world.copy()
-            o.parent = None
-            o.matrix_world = world
-    with bpy.context.temp_override(
-        object=meshes[0], active_object=meshes[0], selected_editable_objects=meshes
-    ):
+        if o.parent is not None:  # the right side is copied before parent clears
+            o.parent, o.matrix_world = None, o.matrix_world.copy()
+    with bpy.context.temp_override(object=meshes[0], active_object=meshes[0],
+                                   selected_editable_objects=meshes):
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 
 

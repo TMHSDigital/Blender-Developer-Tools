@@ -114,7 +114,7 @@ assert abs(fpx[2] - 0.3) < 1e-6
 | Ignores | the scene's `render.image_settings` | `img.file_format` |
 | On a `GENERATED` image | flips `source` to `'FILE'`; a float image also drops its buffer (`has_data` `False`; a byte image keeps it, measured on 4.5.14 and 5.2.1) | `source` stays `'GENERATED'`, buffer untouched |
 
-The `save()` trap, for float images: after it, every `pixels` read re-loads from whatever file is at `filepath_raw` now. The testcard example proves this on a `float_buffer=True` image by overwriting the file with a gray image and reading gray back through the original datablock. Code that writes pixels, calls `save()`, then keeps computing on `pixels` is computing on a decoded file. Use `save_render()` when the in-memory buffer must survive (bake targets, iterative edits), and set the scene's format for the call:
+The `save()` trap, for float images: after it, every `pixels` read re-loads from whatever file is at `filepath_raw` now. The testcard example proves this on a `float_buffer=True` image by overwriting the file with a gray image and reading gray back through the original datablock. Code that writes pixels, calls `save()`, then keeps computing on `pixels` is computing on a decoded file. Use `save_render()` when the in-memory buffer must survive (bake targets, iterative edits), and set the scene's format for the call. `save_render()` also writes a color image through the scene's **view transform** (AgX on a factory scene), which changes every pixel: an sRGB `(0.5, 0.25, 0.75)` comes back as `(0.478, 0.345, 0.694)` on 4.5 and 5.2. Only Non-Color data passes through untouched. Override the color management to Standard for the call:
 
 ```python
 import bpy
@@ -123,12 +123,17 @@ import bpy
 def save_keep_buffer(image, filepath, file_format="PNG", scene=None):
     scene = scene or bpy.context.scene
     settings = scene.render.image_settings
-    previous = settings.file_format
+    view = settings.view_settings
+    previous = (settings.file_format, settings.color_management, view.view_transform,
+                view.look, view.exposure, view.gamma)
     settings.file_format = file_format   # image.file_format is ignored here
+    settings.color_management = "OVERRIDE"   # not the scene's AgX view
+    view.view_transform, view.look, view.exposure, view.gamma = "Standard", "None", 0.0, 1.0
     try:
         image.save_render(filepath, scene=scene)
     finally:
-        settings.file_format = previous
+        (settings.file_format, settings.color_management, view.view_transform,
+         view.look, view.exposure, view.gamma) = previous
     return filepath
 ```
 

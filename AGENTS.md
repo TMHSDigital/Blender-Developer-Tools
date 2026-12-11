@@ -105,7 +105,8 @@ Blender-Developer-Tools/
 - **Release-owned fields are never hand-edited:** `VERSION`, `CHANGELOG.md`,
   the CLAUDE.md `**Version:**` line, the ROADMAP.md `**Current:**` line, and
   the manifest `"version"` in `.cursor-plugin/plugin.json`,
-  `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`. Generated gallery
+  `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`,
+  `.codex-plugin/plugin.json` and the two `live-session/*/plugin.json`. Generated gallery
   pages under `docs/gallery/` are regenerated via `scripts/build_gallery.py`,
   never hand-edited.
 - **Evidence over assertion:** PR bodies must label what was proven by live
@@ -202,13 +203,15 @@ way, and a one-paragraph rationale. 30 to 80 lines is the right size.
   ecosystem standards-version markers.
 - `release.yml` runs on every push to `main` (no path filter). It releases
   only when a commit subject in range is `feat:`/`fix:`/breaking, and only
-  after `.github/scripts/release-gate.sh` sees green CI for the SHA. It then
+  after `.github/scripts/release-gate.sh` sees green CI for the SHA and for
+  the newest earlier smoke runs in the release range (#546, #592). It then
   bumps the version, tags `vX.Y.Z`, force-updates the floating tags
-  `v<major>` and `v<major>.<minor>` (currently `v0` and `v0.143`), runs
+  `v<major>` and `v<major>.<minor>`, runs
   `release-doc-sync` to rewrite CHANGELOG.md, CLAUDE.md `**Version:**`, and
   ROADMAP.md `**Current:**`, rewrites the `"version"` in
-  `.cursor-plugin/plugin.json`, `.claude-plugin/plugin.json` and
-  `.claude-plugin/marketplace.json`, and force-pushes the slim plugin build
+  `.cursor-plugin/plugin.json`,
+  `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`,
+  `.codex-plugin/plugin.json` and the two `live-session/*/plugin.json`, and force-pushes the slim plugin build
   to the `plugin-dist` branch.
 - **Release notes and the commit-type policy.** `.github/scripts/release_notes.py`
   writes the GitHub release body and the CHANGELOG entry in two parts: **For
