@@ -29,7 +29,8 @@ it is forwarded to `script.py` as `sys.argv`.
 ## What it does
 
 1. Parses script-side args after `--`.
-2. Iterates every mesh object in the loaded `.blend`.
+2. Iterates every mesh object in the active view layer (meshes in other
+   scenes are listed as not processed).
 3. If `--apply-modifier` was passed, appends that modifier to the end of
    each mesh's stack. It then bakes the **whole** stack in stack order
    through the data API: `bpy.data.meshes.new_from_object` on the
@@ -49,9 +50,9 @@ is legal; argparse usage is `2`). Not a repo-wide table.
 | --- | --- |
 | 0 | Success |
 | 2 | argparse rejected the flags (usage error only) |
-| 3 | Modifier apply raised `RuntimeError` |
+| 3 | Modifier bake failed: a mesh is hidden in viewports or excluded, so its stack would be dropped, or the bake raised `RuntimeError` |
 | 4 | glTF export raised `RuntimeError` |
-| 5 | No mesh objects in the input `.blend` (same code as the pipeline template's no-mesh) |
+| 5 | No mesh objects in the active view layer (same code as the pipeline template's no-mesh) |
 
 ## Expected environment
 
