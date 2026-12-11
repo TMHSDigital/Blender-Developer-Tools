@@ -186,10 +186,6 @@ def check_handler_args(objs, swap=False):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def render_still(objs, path, engine):
     """A pipe-organ facade: the sixteen driven bodies are the speaking pipes.
 
@@ -396,17 +392,8 @@ def render_still(objs, path, engine):
     con.target = aim
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 48
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would wash the brass toward tan (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=48, eevee_samples=64)
     bpy.context.view_layer.update()
     print(f"pipe speaking lengths (driven) {min(heights):.3f}..{max(heights):.3f}")
     # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
