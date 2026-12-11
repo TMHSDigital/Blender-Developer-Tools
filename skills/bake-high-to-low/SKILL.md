@@ -143,6 +143,8 @@ finally:
     settings.file_format = previous
 ```
 
+A tangent normal map is Non-Color data, so it is written as baked. A color bake (diffuse, AO, combined) also goes through the scene's view transform (AgX by default), which shifts every pixel; the snippet overrides the image settings' color management to Standard for the call, and so should any color bake you save this way.
+
 Snippet: [`snippets/save_baked_image.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/snippets/save_baked_image.py). Folded save is the wrong size: the trap is its own contract.
 
 ## Common mistakes
