@@ -60,6 +60,14 @@ see the end of this file). Examples and showcase pieces have more gates
 
    `tests/smoke/run_example.py` is the single-run runner underneath it.
 
+   The templates' contracts are cases in `tests/smoke/template_cases.json`,
+   each with at least one falsifier per template:
+
+   ```bash
+   python tests/smoke/run_templates.py --blender PATH/TO/blender
+   python tests/smoke/run_templates.py --blender PATH/TO/blender --only pipeline-missing-input
+   ```
+
 ## Repository Structure
 
 This repo is a content collection (skills, rules, snippets, templates, examples, and showcase pieces) for Blender Python development. There is no runtime and no MCP server of its own; `live-session/mcp.json` only registers the upstream Blender Lab MCP server for the opt-in `blender-live-session` plugin, pinned to a commit (plus `--exclude-newer`) that `tests/check_manifest_meta.py` requires and `tests/check_mcp_server.py` exercises. Headless checks run through `tests/smoke/run_example.py`; CI validates frontmatter, syntax, and aggregate counts.
