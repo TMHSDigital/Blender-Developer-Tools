@@ -123,6 +123,40 @@ PROPS = "type-annotate-props-and-defend-context"
 NODES = "no-nodes-modifier-idprop-inputs"
 
 
+def rule_blocks(rule: str, heading: str) -> list[str]:
+    """The ```python blocks under a rule's `## <heading>` section."""
+    import re
+    text = (REPO / "rules" / f"{rule}.mdc").read_text(encoding="utf-8")
+    m = re.search(rf"^## {heading}\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return re.findall(r"```python\n(.*?)```", m.group(1), re.S) if m else []
+
+
+class RulesOwnExamples(unittest.TestCase):
+    # #590: the detector missed its own rule's headline Wrong block.
+    def test_every_wrong_block_is_flagged_by_its_rule(self):
+        for rule in sorted(bl.DETECTORS):
+            if rule == "target-extensions-platform-format":
+                continue  # needs a package layout, covered by test_bl_info_without_manifest
+            for i, block in enumerate(rule_blocks(rule, "Wrong")):
+                with self.subTest(rule=rule, block=i):
+                    self.assertIn(rule, rules_hit(block), block)
+
+    def test_every_right_block_is_quiet_for_its_rule(self):
+        for rule in sorted(bl.DETECTORS):
+            for i, block in enumerate(rule_blocks(rule, "Right")):
+                with self.subTest(rule=rule, block=i):
+                    self.assertNotIn(rule, rules_hit(block), block)
+
+    def test_the_two_590_cases(self):
+        self.assertIn("use-foreach-set-for-bulk-data",
+                      rules_hit("for e in mesh.edges:\n    e.use_seam = True\n"))
+        self.assertIn("prefer-temp-override-over-context-copy",
+                      rules_hit("bpy.ops.object.delete({'active_object': o})\n"))
+        quiet = ("override = bpy.context.copy()\noverride['area'] = a\n"
+                 "with bpy.context.temp_override(**override):\n    bpy.ops.view3d.view_all()\n")
+        self.assertNotIn("prefer-temp-override-over-context-copy", rules_hit(quiet))
+
+
 class Regressions549(unittest.TestCase):
     def test_bom_in_source_is_not_a_syntax_error(self):
         self.assertEqual(rules_hit("\ufeffimport bpy\n"), set())
