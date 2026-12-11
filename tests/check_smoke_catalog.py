@@ -32,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "smoke"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from protocol import FORBIDDEN_FALSIFIER_EXITS  # noqa: E402
-from check_exit_code_readme import module_int_constants, passthrough_helpers  # noqa: E402
+from check_exit_code_readme import exit_code_sites  # noqa: E402
 
 # Directories that intentionally have no smoke row. Keep empty unless justified.
 EXCLUDED: set[str] = set()
@@ -108,58 +108,25 @@ def check_readme_claims(root: Path, row: dict) -> list[str]:
 def exit_sites(script: Path) -> Counter:
     """How many places in the script return or exit with each integer code.
 
-    A code counts whether it is written as a literal, as a module constant
-    (``EXIT_SCALE = 4``), or handed to a pass-through helper
-    (``return fail("msg", 4)`` where ``fail`` returns its ``code`` parameter):
-    most examples report through such a helper, and a scan of literals alone
-    saw none of their shared codes (#545).
+    One resolver for this gate and check_exit_code_readme.py (#603): a code
+    counts whether it is a literal, a module constant (``EXIT_SCALE = 4``),
+    handed to a pass-through helper (``return fail("msg", 4)``, #545), bound
+    from one, or the first element of ``fail(...), None`` and
+    ``(fail(...),) + none2``, the shape showcase checks return.
     """
-    tree = ast.parse(script.read_text(encoding="utf-8"))
-    consts = module_int_constants(tree)
-    helpers = passthrough_helpers(tree)
-
-    def code_of(value):
-        if isinstance(value, ast.Constant) and type(value.value) is int:
-            return value.value
-        if isinstance(value, ast.Name):
-            return consts.get(value.id)
-        if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) \
-                and value.func.id in helpers:
-            index, name = helpers[value.func.id]
-            for kw in value.keywords:
-                if kw.arg == name:
-                    return code_of(kw.value)
-            if index < len(value.args):
-                return code_of(value.args[index])
-        # `return fail("msg", 7), None`: a check that also hands back data.
-        # Only a helper call counts here; a tuple of bare ints is data.
-        if isinstance(value, ast.Tuple) and value.elts and isinstance(value.elts[0], ast.Call):
-            return code_of(value.elts[0])
-        return None
-
-    sites: Counter = Counter()
-    for node in ast.walk(tree):
-        value = None
-        if isinstance(node, ast.Return):
-            value = node.value
-        elif isinstance(node, ast.Call) and node.args and ast.unparse(node.func) in (
-                "sys.exit", "SystemExit", "exit"):
-            value = node.args[0]
-        code = code_of(value)
-        if code is not None:
-            sites[code] += 1
-    return sites
+    return exit_code_sites(ast.parse(script.read_text(encoding="utf-8")))
 
 
 def check_shared_exits(root: Path, row: dict) -> list[str]:
-    """An example falsifier whose code several checks return must name its own (#532).
+    """A falsifier whose code several checks return must name its own (#532;
+    showcase rows too since #603).
 
     The harness passes a falsifier on its exit code; when two checks share it,
     the falsifier could trip the other one while the check it targets has lost
     the ability to fail. expect_output pins the targeted check's message.
     """
     script = root / row["script"]
-    if Path(row["script"]).parts[0] != "examples" or not script.is_file():
+    if not script.is_file():
         return []
     sites = exit_sites(script)
     return [f"catalog row {row['name']!r} falsifier {' '.join(f['args'])}: exit "
