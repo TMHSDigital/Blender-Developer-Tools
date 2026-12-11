@@ -28,7 +28,21 @@ This skill is an index. Each row points at the skill, rule or runnable example t
 2. **Read the first traceback, fix it, run again.** Breaks hide behind each other: an add-on that dies importing `bgl` has not reached its `action.fcurves` call yet.
 3. **Map the error to the table below** by the attribute or key it names.
 4. **Re-run on 4.5 LTS** if you still support it. Several fixes need a version branch (rows marked *branch*). Branch on the `bpy.app.version` tuple, never on `version_string` (see the `version-branch-skeleton.py` snippet).
-5. **Grep for the silent ones.** Some breaks raise nothing: they quietly do the wrong thing (rows marked *silent*). Search the codebase for those patterns even if every run is green. [`tools/bpy_lint.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/bpy_lint.py) (stdlib; run it as `python <that file> <add-on dir>`) flags every pattern the rules name, with the owning skill.
+5. **Lint, then grep for the silent ones.** [`tools/bpy_lint.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/bpy_lint.py) (stdlib; run it as `python <that file> <add-on dir>`) flags the rows below that link a **rule**, with the owning skill. It has no detector for the other rows, so a clean lint run says nothing about them. Some of those raise (step 1 finds them); the *silent* ones never do, so search for them even when every run is green:
+
+   ```bash
+   # registered bpy.props read as ID properties (KeyError, or silently missing from keys())
+   grep -rnE "(scene|context\.scene|obj|object)\[\"[a-z_]+\"\]|\.keys\(\)" --include=*.py .
+   # grease pencil datablocks without a version branch (wrong type on 4.5)
+   grep -rnE "bpy\.data\.grease_pencils(_v3)?\b" --include=*.py .
+   # "is this the evaluated mesh?" decided by comparing names (always equal on 5.2):
+   # name comparisons near evaluated_get / to_mesh are the ones to read
+   grep -rnE "\.name\s*[!=]=|[!=]=\s*[A-Za-z_.]+\.name\b|evaluated_get" --include=*.py .
+   # version checks on the string instead of the tuple
+   grep -rn "version_string" --include=*.py .
+   ```
+
+   Review each hit against its row; most hits of the first pattern are harmless ID properties.
 
 ## The breaks the pack covers
 
