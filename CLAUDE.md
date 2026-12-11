@@ -27,6 +27,7 @@ scripts/build_gallery.py       - Regenerates docs/gallery/ from examples/gallery
 tools/bpy_lint.py              - Stdlib scanner, one detector per rule; ships in plugin-dist (tests/test_bpy_lint.py keeps rules and detectors in step)
 commands/<name>.md             - Claude Code slash commands: /blender-lint, /blender-port, /blender-new-addon (tests/test_plugin_commands.py)
 hooks/hooks.json               - Claude Code PostToolUse hook: tools/bpy_lint_hook.py lints each edited bpy file, findings back as context (BDT_LINT_HOOK=0 off)
+tools/blender_matrix.py        - Run one script on 4.5 LTS and 5.2 LTS (binaries from --blender, BLENDER_4_5/BLENDER_5_2, PATH, install folders); prints each binary's exact version and exit
 tools/new_addon.py             - Scaffold an add-on from the extension template (`--id --name --prefix --dest`); tests/test_new_addon.py
 tools/check_register.py        - Register/unregister round-trip for any add-on (`-- path/to/addon`); the extension template's tests/check_register.py, byte-identical (tests/test_template_ci.py)
 scripts/site/                  - Vendored landing-page build (Jinja2); tokens.css is the shared palette
