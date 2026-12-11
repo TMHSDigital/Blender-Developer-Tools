@@ -326,6 +326,18 @@ path = save_baked_image(img, tmp("baked.png"), file_format="PNG")
 with open(path, "rb") as fh:
     assert fh.read(8) == b"\\x89PNG\\r\\n\\x1a\\n", "not a PNG"
 assert settings.file_format == "JPEG"
+# #588: an sRGB byte image round-trips (the scene's AgX view must not touch
+# it). Float buffers hold scene-linear values on 4.5, so a PNG of one is
+# sRGB-encoded by design; the byte case is the one both versions share.
+src = bpy.data.images.new("Color", 2, 2)
+src.colorspace_settings.name = "sRGB"
+src.pixels.foreach_set([0.5, 0.25, 0.75, 1.0] * 4)
+want = list(src.pixels[:3])
+back = bpy.data.images.load(save_baked_image(src, tmp("color.png"), file_format="PNG"),
+                            check_existing=False)
+got = list(back.pixels[:3])
+assert all(abs(a - b) < 2.5 / 255 for a, b in zip(want, got)), (want, got)
+assert settings.color_management == "FOLLOW_SCENE"
 """,
         # #332: setting the image's format, which save_render ignores
         falsify=("settings.file_format = file_format", "image.file_format = file_format"),
