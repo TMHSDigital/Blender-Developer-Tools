@@ -475,6 +475,9 @@ jobs:
       - name: Plugin lint hook reports bpy_lint findings after an edit (#609)
         run: python3 tests/test_bpy_lint_hook.py -v
 
+      - name: Plugin slash commands run shipped tools and name real skills (#610)
+        run: python3 tests/test_plugin_commands.py -v
+
       - name: Hero-drift tool exit-code tests
         run: python3 tests/test_measure_hero_drift.py -v
 

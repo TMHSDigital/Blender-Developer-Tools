@@ -83,6 +83,8 @@ Neither agent needs a clone of `main`: both install the slim `plugin-dist` build
 
   `@plugin-dist` is a generated branch holding only what the plugin loads (about 0.3 MB, rebuilt on every release), so the add does not clone the gallery renders, showcase props and history on `main`. Adding the repo without `@plugin-dist` still works; the plugin itself installs from `plugin-dist` either way.
 
+  Three slash commands run the pack's main jobs: `/blender-lint [path]` lints and explains each finding, `/blender-port <add-on>` walks the 5.x porting triage, and `/blender-new-addon <id> "<Name>"` scaffolds an add-on from the extension template.
+
   The plugin also ships a `PostToolUse` hook: after Claude writes or edits a `.py` file that imports `bpy`, it runs `tools/bpy_lint.py` over the file and hands the findings back to Claude (it needs Python 3.9+ on `PATH`; set `BDT_LINT_HOOK=0` to turn it off).
 
   Claude Code does not read Cursor `.mdc` rules, so the plugin ships them as the `blender-rules` skill (generated from `rules/`), which Claude loads when it writes or reviews bpy code. No second clone is needed. To keep the rules in context all the time instead, add `@/path/to/Blender-Developer-Tools/claude/blender-rules.md` to your project's `CLAUDE.md` from a checkout. Without the plugin, copy `skills/*` and `claude/skills/*` into your project's `.claude/skills/`.
