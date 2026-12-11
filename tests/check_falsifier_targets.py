@@ -190,8 +190,28 @@ def piece_paths():
             yield name, readme, script
 
 
+def misnamed_pieces(showcase=None):
+    """Showcase directories piece_paths() would skip silently (#616): a piece
+    needs README.md and <name with - as _>.py, or the gate never sees it."""
+    showcase = showcase or SHOWCASE
+    out = []
+    for name in sorted(os.listdir(showcase)):
+        d = os.path.join(showcase, name)
+        if not os.path.isdir(d) or name.startswith((".", "_")):
+            continue
+        files = os.listdir(d)
+        if not any(f.endswith((".py", ".md")) for f in files):
+            continue  # an empty or asset-only directory is not a piece
+        want = name.replace("-", "_") + ".py"
+        missing = [f for f in ("README.md", want) if f not in files]
+        if missing:
+            out.append((name, "missing " + " and ".join(missing)
+                        + " (the falsifier gate and the sweep skip this piece)"))
+    return out
+
+
 def check_static():
-    failures, checked, pieces = [], 0, 0
+    failures, checked, pieces = list(misnamed_pieces()), 0, 0
     undocumented_only = []
     undocumented_pieces = []
     for name, readme, script in piece_paths():

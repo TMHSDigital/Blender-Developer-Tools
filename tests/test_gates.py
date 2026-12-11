@@ -356,6 +356,21 @@ class FalsifierTargets(unittest.TestCase):
     def test_good_table_passes(self):
         self.assertEqual(self.static(self.TABLE.format(t="LOD1 ratio band", c=9)), [])
 
+    def test_misnamed_piece_is_reported_not_skipped(self):
+        # #616: piece_paths() dropped a piece whose script name did not match.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            write(root, "good-piece/README.md", "x")
+            write(root, "good-piece/good_piece.py", "x")
+            write(root, "odd-piece/README.md", "x")
+            write(root, "odd-piece/oddpiece.py", "x")
+            write(root, "no-readme/no_readme.py", "x")
+            (root / "assets-only").mkdir()
+            found = dict(cft.misnamed_pieces(str(root)))
+        self.assertEqual(sorted(found), ["no-readme", "odd-piece"])
+        self.assertIn("odd_piece.py", found["odd-piece"])
+        self.assertIn("README.md", found["no-readme"])
+
     def test_flag_not_in_argparse(self):
         e = self.static(self.TABLE.format(t="LOD1", c=9), script="import argparse\n")
         self.assertTrue(any("not an argparse flag" in m for _, m in e), e)
