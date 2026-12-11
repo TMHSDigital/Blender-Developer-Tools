@@ -13,14 +13,15 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / ".github" / "scripts" / "plugin-content-changed.sh"
-BASH = shutil.which("bash")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shell import BASH, SKIP_REASON  # noqa: E402
 
 
 def git(cwd, *args):
     subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
 
 
-@unittest.skipIf(BASH is None or shutil.which("git") is None, "bash/git not available")
+@unittest.skipIf(BASH is None or shutil.which("git") is None, SKIP_REASON)
 class PluginContentChanged(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

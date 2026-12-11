@@ -436,6 +436,9 @@ jobs:
       - name: Release version arithmetic (next-version.sh)
         run: python3 tests/test_next_version.py -v
 
+      - name: Shell-script tests find a usable bash (tests/_shell.py)
+        run: python3 tests/test_shell_finder.py -v
+
       - name: Release notes generator
         run: python3 tests/test_release_notes.py -v
 

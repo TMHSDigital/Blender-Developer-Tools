@@ -6,16 +6,16 @@ blocks the release. Run: python tests/test_release_gate.py -v (needs bash).
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 GATE = REPO / ".github" / "scripts" / "release-gate.sh"
-# Resolve now: on Windows CreateProcess would find System32\bash.exe (WSL) first.
-BASH = shutil.which("bash")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shell import BASH, SKIP_REASON  # noqa: E402
 
 # Fake gh: behaviour comes from env vars so each test sets one scenario.
 #   FAKE_RUN     "<status> <conclusion>" for `gh run list --workflow validate.yml`
@@ -65,7 +65,7 @@ esac
 """
 
 
-@unittest.skipIf(BASH is None, "bash not available")
+@unittest.skipIf(BASH is None, SKIP_REASON)
 class ReleaseGate(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

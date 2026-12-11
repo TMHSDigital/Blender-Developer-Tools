@@ -4,13 +4,14 @@ Run: python tests/test_next_version.py -v (needs bash).
 """
 from __future__ import annotations
 
-import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / ".github" / "scripts" / "next-version.sh"
-BASH = shutil.which("bash")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shell import BASH, SKIP_REASON  # noqa: E402
 
 
 def run(*args: str) -> tuple[int, str, str]:
@@ -18,7 +19,7 @@ def run(*args: str) -> tuple[int, str, str]:
     return p.returncode, p.stdout.strip(), p.stderr
 
 
-@unittest.skipIf(BASH is None, "bash not available")
+@unittest.skipIf(BASH is None, SKIP_REASON)
 class NextVersion(unittest.TestCase):
     def test_patch_minor_major_after_1_0(self):
         self.assertEqual(run("1.4.2", "patch")[1], "1.4.3")

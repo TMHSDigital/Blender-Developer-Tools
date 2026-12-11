@@ -4,14 +4,14 @@ Run: python tests/test_bump_kind.py -v (needs bash).
 """
 from __future__ import annotations
 
-import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / ".github" / "scripts" / "bump-kind.sh"
-# Resolve now: on Windows CreateProcess would find System32\bash.exe (WSL) first.
-BASH = shutil.which("bash")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shell import BASH, SKIP_REASON  # noqa: E402
 
 
 def kind(*messages: str) -> str:
@@ -24,7 +24,7 @@ def kind(*messages: str) -> str:
     return out.stdout.decode().strip()
 
 
-@unittest.skipIf(BASH is None, "bash not available")
+@unittest.skipIf(BASH is None, SKIP_REASON)
 class BumpKind(unittest.TestCase):
     def test_docs_and_chore_do_not_release(self):
         self.assertEqual(kind("docs: tidy README\n", "chore: bump version to 1.2.3 [skip ci]\n"), "none")

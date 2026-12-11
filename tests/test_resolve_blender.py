@@ -8,16 +8,16 @@ arrives. Run: python tests/test_resolve_blender.py -v (needs bash).
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / ".github" / "scripts" / "resolve-blender.sh"
-# Resolve now: on Windows CreateProcess would find System32\bash.exe (WSL) first.
-BASH = shutil.which("bash")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shell import BASH, SKIP_REASON  # noqa: E402
 
 # Fake curl: fails (exit 22, like -f on a 403) for the first FAKE_FAILS calls,
 # then prints FAKE_LISTING. Every call appends its arguments to $FAKE_LOG.
@@ -40,7 +40,7 @@ LISTING = (
 )
 
 
-@unittest.skipIf(BASH is None, "bash not available")
+@unittest.skipIf(BASH is None, SKIP_REASON)
 class ResolveBlender(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

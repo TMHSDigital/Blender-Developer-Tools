@@ -14,6 +14,7 @@ Exit 0 only if everything passed.
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -88,7 +89,11 @@ def run(name: str, cmd: list[str] | str) -> bool:
     proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
     ok = proc.returncode == 0
-    print(f"{'PASS' if ok else 'FAIL'}  {name}", flush=True)
+    # unittest reports "OK (skipped=N)": a skip is not a pass, so say so (#601).
+    skipped = re.search(r"OK \(skipped=(\d+)\)", proc.stdout + proc.stderr)
+    label = ("SKIP" if skipped else "PASS") if ok else "FAIL"
+    note = f" ({skipped.group(1)} skipped)" if ok and skipped else ""
+    print(f"{label}  {name}{note}", flush=True)
     if not ok:
         tail = (proc.stdout + proc.stderr).strip().splitlines()[-15:]
         print("\n".join("      " + line for line in tail), flush=True)
