@@ -31,6 +31,15 @@ from _shell import BASH, SKIP_REASON  # noqa: E402
 FAKE_GH = r"""#!/usr/bin/env bash
 case "$1 $2" in
   "run list")
+    # FAKE_RUN_FLAKY: a file holding how many `run list` calls fail first
+    if [ -n "${FAKE_RUN_FLAKY:-}" ]; then
+      n=$(cat "$FAKE_RUN_FLAKY" 2>/dev/null || echo 0)
+      if [ "$n" -gt 0 ]; then
+        echo $((n - 1)) > "$FAKE_RUN_FLAKY"
+        echo "HTTP 502: Bad Gateway" >&2
+        exit 1
+      fi
+    fi
     # the gate asks for status alone when it probes an earlier commit
     earlier="none none"
     case " $* " in
@@ -239,6 +248,21 @@ class ReleaseGate(unittest.TestCase):
             want = {g.replace("/**", "/*") for g in on[event]["paths"]}
             self.assertEqual(have, want, event)
 
+    def test_content_smoke_paths_cover_the_runner_imports(self):
+        # #617: run_content.py imports protocol.py, which was not in the filter.
+        import re
+        import yaml
+        smoke = REPO / "tests" / "smoke"
+        local = {m for m in re.findall(r"^from (\w+) import", (smoke / "run_content.py")
+                                       .read_text(encoding="utf-8"), re.M)
+                 if (smoke / f"{m}.py").is_file()}
+        self.assertTrue(local)
+        wf = yaml.safe_load((REPO / ".github" / "workflows" / "content-smoke.yml")
+                            .read_text(encoding="utf-8"))
+        paths = (wf.get("on", wf.get(True)))["push"]["paths"]
+        for m in sorted(local):
+            self.assertIn(f"tests/smoke/{m}.py", paths)
+
     def test_truncated_file_list_waits_for_smoke(self):
         # 300 docs paths is the API's cap: a code change may sort after them.
         many = r"\n".join(f"docs/gallery/p{i:03d}.html" for i in range(300))
@@ -252,6 +276,22 @@ class ReleaseGate(unittest.TestCase):
         code, out = self.gate(FAKE_PR="", FAKE_SMOKE="none none", FAKE_FILES=many)
         self.assertEqual(code, 0, out)
         self.assertIn("only smoke-ignored paths", out)
+
+    def flaky(self, failures: int) -> str:
+        path = Path(self.tmp.name) / "flaky"
+        path.write_text(str(failures), encoding="utf-8")
+        return str(path)
+
+    def test_transient_gh_errors_are_retried(self):
+        # #617: one failed `gh run list` used to end the gate with no message.
+        code, out = self.gate(FAKE_PR="", FAKE_RUN_FLAKY=self.flaky(2), GH_RETRY_DELAY="0")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Validate: success", out)
+
+    def test_persistent_gh_errors_fail_closed_with_a_message(self):
+        code, out = self.gate(FAKE_PR="", FAKE_RUN_FLAKY=self.flaky(99), GH_RETRY_DELAY="0")
+        self.assertEqual(code, 1, out)
+        self.assertIn("gh run list failed 4 times; not releasing", out)
 
     def test_red_validate_blocks(self):
         code, out = self.gate(FAKE_RUN="completed failure")

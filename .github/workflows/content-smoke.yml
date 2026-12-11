@@ -17,7 +17,9 @@ on:
       - "snippets/**"
       - "tests/smoke/run_content.py"
       - "tests/smoke/snippet_checks.py"
+      - "tests/smoke/protocol.py"
       - ".github/workflows/content-smoke.yml"
+      - ".github/scripts/resolve-blender.sh"
   pull_request:
     branches: [main]
     paths:
@@ -25,7 +27,9 @@ on:
       - "snippets/**"
       - "tests/smoke/run_content.py"
       - "tests/smoke/snippet_checks.py"
+      - "tests/smoke/protocol.py"
       - ".github/workflows/content-smoke.yml"
+      - ".github/scripts/resolve-blender.sh"
 
 permissions:
   contents: read

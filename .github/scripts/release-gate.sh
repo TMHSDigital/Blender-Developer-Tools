@@ -26,16 +26,34 @@ repo="${GITHUB_REPOSITORY:?}"
 sha="${SHA:?}"
 event="${GATE_EVENT:-push}"
 
+# gh_retry ARGS...: run gh, retrying a failed call (rate limit, 5xx, network)
+# up to GH_ATTEMPTS times (default 4) before failing closed with a message.
+# One transient error in a 90-minute poll used to end the gate silently (#617).
+gh_retry() {
+  local attempt=1 out
+  while :; do
+    if out=$(gh "$@"); then
+      printf '%s\n' "$out"
+      return 0
+    fi
+    if [ "$attempt" -ge "${GH_ATTEMPTS:-4}" ]; then
+      echo "::error::gh $1 $2 failed $attempt times; not releasing" >&2
+      return 1
+    fi
+    sleep $((attempt * ${GH_RETRY_DELAY:-5}))
+    attempt=$((attempt + 1))
+  done
+}
+
 # wait_green WORKFLOW_FILE LABEL TIMEOUT [COMMIT]: poll until the newest run of
 # the workflow on COMMIT (default $sha) completes, then require success.
 wait_green() {
-  local wf="$1" label="$2" deadline=$((SECONDS + $3)) sha="${4:-$sha}" status conclusion
+  local wf="$1" label="$2" deadline=$((SECONDS + $3)) sha="${4:-$sha}" status conclusion out
   while :; do
-    read -r status conclusion < <(
-      gh run list --repo "$repo" --workflow "$wf" --commit "$sha" \
+    out=$(gh_retry run list --repo "$repo" --workflow "$wf" --commit "$sha" \
         --event "$event" --limit 1 --json status,conclusion \
-        --jq '.[0] // {} | "\(.status // "none") \(.conclusion // "none")"'
-    )
+        --jq '.[0] // {} | "\(.status // "none") \(.conclusion // "none")"') || exit 1
+    read -r status conclusion <<< "$out"
     [ "$status" = "completed" ] && break
     if [ "$SECONDS" -ge "$deadline" ]; then
       echo "::error::$label did not finish for $sha (last status: $status)"
@@ -91,7 +109,7 @@ content_smoke_applies() {
   [ "$(printf '%s\n' "$files" | wc -l)" -lt 300 ] || return 0
   while IFS= read -r f; do
     case "$f" in
-      skills/*|snippets/*|tests/smoke/run_content.py|tests/smoke/snippet_checks.py|.github/workflows/content-smoke.yml) return 0 ;;
+      skills/*|snippets/*|tests/smoke/run_content.py|tests/smoke/snippet_checks.py|tests/smoke/protocol.py|.github/workflows/content-smoke.yml|.github/scripts/resolve-blender.sh) return 0 ;;
     esac
   done <<< "$files"
   return 1
@@ -116,8 +134,8 @@ earlier_green() {
     if [ -z "$c" ] || [ "$c" = "$sha" ]; then
       continue
     fi
-    status=$(gh run list --repo "$repo" --workflow "$wf" --commit "$c" \
-      --event "$event" --limit 1 --json status --jq '.[0].status // "none"')
+    status=$(gh_retry run list --repo "$repo" --workflow "$wf" --commit "$c" \
+      --event "$event" --limit 1 --json status --jq '.[0].status // "none"') || exit 1
     if [ "$status" != "none" ]; then
       wait_green "$wf" "$label (earlier push, unreleased)" "$timeout" "$c"
       return 0
