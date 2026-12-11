@@ -78,7 +78,7 @@ Examples, the showcase and the gallery live on `main`.
 ```
 
 Cursor: clone this branch into `~/.cursor/plugins/local/blender-developer-tools`
-and reload the window (Customize then lists the 26 skills and 16 rules).
+and reload the window (Customize then lists the {skill_count} skills and {rule_count} rules).
 
 Skills reference bundled files as `${CLAUDE_PLUGIN_ROOT}/snippets/...`, which
 Claude Code expands to this plugin's install directory. In Cursor, read it as
@@ -157,7 +157,12 @@ def build(out: Path) -> int:
         entry["source"] = DIST_SOURCES[entry["name"]]
     (out / ".claude-plugin" / "marketplace.json").write_text(
         json.dumps(market, indent=2) + "\n", encoding="utf-8", newline="\n")
-    (out / "README.md").write_text(DIST_README, encoding="utf-8", newline="\n")
+    # Counts come from disk at build time, so adding a skill or rule does not
+    # edit this script (#606).
+    readme = (DIST_README
+              .replace("{skill_count}", str(len(list((ROOT / "skills").glob("*/SKILL.md")))))
+              .replace("{rule_count}", str(len(list((ROOT / "rules").glob("*.mdc"))))))
+    (out / "README.md").write_text(readme, encoding="utf-8", newline="\n")
     tag = "v" + (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     for p in out.rglob("*"):
         if p.is_file() and p.suffix in TEXT_SUFFIXES:

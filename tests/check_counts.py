@@ -145,12 +145,23 @@ def check(root: Path) -> list[str]:
             continue
         history = HISTORY.get(doc)
         in_history = False
-        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines, 1):
             if history and line.startswith("## "):
                 in_history = bool(history.match(line))
             if in_history:
                 continue
-            for m in PROSE.finditer(line):
+            # A count wrapped onto the next line ("66\nexamples") is still a
+            # count (#606): scan this line joined with the next, and keep the
+            # matches on this line plus those that cross the break.
+            head = line.rstrip()
+            nxt = lines[i].strip() if i < len(lines) else ""
+            joined = head + (" " + nxt if nxt else "")
+            for m in PROSE.finditer(joined):
+                if m.start() >= len(head):
+                    continue  # wholly on the next line: checked there
+                if m.end() > len(head) and not (m.end(1) == len(head) and not m.group(2)):
+                    continue  # crosses the break only as "<number>\n<noun>"
                 between = {w.lower() for w in m.group(2).split()}
                 if m.group(0) in NOT_COUNTS or between & SUBSET_WORDS:
                     continue

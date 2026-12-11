@@ -276,6 +276,15 @@ class Counts(unittest.TestCase):
         e = self.tree(self.GOOD + "The pack has 3 skills.\n")
         self.assertTrue(any('"3 skills"' in m for m in e), e)
 
+    def test_count_wrapped_onto_the_next_line_fails(self):
+        # #606: "3\nskills" was invisible to the per-line scan.
+        e = self.tree(self.GOOD + "The pack has 1 rule and 3\nskills.\n")
+        self.assertTrue(any('"3 skills"' in m for m in e), e)
+
+    def test_numbers_and_nouns_on_separate_lines_are_not_a_count(self):
+        e = self.tree(self.GOOD + "rejects a literal 11 at an\nexample's exit site; 5 to 75 lines each\nexamples follow.\n")
+        self.assertEqual(e, [])
+
     def test_unnamed_rule_fails(self):
         e = self.tree(self.GOOD.replace("Rules: `r`.", ""))
         self.assertTrue(any("never names rule `r`" in m for m in e), e)

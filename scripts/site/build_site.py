@@ -688,6 +688,17 @@ def main():
                            for p in (repo_root / "snippets").glob("*.py"))
     template_paths = content_dirs(repo_root, "templates")
 
+    # site.json install steps name the inventory with placeholders, filled
+    # from disk here so adding a skill or rule does not edit site.json (#606).
+    counts = {"{skill_count}": str(len(skills)), "{rule_count}": str(len(rules))}
+    steps = []
+    for step in site.get("installSteps") or []:
+        for key, value in counts.items():
+            step = step.replace(key, value)
+        steps.append(step)
+    if steps:
+        site = {**site, "installSteps": steps}
+
     context = {
         "plugin": plugin,
         "site": site,
