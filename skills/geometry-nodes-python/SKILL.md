@@ -337,6 +337,7 @@ def has_for_each_element():
 
 4. **Setting modifier inputs by display name, or using the 5.1 dict form on 5.2**:
 
+   <!-- bpy-lint: wrong -->
    ```python
    mod["Strength"] = 2.5  # WRONG on every version — that's the display name
    mod["Socket_1"] = 2.5  # RIGHT on 4.5 / 5.1; TypeError on 5.2

@@ -502,5 +502,7 @@ jobs:
       - name: bpy_lint detectors match the rules (#534)
         run: python3 tests/test_bpy_lint.py -v
 
-      - name: Shipped snippets and templates pass bpy_lint
-        run: python3 tools/bpy_lint.py snippets templates
+      - name: Shipped skills, rules, snippets and templates pass bpy_lint (#568)
+        # .md / .mdc files are linted block by block; blocks that show the
+        # anti-pattern on purpose are marked (see tools/bpy_lint.py).
+        run: python3 tools/bpy_lint.py --format github skills rules claude snippets templates

@@ -196,6 +196,7 @@ def main():
     for frame in parse_frames(args.frames):
         scene.frame_set(frame)
         scene.render.filepath = args.output.replace("####", f"{frame:04d}")
+        # bpy-lint: ignore[prefer-data-over-ops-in-loops] an arbitrary frame list; animation=True renders only a contiguous range
         bpy.ops.render.render(write_still=True)
         print(f"Rendered frame {frame} -> {scene.render.filepath}")
 

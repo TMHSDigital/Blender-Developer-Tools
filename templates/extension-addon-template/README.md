@@ -17,8 +17,13 @@ Targets Blender 4.5 LTS and 5.x.
   every property bound on an ID type (Scene, Object, Armature, Image, ...)
   or on one of the non-ID types its `EXTRA_OWNERS` lists (bones, view
   layers, nodes); add a type there if you bind on something else.
-- `.github/workflows/blender.yml` -- CI on Blender 4.5 LTS and 5.2 LTS:
-  builds the package and runs the round-trip (see Continuous integration).
+- `tests/bpy_lint.py` -- the Blender Developer Tools linter (stdlib, no
+  Blender): flags the 4.x-to-5.x breaks and anti-patterns its rules name.
+  Run `python tests/bpy_lint.py .`; silence a reviewed hit with
+  `# bpy-lint: ignore[rule-name] <why>`.
+- `.github/workflows/blender.yml` -- CI: lints the add-on, then on Blender
+  4.5 LTS and 5.2 LTS builds the package and runs the round-trip (see
+  Continuous integration).
 
 ## Use the template
 
@@ -85,9 +90,11 @@ or distribute directly. The manifest's `[build] paths_exclude_pattern` keeps
 ## Continuous integration
 
 Put this directory at the root of your add-on's repository and
-`.github/workflows/blender.yml` runs on every push and pull request. For each
-of Blender 4.5 LTS and 5.2 LTS it resolves the newest point release, checks
-the download against blender.org's published sha256, caches it, then:
+`.github/workflows/blender.yml` runs on every push and pull request. A `lint`
+job runs `tests/bpy_lint.py --format github .`, so each finding shows as an
+annotation on its line. Then for each of Blender 4.5 LTS and 5.2 LTS it
+resolves the newest point release, checks the download against blender.org's
+published sha256, caches it, then:
 
 1. `blender --command extension build`: build, not just validate, because
    build also checks the files it packs;

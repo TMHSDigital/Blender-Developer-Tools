@@ -39,6 +39,16 @@ class TemplateWorkflow(unittest.TestCase):
         self.assertIn("tests/check_register.py", self.runs)
         self.assertTrue((TEMPLATE / "tests" / "check_register.py").is_file())
 
+    def test_lints_with_the_shipped_linter(self):
+        # #568: a project started from the template gets the rules in CI, from
+        # a byte-identical copy of the plugin's tools/bpy_lint.py.
+        lint = self.wf["jobs"]["lint"]
+        runs = "\n".join(s.get("run", "") for s in lint["steps"])
+        self.assertIn("tests/bpy_lint.py --format github .", runs)
+        tool = TEMPLATE.parent.parent / "tools" / "bpy_lint.py"
+        self.assertEqual(tool.read_bytes(), (TEMPLATE / "tests" / "bpy_lint.py").read_bytes(),
+                         "copy tools/bpy_lint.py to templates/extension-addon-template/tests/")
+
     def test_shipped_tool_is_the_template_check(self):
         # #611: tools/check_register.py (in the plugin) and the template's copy
         # are one script; the tool takes the add-on directory as an argument.

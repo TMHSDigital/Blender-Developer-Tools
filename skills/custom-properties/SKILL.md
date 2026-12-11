@@ -208,6 +208,7 @@ This is a frequent AI mistake when generating quick scripts. Always wrap state i
 
 1. **Assignment form for properties**:
 
+   <!-- bpy-lint: wrong -->
    ```python
    class Bad(bpy.types.PropertyGroup):
        intensity = bpy.props.FloatProperty(default=0.5)  # silently broken
