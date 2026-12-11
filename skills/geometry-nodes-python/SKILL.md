@@ -79,6 +79,8 @@ def attach_tree_to_object(obj, tree):
 
 tree = build_displace_tree()
 obj = bpy.context.active_object
+if obj is None or obj.type != 'MESH':
+    raise RuntimeError("select a mesh object first")
 mod = attach_tree_to_object(obj, tree)
 ```
 
