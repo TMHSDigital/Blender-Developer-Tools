@@ -32,10 +32,20 @@ on:
           - "4.5"
         default: "5.2"
       sweep:
-        description: Also run the full showcase falsifier sweep (5.2, sharded)
+        description: Also run the full showcase falsifier sweep (sharded)
         required: false
         type: boolean
         default: false
+      sweep_series:
+        description: Blender series for the showcase sweep (the weekly cron uses 5.2)
+        required: false
+        type: choice
+        options:
+          - "5.2"
+          - "5.1"
+          - "4.5"
+          - "5.3"
+        default: "5.2"
   schedule:
     - cron: "0 7 * * 1"   # weekly, Monday 07:00 UTC
   push:
@@ -96,6 +106,7 @@ jobs:
           EVENT_ACTION: ${{ github.event.action }}
           DISPATCH_SERIES: ${{ github.event.inputs.series }}
           DISPATCH_SWEEP: ${{ github.event.inputs.sweep }}
+          DISPATCH_SWEEP_SERIES: ${{ github.event.inputs.sweep_series }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
           set -euo pipefail
@@ -117,10 +128,11 @@ jobs:
           # Resolve each series' newest point release here, once per run
           # (#548): the listing 403s now and then, and one fetch per matrix
           # job (9 to 15 a run) failed the weekly run twice. Every shard then
-          # tests the same build. The showcase sweep always runs on 5.2.
+          # tests the same build. The showcase sweep runs on 5.2 weekly and on
+          # the dispatched sweep_series (#604).
           resolve=$(printf '%s' "$json" | tr -d '[]"' | tr ',' '\n')
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DISPATCH_SWEEP" = "true" ]; then
-            resolve=$(printf '%s\n5.2\n' "$resolve" | sort -u)
+            resolve=$(printf '%s\n%s\n' "$resolve" "${DISPATCH_SWEEP_SERIES:-5.2}" | sort -u)
           fi
           builds=""
           for s in $resolve; do
@@ -544,13 +556,15 @@ jobs:
     # serial sweep no longer fit beside the happy paths in the smoke job's 75
     # minutes (cancelled on 2026-10-12, #482), so it is its own job, fanned out
     # over four jobs by piece (check_falsifier_targets.py --shard K/N).
-    name: Showcase falsifier sweep ${{ matrix.shard }}/4 (5.2)
+    name: Showcase falsifier sweep ${{ matrix.shard }}/4 (${{ github.event_name == 'workflow_dispatch' && inputs.sweep_series || '5.2' }})
     needs: resolve-matrix
     if: >-
       needs.resolve-matrix.result == 'success' &&
       (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.sweep))
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      SWEEP_SERIES: ${{ github.event_name == 'workflow_dispatch' && inputs.sweep_series || '5.2' }}
     strategy:
       fail-fast: false
       matrix:
@@ -566,16 +580,16 @@ jobs:
             xvfb libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3 libxi6 \
             libxkbcommon0 libsm6 libice6
 
-      - name: Resolve Blender 5.2
+      - name: Resolve Blender ${{ env.SWEEP_SERIES }}
         id: resolve
         env:
-          FILE: ${{ fromJSON(needs.resolve-matrix.outputs.builds)['5.2'] }}
+          FILE: ${{ fromJSON(needs.resolve-matrix.outputs.builds)[env.SWEEP_SERIES] }}
         run: |
           set -euo pipefail
-          base="https://download.blender.org/release/Blender5.2/"
+          base="https://download.blender.org/release/Blender${SWEEP_SERIES}/"
           file="$FILE"
           if [ -z "$file" ]; then
-            echo "::error::resolve-matrix resolved no build for Blender 5.2"
+            echo "::error::resolve-matrix resolved no build for Blender ${SWEEP_SERIES}"
             exit 1
           fi
           version="${file#blender-}"

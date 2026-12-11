@@ -41,7 +41,11 @@ entry in `showcase/gallery.json`, and a rendered still.
   assigned `DECLARED` is not a check).
 - **Falsifier** breaks one pipeline stage so a **named** budget fails and
   the piece exits its documented code. Prove default and falsifier on
-  4.5.11, 5.1.2, and 5.2.1. `--skip-decimate` is the LOD-ratio
+  4.5.11, 5.1.2, and 5.2.1 when you author the piece; that is a local
+  proof. CI re-proves the catalog falsifier on 5.2 and 4.5 on every smoke
+  run, and every README-table falsifier on 5.2 in the weekly sweep; run the
+  sweep on another series with Blender Smoke's `workflow_dispatch`
+  (`sweep: true`, `sweep_series: 4.5` or `5.1`) (#604). `--skip-decimate` is the LOD-ratio
   falsifier (exit 9), `--stray-vert` the mesh-hygiene falsifier (exit
   15), `--lift-z` the grounded-zmin falsifier (exit 16), and
   `--fat-rungs` (or the piece's equivalent) the joint-fit falsifier
