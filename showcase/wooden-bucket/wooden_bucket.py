@@ -572,6 +572,11 @@ def build_bucket_mesh(
             if edge.is_manifold and len(edge.link_faces) == 2:
                 if edge.calc_face_angle() > math.radians(35.0):
                     edge.smooth = False
+        if short_staves:
+            # The bucket now rests on its bottom boards (at the chime), the staves
+            # end above the floor. Without this shift the boards stay 8 mm up and
+            # the grounded-zmin check (also exit 16) fires first.
+            bmesh.ops.translate(bm, vec=(0.0, 0.0, -CHIME), verts=list(bm.verts))
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         me.update()
