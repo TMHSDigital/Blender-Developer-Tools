@@ -265,11 +265,16 @@ def unregister():
         bpy.app.handlers.save_pre.remove(increment_save_count)
 ```
 
-### Worked example: cleanup on exit (5.1+)
+### Worked example: cleanup on exit (5.1+, `atexit` on 4.5)
 
 ```python
+import atexit
+
 import bpy
 from bpy.app.handlers import persistent
+
+_log_handle = None  # the add-on opens it elsewhere; None until then
+_HAS_EXIT_PRE = hasattr(bpy.app.handlers, "exit_pre")  # new in 5.1
 
 
 @persistent
@@ -285,15 +290,22 @@ def cleanup_on_exit(*args):
 
 
 def register():
-    bpy.app.handlers.exit_pre.append(cleanup_on_exit)
+    if _HAS_EXIT_PRE:
+        if cleanup_on_exit not in bpy.app.handlers.exit_pre:
+            bpy.app.handlers.exit_pre.append(cleanup_on_exit)
+    else:
+        atexit.register(cleanup_on_exit)
 
 
 def unregister():
-    if cleanup_on_exit in bpy.app.handlers.exit_pre:
-        bpy.app.handlers.exit_pre.remove(cleanup_on_exit)
+    if _HAS_EXIT_PRE:
+        if cleanup_on_exit in bpy.app.handlers.exit_pre:
+            bpy.app.handlers.exit_pre.remove(cleanup_on_exit)
+    else:
+        atexit.unregister(cleanup_on_exit)
 ```
 
-The `exit_pre` handler list is new in Blender 5.1. On 4.5 LTS, fall back to OS-level `atexit` registration, which fires later and has fewer guarantees about access to `bpy` state.
+The `exit_pre` handler list is new in Blender 5.1, so the block branches on it. On 4.5 LTS the `atexit` fallback fires later, after Blender has started tearing down, and has fewer guarantees about access to `bpy` state: keep its work to closing your own handles.
 
 ## Common AI mistakes
 
