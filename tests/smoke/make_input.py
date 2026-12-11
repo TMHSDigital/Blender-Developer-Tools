@@ -14,7 +14,8 @@ bpy.context.collection.objects.link(cam); cam.location=(6,-6,6); cam.rotation_eu
 bpy.context.scene.camera = cam
 sd = bpy.data.lights.new("sun",'SUN'); s=bpy.data.objects.new("sun",sd); s.location=(0,0,8); bpy.context.collection.objects.link(s)
 bpy.context.scene.world = bpy.data.worlds.new("W")
-bpy.context.scene.world.use_nodes = True
+if bpy.app.version < (5, 0, 0):  # a new world has its node tree on 5.x
+    bpy.context.scene.world.use_nodes = True
 bpy.context.scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.3,0.4,0.6,1.0)
 bpy.ops.wm.save_as_mainfile(filepath=out)
 print(f"saved input {out} with 2 meshes")

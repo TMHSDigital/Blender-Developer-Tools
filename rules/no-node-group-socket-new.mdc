@@ -1,0 +1,52 @@
+---
+description: Flag `group.inputs.new(...)` and `group.outputs.new(...)` on a node group. Node groups lost `inputs` and `outputs` in 4.0 (AttributeError on 4.5 LTS and 5.x); sockets are made with `group.interface.new_socket(name, in_out=..., socket_type=...)`. See the geometry-nodes-python and procedural-materials-and-shaders skills.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# Make node group sockets through `interface`
+
+Blender 4.0 replaced a node group's `inputs` / `outputs` collections with
+`NodeTree.interface`, which also holds panels. The old collections do not
+exist on any supported version, so no branch is needed.
+
+Measured on `bpy.data.node_groups.new("G", "ShaderNodeTree")`:
+
+| Call | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `group.inputs.new("NodeSocketFloat", "x")` | `AttributeError: 'ShaderNodeTree' object has no attribute 'inputs'` | same |
+| `group.interface.new_socket("x", in_out="INPUT", socket_type="NodeSocketFloat")` | ok | ok |
+
+## What this rule flags
+
+- `.inputs.new(...)` / `.outputs.new(...)` on an expression that reaches a
+  node group: `bpy.data.node_groups...`, a `.node_tree`, or a name assigned
+  from one of those
+
+Nodes' own `inputs` (for example `node.inputs["Color"]`) are not flagged.
+
+## Wrong
+
+```python
+import bpy
+
+group = bpy.data.node_groups.new("Mask", "ShaderNodeTree")
+group.inputs.new("NodeSocketFloat", "Factor")
+group.outputs.new("NodeSocketColor", "Color")
+```
+
+## Right
+
+```python
+import bpy
+
+group = bpy.data.node_groups.new("Mask", "ShaderNodeTree")
+group.interface.new_socket("Factor", in_out="INPUT", socket_type="NodeSocketFloat")
+group.interface.new_socket("Color", in_out="OUTPUT", socket_type="NodeSocketColor")
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.types.NodeTreeInterface.html

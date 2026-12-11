@@ -84,6 +84,24 @@ CASES = {
         "v = bpy.app.version_string\nmajor = v.split('.')[0]\n",
         "if bpy.app.version >= (5, 0, 0):\n    pass\nprint(bpy.app.version_string)\n"
         "label = f'Blender {bpy.app.version_string}'\n"),
+    "no-prefixed-gpu-builtin-shaders": ("s = gpu.shader.from_builtin('3D_UNIFORM_COLOR')\n",
+                                        "s = gpu.shader.from_builtin('UNIFORM_COLOR')\n"),
+    "no-blf-size-dpi": ("blf.size(0, 12, 72)\n", "blf.size(0, 12)\n"),
+    "no-node-group-socket-new": (
+        "g = bpy.data.node_groups.new('G', 'ShaderNodeTree')\ng.inputs.new('NodeSocketFloat', 'x')\n",
+        "g = bpy.data.node_groups.new('G', 'ShaderNodeTree')\n"
+        "g.interface.new_socket('x', in_out='INPUT', socket_type='NodeSocketFloat')\n"
+        "node.inputs.new('NodeSocketFloat', 'y')\n"),
+    "branch-use-nodes": ("mat.use_nodes = True\n",
+                         "IS_5X = bpy.app.version >= (5, 0, 0)\nif not IS_5X:\n    mat.use_nodes = True\n"),
+    "branch-compositor-node-tree": (
+        "tree = bpy.context.scene.node_tree\n",
+        "if bpy.app.version >= (5, 0, 0):\n    tree = scene.compositing_node_group\n"
+        "else:\n    tree = scene.node_tree\nnt = mat.node_tree\n"),
+    "branch-new-effect-length": (
+        "se.strips.new_effect(name='a', type='COLOR', channel=1, frame_start=1, frame_end=9)\n",
+        "if bpy.app.version >= (5, 0, 0):\n    se.strips.new_effect(name='a', type='COLOR', channel=1, "
+        "frame_start=1, length=8)\n"),
 }
 
 

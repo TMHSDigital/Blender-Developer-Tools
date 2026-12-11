@@ -1,6 +1,6 @@
 ---
 name: blender-rules
-description: Blender Python anti-pattern rules (bmesh leaks, bpy.ops in loops, deprecated context-copy overrides, bulk mesh writes, prop annotations and context guards, Extensions manifest, import scale, export modifiers, glTF/FBX axis RNA, the removed bgl module, the normals API removed in 4.1, VSE .sequences, action.fcurves, Principled v2 socket names, NodesModifier inputs on 5.2, the EEVEE engine id, registered props read as ID properties, grease_pencils vs grease_pencils_v3, evaluated-mesh name tests, version_string checks). Use when writing, reviewing or fixing any bpy / Blender add-on or script code.
+description: Blender Python anti-pattern rules (bmesh leaks, bpy.ops in loops, deprecated context-copy overrides, bulk mesh writes, prop annotations and context guards, Extensions manifest, import scale, export modifiers, glTF/FBX axis RNA, the removed bgl module, the normals API removed in 4.1, VSE .sequences, action.fcurves, Principled v2 socket names, NodesModifier inputs on 5.2, the EEVEE engine id, registered props read as ID properties, grease_pencils vs grease_pencils_v3, evaluated-mesh name tests, version_string checks, 2D_/3D_ builtin shader names, blf.size dpi, node group inputs.new, use_nodes on 5.x, the compositor node tree on 5.x, new_effect frame_end vs length). Use when writing, reviewing or fixing any bpy / Blender add-on or script code.
 ---
 
 # Blender Developer Tools rules (Claude Code)
@@ -16,6 +16,12 @@ Flag bmesh.new() calls without a paired bm.free() in a try/finally block. Blende
 
 Applies to: `**/*.py`. Full rule: [`rules/always-free-bmesh.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/always-free-bmesh.mdc).
 
+## branch-compositor-node-tree
+
+Flag `scene.node_tree` (the compositor's tree) outside a version branch. It is gone in 5.x (AttributeError); 5.x composites through a node group in `scene.compositing_node_group`, which 4.5 LTS does not have. See the compositor-nodes skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-compositor-node-tree.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-compositor-node-tree.mdc).
+
 ## branch-eevee-engine-id
 
 Flag `render.engine = 'BLENDER_EEVEE_NEXT'` or `= 'BLENDER_EEVEE'` written without a version branch. EEVEE Next used the id 'BLENDER_EEVEE_NEXT' on 4.2 through 4.5 LTS and took back 'BLENDER_EEVEE' in 5.0; each id raises TypeError (enum not found) on the other side. Branch on bpy.app.version >= (5, 0, 0). See the procedural-materials-and-shaders skill.
@@ -28,11 +34,29 @@ Flag `bpy.data.grease_pencils` and `bpy.data.grease_pencils_v3` with no `bpy.app
 
 Applies to: `**/*.py`. Full rule: [`rules/branch-grease-pencil-datablocks.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-grease-pencil-datablocks.mdc).
 
+## branch-new-effect-length
+
+Flag `new_effect(..., frame_end=...)` and `new_effect(..., length=...)` outside a version branch. 4.5 LTS accepts only `frame_end` and 5.x only `length`, so either unbranched call raises TypeError on the other line. See the vse-python skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-new-effect-length.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-new-effect-length.mdc).
+
+## branch-use-nodes
+
+Flag `material.use_nodes = True` (also worlds and lights) outside a `bpy.app.version < (5, 0, 0)` branch. On 5.x every material already has its node tree and the setter is deprecated (DeprecationWarning, removal planned), while on 4.5 LTS a new material has no node tree until you set it. See the procedural-materials-and-shaders skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-use-nodes.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-use-nodes.mdc).
+
 ## no-bgl
 
 Flag `import bgl` and any `bgl.` call. The `bgl` OpenGL wrapper was deprecated in 3.x and is gone in Blender 5.x (`importlib.util.find_spec('bgl')` is `None` on 5.0, 5.1 and 5.2), so an add-on that imports it fails to register. Draw with the `gpu` module, `gpu.state` and `gpu_extras.batch` instead; see the gpu-drawing-and-overlays skill.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-bgl.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-bgl.mdc).
+
+## no-blf-size-dpi
+
+Flag `blf.size(font_id, size, dpi)`. The dpi argument was removed in 4.0, so the three-argument call raises TypeError on 4.5 LTS and 5.x and the text overlay never draws. Call `blf.size(font_id, size)`. See the gpu-drawing-and-overlays skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-blf-size-dpi.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-blf-size-dpi.mdc).
 
 ## no-idprop-access-for-registered-props
 
@@ -58,11 +82,23 @@ Flag `==` / `!=` on the `.name` of an object or mesh that came from `evaluated_g
 
 Applies to: `**/*.py`. Full rule: [`rules/no-name-test-for-evaluated-mesh.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-name-test-for-evaluated-mesh.mdc).
 
+## no-node-group-socket-new
+
+Flag `group.inputs.new(...)` and `group.outputs.new(...)` on a node group. Node groups lost `inputs` and `outputs` in 4.0 (AttributeError on 4.5 LTS and 5.x); sockets are made with `group.interface.new_socket(name, in_out=..., socket_type=...)`. See the geometry-nodes-python and procedural-materials-and-shaders skills.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-node-group-socket-new.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-node-group-socket-new.mdc).
+
 ## no-nodes-modifier-idprop-inputs
 
 Flag writing a Geometry Nodes modifier input as an ID property (`mod["Socket_2"] = value`, `mod[identifier] = value`) without a version branch. Blender 5.2 removed that form (it raises TypeError, id properties not supported for this type); 5.2+ writes `getattr(mod.properties.inputs, identifier).value`, which does not exist on 4.5 LTS or 5.1. Branch on bpy.app.version >= (5, 2, 0). See the geometry-nodes-python skill.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-nodes-modifier-idprop-inputs.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-nodes-modifier-idprop-inputs.mdc).
+
+## no-prefixed-gpu-builtin-shaders
+
+Flag `gpu.shader.from_builtin('3D_UNIFORM_COLOR')` and any other builtin shader name with a `2D_` or `3D_` prefix. Those names are rejected on 5.x (ValueError), so the draw handler dies; use the unprefixed name (`UNIFORM_COLOR`, `SMOOTH_COLOR`, `IMAGE`, ...). See the gpu-drawing-and-overlays skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-prefixed-gpu-builtin-shaders.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-prefixed-gpu-builtin-shaders.mdc).
 
 ## no-removed-normals-api
 

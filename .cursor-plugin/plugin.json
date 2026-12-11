@@ -67,6 +67,12 @@
     "rules/no-idprop-access-for-registered-props.mdc",
     "rules/branch-grease-pencil-datablocks.mdc",
     "rules/no-name-test-for-evaluated-mesh.mdc",
-    "rules/no-version-string-checks.mdc"
+    "rules/no-version-string-checks.mdc",
+    "rules/branch-compositor-node-tree.mdc",
+    "rules/branch-new-effect-length.mdc",
+    "rules/branch-use-nodes.mdc",
+    "rules/no-blf-size-dpi.mdc",
+    "rules/no-node-group-socket-new.mdc",
+    "rules/no-prefixed-gpu-builtin-shaders.mdc"
   ]
 }

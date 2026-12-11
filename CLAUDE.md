@@ -67,7 +67,7 @@ VERSION                        - Source of truth for the repo version
 | compositor-nodes | 4.5 `scene.node_tree` vs 5.x `scene.compositing_node_group`, Glare node enum-to-menu-socket change, `use_compositing` |
 | uv-and-mesh-attributes | UV layers (`calc_uvs=True` no-op without a layer), lightmap channel `active` / `active_render`, re-fetch layers by name after `calc_tangents`, color-attribute domains, shape keys, four-influence skin weights |
 
-## Rules (20)
+## Rules (26)
 
 Every rule sets `alwaysApply: false`, so the Scope column below is the rule's
 actual load condition, not a description: a rule enters context only when a file
@@ -95,6 +95,12 @@ matching its `globs` does. Changing a glob changes when the rule fires.
 | branch-grease-pencil-datablocks | `*.py` | `bpy.data.grease_pencils` / `grease_pencils_v3` without a version branch (legacy GPencil on 4.5; `_v3` gone in 5.x) |
 | no-name-test-for-evaluated-mesh | `*.py` | `==` / `!=` on an evaluated object's or mesh's `.name` (equal to the original's on 5.2) |
 | no-version-string-checks | `*.py` | `bpy.app.version_string` compared, sliced, parsed or given a string method |
+| no-prefixed-gpu-builtin-shaders | `*.py` | `gpu.shader.from_builtin('2D_...' / '3D_...')` (ValueError on 5.x) |
+| no-blf-size-dpi | `*.py` | `blf.size(font_id, size, dpi)` (TypeError since 4.0) |
+| no-node-group-socket-new | `*.py` | `.inputs.new` / `.outputs.new` on a node group (removed 4.0; `interface.new_socket`) |
+| branch-use-nodes | `*.py` | `use_nodes = True` without a `< (5, 0, 0)` branch (deprecated on 5.x, needed on 4.5) |
+| branch-compositor-node-tree | `*.py` | `scene.node_tree` without a version branch (`compositing_node_group` on 5.x) |
+| branch-new-effect-length | `*.py` | `new_effect(frame_end=)` / `(length=)` without a version branch |
 
 ## Templates (3)
 

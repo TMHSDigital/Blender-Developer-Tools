@@ -1,0 +1,52 @@
+---
+description: Flag `material.use_nodes = True` (also worlds and lights) outside a `bpy.app.version < (5, 0, 0)` branch. On 5.x every material already has its node tree and the setter is deprecated (DeprecationWarning, removal planned), while on 4.5 LTS a new material has no node tree until you set it. See the procedural-materials-and-shaders skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# Set `use_nodes` only on 4.x
+
+On 4.5 LTS a material made with `bpy.data.materials.new()` has no node tree;
+`use_nodes = True` creates it. On 5.x the node tree is always there and the
+property is deprecated, so the unbranched line warns today and breaks when
+the property is removed.
+
+Measured with `bpy.data.materials.new(...)`:
+
+| | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| new material has a `node_tree` | `False` | `True` |
+| `mat.use_nodes = True` | ok, creates the tree | ok, `DeprecationWarning` |
+
+## What this rule flags
+
+- `<anything>.use_nodes = True` not under a `bpy.app.version` branch (or a
+  name bound to one, such as `IS_5X`)
+
+## Wrong
+
+```python
+import bpy
+
+mat = bpy.data.materials.new("Paint")
+mat.use_nodes = True
+bsdf = mat.node_tree.nodes["Principled BSDF"]
+```
+
+## Right
+
+```python
+import bpy
+
+mat = bpy.data.materials.new("Paint")
+if bpy.app.version < (5, 0, 0):
+    mat.use_nodes = True
+bsdf = mat.node_tree.nodes["Principled BSDF"]
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.types.Material.html
+- https://docs.blender.org/api/4.5/bpy.types.Material.html
