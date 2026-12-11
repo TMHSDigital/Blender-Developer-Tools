@@ -4,7 +4,8 @@
 # non-manifold edges). Then drop verts left inside the hull. The result is
 # a closed, all-triangle hull (cube: F12, 0 non-manifold edges). A flat
 # input has no volume and yields an open hull. Copy matrix_world onto the
-# collider so it sits on the source object.
+# collider so it sits on the source object. The hull is of the EVALUATED
+# mesh (modifiers applied), the shape that renders and exports.
 #
 # bmesh.new() must be paired with bm.free() in try/finally.
 #
@@ -20,7 +21,7 @@ def convex_hull_collider(obj, name=None):
     mesh = bpy.data.meshes.new(name or f"{obj.name}_Collider")
     bm = bmesh.new()
     try:
-        bm.from_mesh(obj.data)
+        bm.from_object(obj, bpy.context.evaluated_depsgraph_get())
         # Hull the points, not the surface: convex_hull keeps any source
         # edge or face whose verts lie on the hull, leaving duplicate,
         # non-manifold faces. edges.remove() drops faces but keeps verts.

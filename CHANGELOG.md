@@ -2,6 +2,58 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.161.0] - 2026-12-11
+
+### For agents and users
+
+**Features**
+
+- feat: ship the register round-trip as tools/check_register.py (#611) ([`4a01b92`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/4a01b9258f6ae1822d1b9b377c11fee4acfa8786))
+- feat: skills link the headless and AI-pipeline templates (#613) ([`fc7d4a4`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/fc7d4a4a47c349e4e4659e4f92a44388be61cdbb))
+
+**Fixes**
+
+- fix: content consistency items in skills, snippets and rules (#618) ([`184e1e4`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/184e1e4d9126dc3d0102ce0a2a13cf84df9a850c))
+- fix: wheel-bundling example is pinned, hashed and complete (#600) ([`798f8fb`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/798f8fbc4954e49e77374270e003d7bdce56d0d4))
+- fix: parenting helpers stop updating the whole scene per call (#598) ([`78b61b7`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/78b61b748b77f42c9d98fec4a9554964d9cdf9ac))
+- fix: export presets keep identity instances shared; side effects stated (#597) ([`9e6898a`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/9e6898af6432c972cf536c0a76cc2747c6974b82))
+- fix: batch templates exit non-zero on an uncaught exception (#594) ([`6f72168`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/6f7216854c9afe4a7a4f420d5a320bb1a1667fdf))
+- fix: bake snippet bakes only high onto low and restores the scene (#591) ([`0a267db`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/0a267db81c823e26c6c86ed39ef47da5abafdad0))
+- fix: bpy_lint flags its rules' own Wrong examples (#590) ([`ee2807e`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/ee2807ede7b818f51b17f7f2fb59ce5b67e9a015))
+- fix: exit_pre example registers on 4.5 and defines its global (#589) ([`93986c8`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/93986c87a49a0395baeb81d3e09a730474ec8c3c))
+- fix: save_baked_image writes color images without the scene's view (#588) ([`05df4ab`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/05df4ab86e6522209d6edd832e107b2e7d2008f4))
+- fix: origin_to_base moves shape keys with the vertices (#587) ([`03f3eba`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/03f3eba52f6eeb264aacca535d5afcda9834eebc))
+- fix: headless template no longer drops stacks it cannot evaluate (#586) ([`41412fc`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/41412fc49c5d6aefa1321f373dc920bcd4e7ca2c))
+- fix: GN skill socket lookup skips interface panels (#585) ([`88ff517`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/88ff517a02bec0641412b468658d7e3ff35c1ab7))
+- fix: porting skill says which breaks bpy_lint covers (#584) ([`809ebbf`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/809ebbf8a3b94c45cb52d4c5945ebd858c786613))
+
+**Other**
+
+- docs: correct release, FBX, install and exit-code facts (#619) ([`52f106f`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/52f106f4f340799e3204defba39dcc70d24b3f0c))
+
+<details>
+<summary>Maintenance (15 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- test: falsifier gate reports misnamed showcase pieces (#616) ([`05b1ba3`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/05b1ba3101ce87d016dc21676f0f4010094c1258))
+- ci: Content Smoke follows its runner's imports; gate retries gh (#617) ([`999dd39`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/999dd39d6896212c854b740e3c2fbf68700054d2))
+- test: cover check_pipeline_report and the landing-page parsers (#615) ([`146de78`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/146de780bdee786e2394989ab421ef2d33754686))
+- chore(deps): PyYAML 6.0.4, uv 0.13.14, Claude Code CLI pin with updates (#614) ([`57f735f`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/57f735f564edf9763612ed0737822872e2d49ba0))
+- docs: fewer hand-typed inventory counts; count gate sees wrapped lines (#606) ([`4fec274`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/4fec274a7ffe46023116d24d9e8c9cd216d4a04f))
+- ci: showcase sweep can run on any series by dispatch (#604) ([`25e601b`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/25e601baa0000f0e865887b6cbe306bfdbdfe0fe))
+- perf: examples read and write mesh and pixel data in bulk (#599) ([`096bf70`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/096bf70b83d57cd8f591c38162b2c36c20be0f27))
+- test: run_all.py runs Validate's gates as Validate does (#602) ([`adac4f6`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/adac4f6933b7ebca237acaffcc8720db97c1da7d))
+- test: shell-script tests use Git's bash on Windows, not WSL (#601) ([`7649ac9`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/7649ac94a51e092038e70fc5c10aedf59fad197d))
+- ci: Blender Smoke runs only for files it executes (#596) ([`cc01994`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/cc0199429eb23acd27152edddee86e49853e63f3))
+- ci: run Blender 5.3 in the weekly smoke and on dispatch (#595) ([`80f9599`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/80f9599fbbf8600fe3059a12342fcb1ba7e995ef))
+- ci: a breaking marker before 1.0 cuts a minor, not 1.0.0 (#593) ([`62a7761`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/62a7761de10d51862a630c146347adc3aa11d326))
+- ci: release gate checks the release range on PR merges too (#592) ([`ad86214`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/ad86214d031fea121e9cbe36d48eb19944c01282))
+- chore: normalize text file line endings (#582) ([`6ca94e0`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/6ca94e0604bb42b5ec41bb7cda20ad4e5926fa97))
+- chore(deps): Bump numpy (#543) ([`37267c9`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/37267c9c1bccc381d1e0f46fcd83d297d6e59b04))
+
+</details>
+
+[Release v0.161.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.161.0)
+
 ## [0.160.0] - 2026-12-04
 
 ### For agents and users

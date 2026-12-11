@@ -1,11 +1,13 @@
 # Headless batch script template.
 #
 # Run with:
-#   blender --background <input.blend> --python script.py -- \
+#   blender --background <input.blend> --python-exit-code 1 --python script.py -- \
 #       --output /path/to/out.glb \
 #       --apply-modifier SUBSURF
 #
 # Everything after the `--` token is forwarded to this script as sys.argv.
+# --python-exit-code 1 makes an uncaught exception exit 1; without it Blender
+# exits 0 after the traceback and CI reports success.
 # Anything before `--` is consumed by Blender itself.
 #
 # This template demonstrates the safe headless batch pattern:
@@ -77,6 +79,15 @@ def bake_modifier_stack(objs):
     is never rewritten under another user.
     """
     depsgraph = bpy.context.evaluated_depsgraph_get()
+    # An object the depsgraph does not evaluate (hidden in viewports, or in an
+    # excluded collection) comes back from evaluated_get as the original:
+    # baking it would copy the base mesh and the clear() below would drop its
+    # modifiers. Refuse before touching anything.
+    skipped = [o.name for o in objs if not o.evaluated_get(depsgraph).is_evaluated]
+    if skipped:
+        raise RuntimeError(
+            f"not evaluated in the active view layer (hidden or excluded): {skipped}"
+        )
     for obj in objs:
         baked = bpy.data.meshes.new_from_object(
             obj.evaluated_get(depsgraph),
@@ -93,10 +104,15 @@ def bake_modifier_stack(objs):
 def main():
     args = parse_args(sys.argv)
 
-    mesh_objects = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+    # The active view layer's meshes: the only ones its depsgraph evaluates.
+    mesh_objects = [obj for obj in bpy.context.view_layer.objects if obj.type == "MESH"]
     if not mesh_objects:
-        print("ERROR: no mesh objects in the input .blend", file=sys.stderr)
+        print("ERROR: no mesh objects in the active view layer", file=sys.stderr)
         return 5  # not 2: that is argparse's usage exit
+    others = sorted({o.name for o in bpy.data.objects if o.type == "MESH"}
+                    - {o.name for o in mesh_objects})
+    if others:
+        print(f"WARNING: meshes outside the active view layer are not processed: {others}")
 
     print(f"Found {len(mesh_objects)} mesh object(s): {[o.name for o in mesh_objects]}")
 

@@ -40,12 +40,39 @@ applyTo: "**/*.py"
 
 """
 RULE_URL = "https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/"
-SKILL_FRONT = """---
-name: blender-rules
-description: Blender Python anti-pattern rules (bmesh leaks, bpy.ops in loops, deprecated context-copy overrides, bulk mesh writes, prop annotations and context guards, Extensions manifest, import scale, export modifiers, glTF/FBX axis RNA, the removed bgl module, the normals API removed in 4.1). Use when writing, reviewing or fixing any bpy / Blender add-on or script code.
----
+# The plugin skill's description is what makes Claude Code load the rules, so
+# it names every rule's topic. One entry per rules/*.mdc stem; a rule without
+# one fails the build (#618: five newer rules were missing from a hand-kept
+# description).
+TOPICS = {
+    "always-free-bmesh": "bmesh leaks",
+    "prefer-data-over-ops-in-loops": "bpy.ops in loops",
+    "prefer-temp-override-over-context-copy": "deprecated context-copy overrides",
+    "use-foreach-set-for-bulk-data": "bulk mesh writes",
+    "type-annotate-props-and-defend-context": "prop annotations and context guards",
+    "target-extensions-platform-format": "Extensions manifest",
+    "validate-imported-mesh-scale": "import scale",
+    "no-unapplied-modifiers-on-export": "export modifiers",
+    "use-correct-axis-rna-per-exporter": "glTF/FBX axis RNA",
+    "no-bgl": "the removed bgl module",
+    "no-removed-normals-api": "the normals API removed in 4.1",
+    "no-legacy-vse-sequences": "VSE .sequences",
+    "no-legacy-action-fcurves": "action.fcurves",
+    "principled-v2-socket-names": "Principled v2 socket names",
+    "no-nodes-modifier-idprop-inputs": "NodesModifier inputs on 5.2",
+    "branch-eevee-engine-id": "the EEVEE engine id",
+}
 
-"""
+
+def skill_front() -> str:
+    stems = sorted(p.stem for p in (REPO / "rules").glob("*.mdc"))
+    missing = [s for s in stems if s not in TOPICS]
+    if missing:
+        raise SystemExit(f"add a TOPICS entry in scripts/build_claude_rules.py for: {missing}")
+    topics = ", ".join(TOPICS[s] for s in TOPICS if s in stems)
+    return ("---\nname: blender-rules\n"
+            f"description: Blender Python anti-pattern rules ({topics}). Use when writing, "
+            "reviewing or fixing any bpy / Blender add-on or script code.\n---\n\n")
 
 
 def parse(path: Path) -> tuple[str, list[str]]:
@@ -122,7 +149,7 @@ def render(title: str = "Blender Developer Tools rules (Claude Code)",
 def outputs() -> dict[Path, str]:
     body = render()
     generic = render("Blender Developer Tools rules", LINT_CLONE)
-    return {OUT: body, SKILL_OUT: SKILL_FRONT + render(lint=LINT_PLUGIN), AGENTS_OUT: generic,
+    return {OUT: body, SKILL_OUT: skill_front() + render(lint=LINT_PLUGIN), AGENTS_OUT: generic,
             COPILOT_OUT: COPILOT_FRONT + generic}
 
 

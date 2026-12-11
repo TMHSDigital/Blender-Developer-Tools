@@ -67,7 +67,13 @@ Neither agent needs a clone of `main`: both install the slim `plugin-dist` build
   git clone --branch plugin-dist --single-branch https://github.com/TMHSDigital/Blender-Developer-Tools.git ~/.cursor/plugins/local/blender-developer-tools
   ```
 
-  (On Windows the folder is `%USERPROFILE%\.cursor\plugins\local\`. Cursor skips symlinks that point outside that folder, so clone or copy rather than link.) Teams can import the repository as a team marketplace instead; it carries `.cursor-plugin/marketplace.json`. The plugin already applies the rules, so there is nothing to copy. Only to scope the pack to one project without the plugin, copy `skills/*` into that project's `.cursor/skills/` and `rules/*.mdc` into `.cursor/rules/` from a checkout; copying only the rules gives you no skills.
+  On Windows, in PowerShell (which does not expand `~` or `%USERPROFILE%` for `git`):
+
+  ```powershell
+  git clone --branch plugin-dist --single-branch https://github.com/TMHSDigital/Blender-Developer-Tools.git "$env:USERPROFILE\.cursor\plugins\local\blender-developer-tools"
+  ```
+
+  (Cursor skips symlinks that point outside that folder, so clone or copy rather than link.) Teams can import the repository as a team marketplace instead; it carries `.cursor-plugin/marketplace.json`. The plugin already applies the rules, so there is nothing to copy. Only to scope the pack to one project without the plugin, copy `skills/*` into that project's `.cursor/skills/` and `rules/*.mdc` into `.cursor/rules/` from a checkout; copying only the rules gives you no skills.
 - **Claude Code** — install as a plugin, then run `/skills` to see all 26 skills plus `blender-rules`:
 
   ```text
@@ -88,6 +94,15 @@ Neither agent needs a clone of `main`: both install the slim `plugin-dist` build
   cat bdt/exports/AGENTS.md >> AGENTS.md
   # Rules: GitHub Copilot path-scoped instructions (applies to **/*.py)
   mkdir -p .github/instructions && cp bdt/exports/copilot/blender-python.instructions.md .github/instructions/
+  ```
+
+  In PowerShell:
+
+  ```powershell
+  git clone --branch plugin-dist --single-branch https://github.com/TMHSDigital/Blender-Developer-Tools.git bdt
+  New-Item -ItemType Directory -Force .agents\skills | Out-Null; Copy-Item -Recurse -Force bdt\skills\* .agents\skills\
+  Get-Content bdt\exports\AGENTS.md -Encoding utf8 | Add-Content -Encoding utf8 AGENTS.md
+  New-Item -ItemType Directory -Force .github\instructions | Out-Null; Copy-Item bdt\exports\copilot\blender-python.instructions.md .github\instructions\
   ```
 
   `exports/AGENTS.md` and the Copilot file are generated from `rules/` by `scripts/build_claude_rules.py`, and CI fails if they fall out of date. The plugin-dist build fails if either file is missing. The layouts follow each agent's documented conventions; CI does not run the agents themselves.
@@ -133,6 +148,8 @@ Releases ship often; [CHANGELOG.md](CHANGELOG.md) lists what each one changed.
   git -C ~/.cursor/plugins/local/blender-developer-tools fetch origin plugin-dist
   git -C ~/.cursor/plugins/local/blender-developer-tools reset --hard FETCH_HEAD
   ```
+
+  In PowerShell use `"$env:USERPROFILE\.cursor\plugins\local\blender-developer-tools"` for the `-C` path.
 
   Deleting the folder and cloning again does the same. Remove the folder to uninstall.
 - **Checkout** (per-project Cursor copies, the optional always-on Claude rules import, examples) — `git pull` in the clone. Copied `.mdc` files do not update themselves: symlink `rules/*.mdc` into `.cursor/rules/` instead of copying, or re-copy after each pull. To uninstall, delete the copied or linked rules and the `@.../blender-rules.md` line from your `CLAUDE.md`.
@@ -242,9 +259,9 @@ Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bp
 
 ## Using the templates
 
-`templates/extension-addon-template/` is a working Blender extension. Copy the directory, edit `blender_manifest.toml` (id, version, name, maintainer, and `copyright`, which ships as the template author's), and install via Edit > Preferences > Get Extensions > Install From Disk. The template registers an Operator, a Panel, and a PropertyGroup, and demonstrates the `register_classes_factory` pattern with symmetric `register()` and `unregister()`.
+`templates/extension-addon-template/` is a working Blender extension. Copy the directory, edit `blender_manifest.toml` (id, version, name, maintainer, and `copyright`, which ships as the template author's), build it with `blender --command extension build --source-dir <dir> --output-dir dist`, and install the zip via Edit > Preferences > Get Extensions > Install from Disk (see the template's README); Install from Disk does not take a directory. The template registers an Operator, a Panel, and a PropertyGroup, and demonstrates the `register_classes_factory` pattern with symmetric `register()` and `unregister()`.
 
-`templates/headless-batch-script-template/` is a working starter for unattended Blender batch jobs. It opens a `.blend`, optionally adds and applies a modifier to every mesh, and exports to glTF, with explicit exit codes for CI integration. Run with `blender --background <input.blend> --python script.py -- --output ...`.
+`templates/headless-batch-script-template/` is a working starter for unattended Blender batch jobs. It opens a `.blend`, optionally adds and applies a modifier to every mesh, and exports to glTF, with explicit exit codes for CI integration. Run with `blender --background <input.blend> --python-exit-code 1 --python script.py -- --output ...`.
 
 `templates/ai-asset-pipeline-template/` is a working starter for a headless GLB-in / engine-ready-out job. It imports a GLB, runs the `ai-mesh-cleanup` order, emits an LOD chain and optional collider, and exports under a Unity, Godot, or Unreal glTF preset. Run with `blender --background --python pipeline.py -- --input ... --outdir ... --preset unity`.
 

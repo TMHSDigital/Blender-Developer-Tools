@@ -618,12 +618,12 @@ def assemble(sc, root_loc=ROOT_LOC, root_rot=ROOT_ROT, skip_mpi=False,
         sc.collection.objects.link(skt)
         # authored in world space first — this is the step that makes the
         # parent-inverse load-bearing
+        # root.matrix_world is current (one update before this loop); a
+        # scene-wide update per socket would cost O(sockets x objects) (#598).
         skt.matrix_world = root.matrix_world @ local
-        bpy.context.view_layer.update()
         skt.parent = root
         if not skip_mpi:
             skt.matrix_parent_inverse = root.matrix_world.inverted()
-        bpy.context.view_layer.update()
         sockets[skt_name] = skt
 
         mod_key = MODULE_FOR_SOCKET[skt_name]

@@ -78,7 +78,12 @@ tex.image = img
 mat.node_tree.nodes.active = tex
 tex.select = True
 low.data.materials.append(mat)
+engine = bpy.context.scene.render.engine
+light = bpy.data.objects["Light"]
+light.select_set(True)  # #591: a selected bystander must stay selected, not baked
 bake_normal_high_to_low(high, low, margin=2)
+assert bpy.context.scene.render.engine == engine, bpy.context.scene.render.engine
+assert light.select_get() and not low.select_get()
 px = np.empty(32 * 32 * 4, dtype=np.float32)
 img.pixels.foreach_get(px)
 blue = px.reshape(-1, 4)[:, 2].mean()
@@ -326,6 +331,18 @@ path = save_baked_image(img, tmp("baked.png"), file_format="PNG")
 with open(path, "rb") as fh:
     assert fh.read(8) == b"\\x89PNG\\r\\n\\x1a\\n", "not a PNG"
 assert settings.file_format == "JPEG"
+# #588: an sRGB byte image round-trips (the scene's AgX view must not touch
+# it). Float buffers hold scene-linear values on 4.5, so a PNG of one is
+# sRGB-encoded by design; the byte case is the one both versions share.
+src = bpy.data.images.new("Color", 2, 2)
+src.colorspace_settings.name = "sRGB"
+src.pixels.foreach_set([0.5, 0.25, 0.75, 1.0] * 4)
+want = list(src.pixels[:3])
+back = bpy.data.images.load(save_baked_image(src, tmp("color.png"), file_format="PNG"),
+                            check_existing=False)
+got = list(back.pixels[:3])
+assert all(abs(a - b) < 2.5 / 255 for a, b in zip(want, got)), (want, got)
+assert settings.color_management == "FOLLOW_SCENE"
 """,
         # #332: setting the image's format, which save_render ignores
         falsify=("settings.file_format = file_format", "image.file_format = file_format"),
@@ -419,6 +436,18 @@ before = set(bpy.data.meshes)
 bpy.ops.wm.usd_import(filepath=path)
 counts = [len(m.vertices) for m in bpy.data.meshes if m not in before]
 assert 16 in counts, counts  # the render-only array, not the 8-vertex viewport cube
+# #618: a Subdivision Surface ships tessellated, not as the 8-vertex cage
+for o in list(bpy.data.objects):
+    if o.name != "Cube" and o.type == "MESH":
+        bpy.data.objects.remove(o)
+cube.modifiers.remove(mod)
+cube.modifiers.new("Sub", "SUBSURF").levels = 2
+path = tmp("subsurf.usda")
+export_usd_with_render_evaluation(path)
+before = set(bpy.data.meshes)
+bpy.ops.wm.usd_import(filepath=path)
+counts = [len(m.vertices) for m in bpy.data.meshes if m not in before]
+assert 98 in counts, counts
 """,
         falsify=("evaluation_mode='RENDER'", "evaluation_mode='VIEWPORT'"),
     ),

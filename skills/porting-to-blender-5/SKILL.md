@@ -24,11 +24,25 @@ This skill is an index. Each row points at the skill, rule or runnable example t
    blender --background --factory-startup --python-exit-code 1 --python my_script.py --
    ```
 
-   For an add-on, run a script that imports the package and calls `register()`. An import-time break (`bgl`) never gets as far as your operators. See `headless-batch-scripting`.
+   For an add-on, run [`tools/check_register.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/check_register.py) on it: `blender --background --factory-startup --python-exit-code 1 --python <that file> -- path/to/addon`. It loads the package under its extension name and checks register, unregister and re-register (exit 3 or 4 names what is not symmetric). An import-time break (`bgl`) never gets as far as your operators. See `headless-batch-scripting`.
 2. **Read the first traceback, fix it, run again.** Breaks hide behind each other: an add-on that dies importing `bgl` has not reached its `action.fcurves` call yet.
 3. **Map the error to the table below** by the attribute or key it names.
 4. **Re-run on 4.5 LTS** if you still support it. Several fixes need a version branch (rows marked *branch*). Branch on the `bpy.app.version` tuple, never on `version_string` (see the `version-branch-skeleton.py` snippet).
-5. **Grep for the silent ones.** Some breaks raise nothing: they quietly do the wrong thing (rows marked *silent*). Search the codebase for those patterns even if every run is green. [`tools/bpy_lint.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/bpy_lint.py) (stdlib; run it as `python <that file> <add-on dir>`) flags every pattern the rules name, with the owning skill.
+5. **Lint, then grep for the silent ones.** [`tools/bpy_lint.py`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/tools/bpy_lint.py) (stdlib; run it as `python <that file> <add-on dir>`) flags the rows below that link a **rule**, with the owning skill. It has no detector for the other rows, so a clean lint run says nothing about them. Some of those raise (step 1 finds them); the *silent* ones never do, so search for them even when every run is green:
+
+   ```bash
+   # registered bpy.props read as ID properties (KeyError, or silently missing from keys())
+   grep -rnE "(scene|context\.scene|obj|object)\[\"[a-z_]+\"\]|\.keys\(\)" --include=*.py .
+   # grease pencil datablocks without a version branch (wrong type on 4.5)
+   grep -rnE "bpy\.data\.grease_pencils(_v3)?\b" --include=*.py .
+   # "is this the evaluated mesh?" decided by comparing names (always equal on 5.2):
+   # name comparisons near evaluated_get / to_mesh are the ones to read
+   grep -rnE "\.name\s*[!=]=|[!=]=\s*[A-Za-z_.]+\.name\b|evaluated_get" --include=*.py .
+   # version checks on the string instead of the tuple
+   grep -rn "version_string" --include=*.py .
+   ```
+
+   Review each hit against its row; most hits of the first pattern are harmless ID properties.
 
 ## The breaks the pack covers
 
@@ -49,7 +63,7 @@ This skill is an index. Each row points at the skill, rule or runnable example t
 | `scene["my_prop"]`, `"my_prop" in scene.keys()` for a registered `bpy.props` property | 5.0 | `KeyError`, or *silent*: `keys()` no longer lists it | attribute access, `property_unset`, `is_property_set` (no branch needed) | [`custom-properties`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/skills/custom-properties/SKILL.md), [`cross-version-property-delete`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/cross-version-property-delete) |
 | `mod["Socket_1"] = value` on a NODES modifier | removed 5.2 | `TypeError: ... id properties not supported` | *branch*: the 5.2 RNA input properties | [`geometry-nodes-python`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/skills/geometry-nodes-python/SKILL.md), [`gn-modifier-inputs`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/gn-modifier-inputs), rule [`no-nodes-modifier-idprop-inputs`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-nodes-modifier-idprop-inputs.mdc) |
 | `bpy.data.grease_pencils` holding legacy GPencil, `grease_pencils_v3` | 5.0 (GPv3 takes the name) | *silent* wrong type on 4.5, `AttributeError` on 5.x | *branch*: `grease_pencils_v3` on 4.5, `grease_pencils` on 5.x | [`grease-pencil-rosette`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/grease-pencil-rosette) |
-| `bpy.ops.x.y(context_dict, ...)`, `bpy.context.copy()` override | removed 4.0 | `TypeError` | `with bpy.context.temp_override(...)` | rule [`prefer-temp-override-over-context-copy`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/prefer-temp-override-over-context-copy.mdc) |
+| `bpy.ops.x.y(context_dict, ...)`, `bpy.context.copy()` override | removed 4.0 | `ValueError: 1-2 args execution context is supported` | `with bpy.context.temp_override(...)` | rule [`prefer-temp-override-over-context-copy`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/prefer-temp-override-over-context-copy.mdc) |
 | `bl_info` only, no `blender_manifest.toml` | Extensions Platform 4.2 | not installable as an extension (`validate`: manifest not found) | add a manifest; keep `bl_info` beside it if pre-4.2 matters | [`bl-info-migration`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/skills/bl-info-migration/SKILL.md), [`addon-register-lifecycle`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/addon-register-lifecycle) |
 | hard-coded add-on module name in `preferences.addons["my_addon"]` | extensions 4.2 | `KeyError`: the module is `bl_ext.<repo>.my_addon` | `__package__` | [`extension-runtime-and-packaging`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/skills/extension-runtime-and-packaging/SKILL.md) |
 | COLOR strip transform scale after a resolution change | 5.2 | *silent*: `width`/`height` are baked from the scene resolution | *branch*: set `width`/`height` on 5.2+ | [`vse-python`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/skills/vse-python/SKILL.md) |
