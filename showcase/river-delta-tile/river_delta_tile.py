@@ -1374,6 +1374,23 @@ def add_boat(B, plan, W, flags):
     box(B, tuple(at(-0.02, 0.0, 0.70 * H)), (0.0045, th, 0.0009), bt["yaw"], TIMBER_IDX, 0.45, P_BUILT, 401)
 
 
+HUT_STILTS = 6
+
+
+def jetty_posts(plan):
+    """Pairs of posts under the jetty: one pair per 0.042 m of its length."""
+    hx, hy = plan["hut"]["c"]
+    sx, sy = plan["hut"]["shore"]
+    jl = math.hypot(hx - sx, hy - sy) - 0.040
+    return max(2, int(jl / 0.042) + 1)
+
+
+def planned_posts(plan):
+    """Every post add_built sinks: the hut's stilts, the jetty's pairs and
+    the weir's stakes. The post budget (exit 27) counts against it."""
+    return HUT_STILTS + 2 * jetty_posts(plan) + len(plan["weir"])
+
+
 def add_built(B, T, plan, G, flags):
     """The fisherman's hut on six stilts in the bay, its jetty to the shore
     on pairs of posts, and the fish weir's stakes. Every post's foot is
@@ -1465,7 +1482,7 @@ def add_built(B, T, plan, G, flags):
     jz = SEA_Z + 0.0155
     box(B, (jc[0], jc[1], jz - 0.00175 + lift), (0.5 * jl, 0.0105, 0.00175), math.atan2(ty, tx),
         TIMBER_IDX, 0.55, P_BUILT, 605)
-    npost = max(2, int(jl / 0.042) + 1)
+    npost = jetty_posts(plan)
     for k in range(npost):
         f = 0.03 + 0.94 * k / (npost - 1)
         px, py = sx + tx * f * jl, sy + ty * f * jl
@@ -2850,11 +2867,11 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
     print(f"measured islands {[(k, round(v, 5)) for k, v in islands]}")
     print(f"measured water median={w_med:.5f} excursion={w_exc:.5f} ponds_flat={p_flat:.6f} "
           f"enclose={enclose:.5f} n={n_rim} cut={n_cut}")
-    print(f"measured reeds feet min={min(reed_feet):.4f} max={max(reed_feet):.4f} n={len(reed_feet)}")
+    print(f"measured reeds feet min={min(reed_feet, default=math.nan):.4f} max={max(reed_feet, default=math.nan):.4f} n={len(reed_feet)}")
     print(f"measured floats fracs={[round(f, 3) for f in fracs]} stranded seals={[round(s, 4) for s in seals]}")
-    print(f"measured posts feet min={min(post_feet):.4f} max={max(post_feet):.4f} n={len(post_feet)} "
+    print(f"measured posts feet min={min(post_feet, default=math.nan):.4f} max={max(post_feet, default=math.nan):.4f} n={len(post_feet)} "
           f"clear={post_clear:.4f}")
-    print(f"measured trees roots min={min(roots):.4f} max={max(roots):.4f} n={len(roots)}")
+    print(f"measured trees roots min={min(roots, default=math.nan):.4f} max={max(roots, default=math.nan):.4f} n={len(roots)}")
 
     if not (BASE_TRIS_MIN <= base_tris <= BASE_TRIS_MAX):
         return (fail(f"base tris {base_tris} not in [{BASE_TRIS_MIN}, {BASE_TRIS_MAX}]", 4),) + none2
@@ -2912,20 +2929,22 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
     if enclose < ENCLOSE_MIN:
         return (fail(f"water not contained: ground over the rims {enclose:.5f} m (min {ENCLOSE_MIN})", 24),) + none2
     n_reed = sum(c["n"] for c in plan["reeds"])
-    if len(reed_feet) != n_reed or min(reed_feet) < REED_BAND[0] or max(reed_feet) > REED_BAND[1]:
-        return (fail(f"reeds: {len(reed_feet)}/{n_reed} blades, feet {min(reed_feet):.4f}..{max(reed_feet):.4f} "
+    if len(reed_feet) != n_reed or min(reed_feet, default=-math.inf) < REED_BAND[0] or max(reed_feet, default=math.inf) > REED_BAND[1]:
+        return (fail(f"reeds: {len(reed_feet)}/{n_reed} blades, feet {min(reed_feet, default=math.nan):.4f}..{max(reed_feet, default=math.nan):.4f} "
                      f"m under the ground (band {REED_BAND})", 25),) + none2
     n_float = sum(1 for lg in plan["logs"] if lg["float"]) + 1
-    if (len(fracs) != n_float or min(fracs) < FLOAT_BAND[0] or max(fracs) > FLOAT_BAND[1]
-            or not seals or min(seals) < PERCH_BAND):
+    if (len(fracs) != n_float or min(fracs, default=-math.inf) < FLOAT_BAND[0] or max(fracs, default=math.inf) > FLOAT_BAND[1]
+            or not seals or min(seals, default=-math.inf) < PERCH_BAND):
         return (fail(f"floats: {len(fracs)}/{n_float} afloat, under the water by {[round(f, 3) for f in fracs]} "
                      f"of their height (band {FLOAT_BAND}); stranded logs sealed {[round(s, 4) for s in seals]} "
                      f"(min {PERCH_BAND})", 26),) + none2
-    if min(post_feet) < POST_BAND[0] or max(post_feet) > POST_BAND[1] or post_clear < 0.003:
-        return (fail(f"posts: feet {min(post_feet):.4f}..{max(post_feet):.4f} m under the bed (band {POST_BAND}), "
+    n_posts = planned_posts(plan)
+    if (len(post_feet) != n_posts or min(post_feet, default=-math.inf) < POST_BAND[0]
+            or max(post_feet, default=math.inf) > POST_BAND[1] or post_clear < 0.003):
+        return (fail(f"posts: {len(post_feet)}/{n_posts} posts, feet {min(post_feet, default=math.nan):.4f}..{max(post_feet, default=math.nan):.4f} m under the bed (band {POST_BAND}), "
                      f"tops {post_clear:.4f} m over the water", 27),) + none2
-    if len(roots) != len(plan["trees"]) or min(roots) < ROOT_BAND[0] or max(roots) > ROOT_BAND[1]:
-        return (fail(f"trees: {len(roots)}/{len(plan['trees'])} trunks, feet {min(roots):.4f}..{max(roots):.4f} "
+    if len(roots) != len(plan["trees"]) or min(roots, default=-math.inf) < ROOT_BAND[0] or max(roots, default=math.inf) > ROOT_BAND[1]:
+        return (fail(f"trees: {len(roots)}/{len(plan['trees'])} trunks, feet {min(roots, default=math.nan):.4f}..{max(roots, default=math.nan):.4f} "
                      f"m under the ground (band {ROOT_BAND})", 28),) + none2
     if col_tris > COLLIDER_TRIS_MAX:
         return (fail(f"collider tris {col_tris} > {COLLIDER_TRIS_MAX}", 29),) + none2
