@@ -316,6 +316,21 @@ class ExitVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
 
+def exit_code_sites(tree):
+    """How many places return or exit with each static code: the one resolver
+    behind this gate and check_smoke_catalog's shared-exit check (#603).
+
+    Follows literals, module constants, helper constants, pass-through
+    helpers (``return fail("msg", 4)``), names bound from helpers, tuples
+    (``return fail(...), None``) and ``(fail(...),) + none2``.
+    """
+    from collections import Counter
+    visitor = ExitVisitor(module_function_names(tree), module_int_constants(tree),
+                          passthrough_helpers(tree))
+    visitor.visit(tree)
+    return Counter(code for code, _line in visitor.literals)
+
+
 def has_dunder_main(tree):
     for node in tree.body:
         if isinstance(node, ast.If) and is_dunder_main(node.test):

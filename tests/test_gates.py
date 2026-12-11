@@ -153,6 +153,33 @@ class SmokeCatalogTree(unittest.TestCase):
         self.assertEqual(pinned, [])
         self.assertEqual(single, [])
 
+    def test_showcase_check_shapes_count_and_showcase_rows_are_checked(self):
+        # #603: showcase checks return `(fail(msg, N),) + none2` or
+        # `fail(msg, N), None`; the old resolver saw neither, and it skipped
+        # showcase rows altogether.
+        src = (
+            "def fail(msg, code):\n    print(msg)\n    return code\n\n"
+            "def check(a, b, c):\n"
+            "    none2 = (None, None)\n"
+            "    if a:\n        return (fail('grounded zmin', 16),) + none2\n"
+            "    if b:\n        return fail('feet: 3 of 4', 16), None\n"
+            "    code = fail('bound', 17)\n"
+            "    if c:\n        return code\n"
+            "    return 0, None, None\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            write(root, "showcase/x/x.py", src)
+            sites = csc.exit_sites(root / "showcase/x/x.py")
+            row = self.row(script="showcase/x/x.py", falsifiers=[{"args": ["--b"], "expect_exit": 16}])
+            bare = csc.check_shared_exits(root, row)
+            row["falsifiers"][0]["expect_output"] = "feet: "
+            pinned = csc.check_shared_exits(root, row)
+        self.assertEqual(sites[16], 2, sites)
+        self.assertEqual(sites[0], 1, sites)
+        self.assertTrue(any("returned from 2 places" in m for m in bare), bare)
+        self.assertEqual(pinned, [])
+
     def test_row_for_missing_script(self):
         e = self.run_check([self.row(script="examples/x/renamed.py")])
         self.assertTrue(any("renamed.py does not exist" in m for m in e), e)
