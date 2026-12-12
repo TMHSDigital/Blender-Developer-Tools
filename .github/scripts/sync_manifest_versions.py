@@ -2,6 +2,9 @@
 """Set every plugin manifest's version to the release version (#634).
 
     python3 .github/scripts/sync_manifest_versions.py VERSION [--root DIR]
+    python3 .github/scripts/sync_manifest_versions.py --list
+
+--list prints the manifest paths, one per line (commit-bump.sh stages them).
 
 release.yml runs this before the version-bump commit. The Cursor manifest
 keeps its hand formatting, so only its top-level "version" line is rewritten.
@@ -59,9 +62,15 @@ def sync(root: Path, version: str) -> list[str]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
-    ap.add_argument("version")
+    ap.add_argument("version", nargs="?")
     ap.add_argument("--root", type=Path, default=Path("."))
+    ap.add_argument("--list", action="store_true", help="print the manifest paths and exit")
     a = ap.parse_args(argv)
+    if a.list:
+        print("\n".join((CURSOR, *JSON_MANIFESTS)))
+        return 0
+    if a.version is None:
+        ap.error("give VERSION or --list")
     if not VERSION.fullmatch(a.version):
         ap.error(f"version must be X.Y.Z, got {a.version!r}")
     errors = sync(a.root, a.version)
