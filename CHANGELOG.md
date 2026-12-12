@@ -2,6 +2,59 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.163.0] - 2026-12-12
+
+### For agents and users
+
+**Features**
+
+- feat: bpy_lint honours the add-on's minimum Blender version (#571) ([`a792198`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/a79219884cb8a4e665ab8b36a1223c6b084a95da))
+- feat: bpy_lint reads Markdown, writes GitHub annotations, runs in the template (#568) ([`ed30659`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/ed3065941b4ff081bafdc3502c68b39dc2c2e00c))
+- feat: bpy_lint rules for the raising 5.x breaks (#584) ([`655fce5`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/655fce5727084e7ab269c035be997add7b5ababc))
+- feat: bpy_lint rules for the silent 5.x breaks (#584) ([`f451ed0`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/f451ed09f17278b4797f1bba7631977d5b1b1b14))
+
+**Fixes**
+
+- fix: reword a rule line the drift checker read as a skill count (#584) ([`5deeb86`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/5deeb868826c4cfc92f27b914dbb8b62dded047c))
+- fix: check_register accepts an add-on's unregistered base classes (#633) ([`437e4e1`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/437e4e1ceebc1c5b9d391aacd57c689b9ac80ed6))
+- fix: shipped tools survive output the console code page cannot encode (#632) ([`d15ce61`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/d15ce61eacb48e86161bfbc682cfbcadcd37d276))
+- fix: safer defaults and consistency in shipped skills, snippets, templates (#577) ([`2755d7a`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2755d7ac23935f5772f5814d266a2b058a106dbb))
+- fix: three shipped statements that contradict the pack (#576) ([`d9766aa`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/d9766aad67c84bd88d52e72c89cef4614f232f30))
+
+**Other**
+
+- perf: bpy_lint walks each file once and skips environments (#570) ([`5aac58a`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/5aac58a89013c3e713e47bd07153880a5b6dc5b3))
+- test: example falsifiers reach their checks; error paths and lifetimes fixed (#573) ([`5576d02`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/5576d02b059e4e4897223b154348d0c279431d68))
+
+<details>
+<summary>Maintenance (21 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- ci: run the rules generator test where PyYAML is installed (#635) ([`e57c6dd`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/e57c6ddd48d94a2b24fd656b5e15e6d27577a282))
+- ci: release manifest sync moves into a tested script (#634) ([`032a43a`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/032a43af1fe275bc052ed4150fbd36d7e09ea9aa))
+- ci: release resume and Pages gate move into tested scripts (#634) ([`e9e1032`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/e9e10328ac1a9e23fb53cdd21025866e58aa8d41))
+- ci: blender-next reporter reads smoke results as validated JSON ([`a154173`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/a154173b89bcb88c53c0a6b7e58ae8046b666a14))
+- test: build_claude_rules output carries every rule (#635) ([`b45363c`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/b45363cd002cdcd9fc5da1dd4c83eff8cbd18629))
+- ci: finishing a release finds the previous tag from the bump's parent ([`26c2697`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/26c2697d2279de7d305297e39fc8834f5ba842ee))
+- chore: drop the fleet template's unreachable MCP paths from build_site (#578) ([`53b5a46`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/53b5a462c821088803739167e02f08197232cc6a))
+- ci: Pages gate, link gate, gate timeouts, next-build reporter, Windows leg (#575) ([`a1a06ff`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/a1a06ff32401cfd39dd0a6d224939c8bf0c43586))
+- docs: correct stale statements in contributor and agent docs (#576) ([`9361a94`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/9361a94667e483fe2928fb9d9beedda61de91c6a))
+- chore: scripts/new_example.py scaffolds a check-only example (#572) ([`9ad5dc7`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/9ad5dc7b7f49aa1ce427597a801f1c624d45ce4b))
+- test: contact-sheet check walks the gallery; four missing sheets built (#579) ([`fc22e00`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/fc22e00d2eef6d137f8c3445b1205726639371e3))
+- chore: examples remove the temp directories they create (#574) ([`318bd23`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/318bd2338b6e3eb7ddb23fcde10aefe93afe5e9d))
+- test: smoke runs both gallery gate helpers; unused parameters fixed (#559) ([`d7c2e98`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/d7c2e98e1d1d04f0b62acec42ec0451b7cde5e0c))
+- test: engine-id gate judges four more shapes; every gate rejects a fixture (#560) ([`dfaa0a8`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/dfaa0a8acd6d0cb2e12813a2b0e9842272eaaa97))
+- ci: a release whose later steps failed can be finished (#547) ([`fe6550c`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/fe6550cbbed24b465c870fd17463aade0fb77776))
+- test: ten showcase pieces move to the plane-matching z-fight test (#553) ([`081ee8e`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/081ee8eab0eb08c7b747ce4d3216d14a63c146bb))
+- test: gallery_framing.configure_still sets up render stills (#608) ([`378f759`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/378f75973f06cfaf4a9131d8b4a65c284d353122))
+- test: sweep judges shared-code falsifiers by their message (#603) ([`7dc20c6`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/7dc20c68c6321e10d8e33d1c8a15429022771cc8))
+- test: one exit-site resolver; shared-code checks cover showcase rows (#603) ([`4805203`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/480520338bbfe8f41dfacf52cbf03015aaf05135))
+- test: showcase count gates for posts and cover roots, no empty-list crash (#616) ([`48edda3`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/48edda3d482a003a0afd04b6abbbb6308fbf5091))
+- chore: check_counts --fix rewrites stale counts and the Cursor lists (#606) ([`74fdddf`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/74fdddf127206a471706fd15e56d6f24ca1e6a1a))
+
+</details>
+
+[Release v0.163.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.163.0)
+
 ## [0.162.0] - 2026-12-11
 
 ### For agents and users
