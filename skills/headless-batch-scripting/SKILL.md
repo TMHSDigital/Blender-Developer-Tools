@@ -30,7 +30,7 @@ blender --background scene.blend --python my_script.py
 Or with arguments after `--`:
 
 ```powershell
-blender --background scene.blend --python my_script.py -- --output out.png --frames 1,5,10
+blender --background --factory-startup --disable-autoexec scene.blend --python my_script.py -- --output out.png --frames 1,5,10
 ```
 
 `--background` (or `-b`) tells Blender not to launch a UI window. `--python` (or `-P`) runs a Python script. The script's `sys.argv` is Blender's **full** command line (`blender`, `--background`, `--python`, ...); slice off everything up to and including `--` to get your own arguments, as the parser below does.
