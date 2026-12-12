@@ -445,6 +445,27 @@ jobs:
       - name: Release version arithmetic (next-version.sh)
         run: python3 tests/test_next_version.py -v
 
+      - name: Release decision (release-decision.sh)
+        run: python3 tests/test_release_decision.py -v
+
+      - name: Release resume detection (release-resume.sh)
+        run: python3 tests/test_release_resume.py -v
+
+      - name: Resume release notes cover the range despite floating tags
+        run: python3 tests/test_resume_release_notes.py -v
+
+      - name: Manifest version sync (sync_manifest_version.py)
+        run: python3 tests/test_sync_manifest_version.py -v
+
+      - name: Version bump commit stands down or fails loudly (commit-version-bump.sh)
+        run: python3 tests/test_commit_version_bump.py -v
+
+      - name: Release and floating tags are pushed (tag-release.sh)
+        run: python3 tests/test_tag_release.py -v
+
+      - name: Pages deploy gate (pages-gate.sh)
+        run: python3 tests/test_pages_gate.py -v
+
       - name: Shell-script tests find a usable bash (tests/_shell.py)
         run: python3 tests/test_shell_finder.py -v
 

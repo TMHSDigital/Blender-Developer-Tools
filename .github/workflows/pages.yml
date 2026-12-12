@@ -62,19 +62,12 @@ jobs:
         # Decide the way release.yml does, over the same range (the last tag to
         # HEAD): a release-worthy subject, or plugin content changed (a patch,
         # #350), means release.yml dispatches Pages after its version bump, so
-        # deploying here too would be the duplicate (#495). The push payload has
-        # no per-commit file lists, so the old jq over them read nothing and
-        # always deployed (#575).
+        # deploying here too would be the duplicate (#495). The decision lives
+        # in pages-gate.sh, tested against scratch repositories; it prints the
+        # files it evaluated to the log.
         env:
           EVENT: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT" = "push" ]; then
-            bash .github/scripts/pages-deploy.sh | tee "$RUNNER_TEMP/gate.log"
-            tail -1 "$RUNNER_TEMP/gate.log" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=true" | tee -a "$GITHUB_OUTPUT"
-          fi
+        run: bash .github/scripts/pages-gate.sh >> "$GITHUB_OUTPUT"
 
   build-and-deploy:
     needs: gate

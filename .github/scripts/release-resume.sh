@@ -7,11 +7,13 @@
 #   ref=REF            what to check out to finish it (empty when skip=false)
 #
 #   bash .github/scripts/release-resume.sh NEW_VERSION
+#   NEW_VERSION=X.Y.Z bash .github/scripts/release-resume.sh
 #
 # Finishing applies when v<NEW_VERSION> is already tagged (a re-run after a
 # later step failed), or when origin/main's head is the release bot's
 # "chore: bump version to X [skip ci]" for an untagged X (a re-run before the
-# tag, or a dispatch on that bump commit). Fetches origin main and tags first.
+# tag, or a dispatch on that bump commit). Fetches origin main and tags first
+# when an origin remote exists.
 #
 #   bash .github/scripts/release-resume.sh --prev REF
 #
@@ -25,8 +27,14 @@ if [ "${1:-}" = "--prev" ]; then
   exit 0
 fi
 
-new_version="${1:?usage: release-resume.sh NEW_VERSION | --prev REF}"
-git fetch -q origin main --tags
+new_version="${1:-${NEW_VERSION:-}}"
+if [ -z "$new_version" ]; then
+  echo "usage: release-resume.sh NEW_VERSION | --prev REF" >&2
+  exit 1
+fi
+if git remote get-url origin >/dev/null 2>&1; then
+  git fetch -q origin main --tags
+fi
 version="$new_version"
 skip=false
 ref=""
@@ -44,3 +52,6 @@ fi
 echo "skip=$skip"
 echo "version=$version"
 echo "ref=$ref"
+if [ "$skip" = "true" ]; then
+  echo "v$version was already bumped ($ref); finishing its release" >&2
+fi
