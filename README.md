@@ -128,7 +128,7 @@ The server runs whatever code the agent sends inside your Blender session, witho
 
 ### Run the examples or contribute
 
-The examples, the showcase and the gallery live on `main` (about 30 MB with the renders), so clone it only to run them or to send a change:
+The examples, the showcase and the gallery live on `main` (the renders make a full clone several times larger than the tree's ~40 MB; `--depth 1` keeps it small), so clone it only to run them or to send a change:
 
 ```bash
 git clone https://github.com/TMHSDigital/Blender-Developer-Tools.git
@@ -200,7 +200,7 @@ per-script exit-code model, are in
 
 ## Examples and showcase
 
-**69 examples** in [`examples/`](examples/) are runnable, self-checking scripts: each asserts one API contract, carries a falsifier, and runs headless on Blender 5.2 LTS and 4.5 LTS in the `blender-smoke` workflow (5.1 and 5.3 on the weekly cron or by manual dispatch). Those whose contract is visible also render a still. **80 showcase pieces** in [`showcase/`](showcase/) exist to show the skills working together at production scale: each is a single headless script that models a game prop, then runs it through the same cleanup, bake, LOD, collider and export steps the skills teach, and fails if a measured budget (triangle counts, colliders, materials, real-world size) is missed. They are not API examples. Conventions: [`showcase/README.md`](showcase/README.md).
+**69 examples** in [`examples/`](examples/) are runnable, self-checking scripts: each asserts one API contract, carries a falsifier, and runs headless on Blender 5.2 LTS and 4.5 LTS in the `blender-smoke` workflow (three need 5.x and record a SKIP on 4.5: `gn-bundle-roundtrip`, `exit-pre-sidecar`, `gpu-offscreen-draw`) (5.1 and 5.3 on the weekly cron or by manual dispatch). Those whose contract is visible also render a still. **80 showcase pieces** in [`showcase/`](showcase/) exist to show the skills working together at production scale: each is a single headless script that models a game prop, then runs it through the same cleanup, bake, LOD, collider and export steps the skills teach, and fails if a measured budget (triangle counts, colliders, materials, real-world size) is missed. They are not API examples. Conventions: [`showcase/README.md`](showcase/README.md).
 
 Browse both, with filters, full-size renders and each script's README, in the **[gallery](https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/)**.
 
@@ -271,7 +271,7 @@ Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bp
 
 ## Snippets
 
-Each snippet is a standalone Python file under `snippets/`. They are not loaded as a package. Open one, copy the relevant lines into your script, and adapt the names. Each file's header comment cites the Blender doc URL or research section the pattern came from.
+Each snippet is a standalone Python file under `snippets/`. They are not loaded as a package. Open one, copy the relevant lines into your script, and adapt the names. Each file's header comment says what the pattern is for; most also cite the Blender API page it came from.
 
 ## Canonical references
 

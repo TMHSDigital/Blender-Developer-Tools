@@ -317,8 +317,8 @@ guard. Uniform across the examples. `1` means crashed, never a named check.
 **Smoke protocol.** Owned by `tests/` and the runner, not by product check
 tables. `0` pass, `1` fail (`tests/smoke/run_example.py`,
 `tests/check_import_export_rules.py`), `77` skip (`tests/smoke/canary_skip.py`,
-and the product scripts that self-skip: `examples/gn-bundle-roundtrip/`,
-`examples/exit-pre-sidecar/`). A script under test prints `SMOKE_SKIP:` and
+and the product scripts that self-skip below their catalog `min_version`:
+`examples/gn-bundle-roundtrip/`, `examples/exit-pre-sidecar/`, `examples/gpu-offscreen-draw/`). A script under test prints `SMOKE_SKIP:` and
 exits 77; the runner records SKIP and returns 0 so the YAML step stays green.
 
 **Version-gated falsifiers.** A falsifier for a cross-version removal or
@@ -331,6 +331,8 @@ binaries. It differs from every other falsifier in the tree (for example
 Do not "fix" these flags to fail unconditionally. The examples that behave
 this way:
 
+- `examples/gn-modifier-inputs/`, `examples/cross-version-property-delete/`,
+  `examples/bake-normal-high-to-low/` (their catalog falsifiers carry `min_version`)
 - `examples/vse-linear-modifiers/` (`--assume-present`)
 - `examples/gn-socket-rename/` (`--legacy-ids`)
 - `examples/eval-mesh-datablock-name/` (`--assume-distinct-names`)
@@ -353,8 +355,8 @@ The drift-check workflow enforces these on every push and PR.
 
 1. **Update docs** if you change skill or rule lists, content counts, or versioning (`README.md`, `CLAUDE.md`, `ROADMAP.md` as appropriate). The release workflow rewrites `CHANGELOG.md`, `CLAUDE.md` `**Version:**` line, and `ROADMAP.md` `**Current:**` line automatically when a `feat:` or `fix:` commit lands on `main`, so only edit those files for content beyond the version markers.
 2. **Open a PR** against `main` with a clear title and summary of changes.
-3. **Use Conventional Commits** for the PR title (and the squash-merge subject, which is what the release workflow scans). Prefixes: `feat:` (minor bump), `fix:` (patch bump), `feat!:` / `fix!:` / `BREAKING CHANGE` (major bump from 1.0 on; a minor before 1.0, where 1.0.0 needs a `Release-As: 1.0.0` footer), `chore:` / `docs:` / `ci:` / `refactor:` (no release — the workflow runs and exits without tagging). A mixed range still releases if any commit since the last tag is a `feat:`/`fix:`. `[skip ci]` remains an optional override and is no longer required to avoid a release for non-release commits.
-4. **Respond to review** feedback; CI must pass before merge. Documentation-only and chore changes do not trigger a release.
+3. **Use Conventional Commits** for the PR title (and the squash-merge subject, which is what the release workflow scans). Prefixes: `feat:` (minor bump), `fix:` (patch bump), `feat!:` / `fix!:` / `BREAKING CHANGE` (major bump from 1.0 on; a minor before 1.0, where 1.0.0 needs a `Release-As: 1.0.0` footer), `chore:` / `docs:` / `ci:` / `refactor:` (no release — the workflow runs and exits without tagging — unless a patch release is also cut when plugin content changed since the last tag, whatever the commit type (the paths `scripts/build_plugin_dist.py --list-paths` prints; `.github/scripts/plugin-content-changed.sh`)). A mixed range still releases if any commit since the last tag is a `feat:`/`fix:`. `[skip ci]` remains an optional override and is no longer required to avoid a release for non-release commits.
+4. **Respond to review** feedback; CI must pass before merge. Documentation-only and chore changes do not trigger a release unless they touch plugin content (see above).
 
 ## Developer Certificate of Origin and Inbound License Grant
 
@@ -378,7 +380,7 @@ Signing is done at commit time:
 git commit -s -m "feat: add new skill"
 ```
 
-The GitHub DCO App enforces this on every PR.
+No CI check enforces the sign-off today; reviewers check for the `Signed-off-by` trailer before merging.
 
 For the full inbound/outbound model and rationale, see [`standards/licensing.md`](https://github.com/TMHSDigital/Developer-Tools-Directory/blob/main/standards/licensing.md) in the Developer-Tools-Directory meta-repo.
 

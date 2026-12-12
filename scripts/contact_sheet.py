@@ -77,6 +77,9 @@ def build(name: str, heroes: dict[str, str]) -> list[tuple[str, dict]]:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
     if not argv:
         print(__doc__.split("Usage:")[1].strip(), file=sys.stderr)
         return 2

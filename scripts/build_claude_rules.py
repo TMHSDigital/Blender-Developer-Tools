@@ -160,8 +160,11 @@ def outputs() -> dict[Path, str]:
             COPILOT_OUT: COPILOT_FRONT + generic}
 
 
-def main() -> int:
-    if "--check" in sys.argv:
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="exit 1 if a generated copy is stale")
+    if ap.parse_args(argv).check:
         stale = []
         for path, new in outputs().items():
             old = path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.exists() else ""
