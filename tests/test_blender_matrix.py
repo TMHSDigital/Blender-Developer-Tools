@@ -123,5 +123,25 @@ class Cp1252Stdout(unittest.TestCase):
         self.assertIn(b"\\u2192", raw.getvalue())
 
 
+class TimeoutTest(unittest.TestCase):
+    def test_timed_out_run_keeps_its_output(self):
+        """A hang reports what the script printed before the kill (#638)."""
+        script = ("import sys, time; print('reached step 3', flush=True); "
+                  "print('warn: slow', file=sys.stderr, flush=True); time.sleep(30)")
+        # run_script appends Blender's flags; stand python in for Blender with
+        # a wrapper that drops them and runs the code above
+        def run(cmd, **kw):
+            import subprocess
+            return subprocess.run([sys.executable, "-c", script], **kw)
+        code, out = bm.run_script("blender", "x.py", [], timeout=3, run=run)
+        self.assertIsNone(code)
+        self.assertIn("reached step 3", out)
+        self.assertIn("warn: slow", out)
+
+    def test_bytes_and_none_become_text(self):
+        self.assertEqual(bm._text(b"caf\xc3\xa9"), "caf\u00e9")
+        self.assertEqual(bm._text(None), "")
+
+
 if __name__ == "__main__":
     unittest.main()
