@@ -37,8 +37,13 @@ def feedback(payload):
         return None
     if not BLENDER_IMPORT.search(src):
         return None
-    from bpy_lint import lint_source  # after the cheap checks: most edits stop above
-    findings = [f for f in lint_source(path.replace("\\", "/"), src) if f.rule != "syntax"]
+    # after the cheap checks: most edits stop above
+    from bpy_lint import lint_source, manifest_min_version
+    # the add-on's blender_version_min, as the CLI reads it, so the hook and
+    # `bpy_lint.py` report the same findings for one file (#637)
+    findings = [f for f in lint_source(path.replace("\\", "/"), src,
+                                       min_version=manifest_min_version(path))
+                if f.rule != "syntax"]
     if not findings:
         return None
     lines = [f.text() for f in findings[:MAX_SHOWN]]
