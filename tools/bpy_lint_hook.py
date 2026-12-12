@@ -37,8 +37,9 @@ def feedback(payload):
         return None
     if not BLENDER_IMPORT.search(src):
         return None
-    from bpy_lint import lint_source  # after the cheap checks: most edits stop above
-    findings = [f for f in lint_source(path.replace("\\", "/"), src) if f.rule != "syntax"]
+    from bpy_lint import lint_source, manifest_min_version  # after the cheap checks: most edits stop above
+    findings = [f for f in lint_source(path.replace("\\", "/"), src,
+                                       min_version=manifest_min_version(path)) if f.rule != "syntax"]
     if not findings:
         return None
     lines = [f.text() for f in findings[:MAX_SHOWN]]
