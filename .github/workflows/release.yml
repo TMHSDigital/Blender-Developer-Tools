@@ -170,29 +170,7 @@ jobs:
         env:
           NEW_VERSION: ${{ steps.new.outputs.version }}
         run: |
-          git fetch -q origin main --tags
-          version="$NEW_VERSION"
-          skip=false
-          ref=""
-          bump_re='^chore: bump version to ([0-9][0-9.]*) \[skip ci\]$'
-          main_subject=$(git log -1 --format=%s origin/main)
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            skip=true
-            ref="v$version"
-          elif [[ "$main_subject" =~ $bump_re ]] \
-              && ! git rev-parse -q --verify "refs/tags/v${BASH_REMATCH[1]}" >/dev/null; then
-            skip=true
-            version="${BASH_REMATCH[1]}"
-            ref=$(git rev-parse origin/main)
-          fi
-          {
-            echo "skip=$skip"
-            echo "version=$version"
-            echo "ref=$ref"
-          } >> "$GITHUB_OUTPUT"
-          if [ "$skip" = "true" ]; then
-            echo "v$version was already bumped ($ref); finishing its release"
-          fi
+          bash .github/scripts/release-resume.sh "$NEW_VERSION" | tee -a "$GITHUB_OUTPUT"
 
       - name: Check out the bumped tree (finishing a release)
         if: steps.check.outputs.skip == 'true' && steps.bump.outputs.release == 'true'
@@ -205,10 +183,7 @@ jobs:
             echo "::error::$REF has VERSION $(cat VERSION), not $VERSION_TO_FINISH; not publishing"
             exit 1
           fi
-          # From the bump commit's parent: the tag step also moves the floating
-          # v<major> and v<major>.<minor> tags onto HEAD, so a describe of HEAD
-          # (even excluding v<version>) finds one of them and the notes are empty.
-          prev=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          prev=$(bash .github/scripts/release-resume.sh --prev HEAD)
           python3 .github/scripts/release_notes.py ${prev:+--since "$prev"} \
             --version "$VERSION_TO_FINISH" --notes "$RUNNER_TEMP/release-notes.md"
 
