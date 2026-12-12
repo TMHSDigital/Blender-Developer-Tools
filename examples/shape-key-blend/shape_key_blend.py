@@ -13,7 +13,7 @@ trumpet, and slims the belly — a real morph, not a uniform scale. The
 check pins the lift and the flare at the rim ring in closed form.
 
 ``--zero-blend`` sets Tall.value to 0 and still asserts the 0.5 closed form.
-That is the falsifier (``--same-axis`` in export-preset-axis).
+That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:
@@ -196,9 +196,6 @@ def check(obj):
     basis = _coords(keys.key_blocks["Basis"].data)
     tall_kb = keys.key_blocks["Tall"]
     tall = _coords(tall_kb.data)
-    if abs(tall_kb.value - BLEND) > 1e-6:
-        print(f"ERROR: Tall.value {tall_kb.value} != {BLEND}", file=sys.stderr)
-        return 5
 
     # undeformed mesh.vertices stay at Basis — the trap this example catches
     raw = _coords(obj.data.vertices)
@@ -234,14 +231,15 @@ def check(obj):
     if abs(rim - EXPECT_RIM_R) > 1e-4:
         print(f"ERROR: rim radius {rim:.4f} != {EXPECT_RIM_R:.4f}", file=sys.stderr)
         return 9
+    # read back the value last: checked first, it caught --zero-blend before the
+    # evaluated-mesh comparison above could (#573)
+    if abs(tall_kb.value - BLEND) > 1e-6:
+        print(f"ERROR: Tall.value {tall_kb.value} != {BLEND}", file=sys.stderr)
+        return 5
 
     print(f"keys={names} value={BLEND} verts={len(evald)} eval_z={bot:.3f}..{top:.3f} "
           f"rim_r={rim:.3f} undeformed_rim={raw_top:.3f}/{raw_rim:.3f}")
     return 0
-
-
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
 
 
 def _principled(name, color, rough, metal=0.0):
@@ -411,17 +409,8 @@ def render_still(obj, path, engine):
     track.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 64
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would wash the cobalt glaze toward slate (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=64, eevee_samples=64)
     bpy.context.view_layer.update()
 
     code = gallery_framing.check_framing(scene, cam, hero=vases, elements=vases + [ghost],

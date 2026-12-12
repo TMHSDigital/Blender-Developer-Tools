@@ -30,7 +30,14 @@ asserts they agree:
 
 **Runtime (``--run BLENDER``).** Executes each falsifier and asserts the
 *observed* exit equals the declared one. This is the mode that catches a
-falsifier tripping an earlier check. It costs one Blender launch per
+falsifier tripping an earlier check. Where the script's own message names
+the flag ("--flag is the designed fail"), the run must also print that text,
+so a sibling check sharing the exit code cannot pass for the target (#603).
+A falsifier whose code another check also returns, and whose message does not
+name the flag, has a fragment of its check's message recorded in
+tests/smoke/falsifier_messages.json; the run must print that instead, and the
+static mode fails a shared-code falsifier with neither. Every run prints its
+last ERROR line, which is the text to record. It costs one Blender launch per
 falsifier: measured at 276 s for the whole showcase tree on one version
 (160 falsifiers, 25 pieces, Blender 5.2.1). That is an authoring and cron
 tool, not a per-PR smoke step. At 80 pieces and 800+ falsifiers one serial
@@ -46,6 +53,7 @@ from __future__ import annotations
 import argparse
 import ast
 import io
+import json
 import os
 import re
 import subprocess
@@ -55,6 +63,19 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests", "smoke"))
 from protocol import FORBIDDEN_FALSIFIER_EXITS, in_shard, parse_shard  # noqa: E402,F401
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from check_exit_code_readme import exit_code_sites  # noqa: E402
+
+MESSAGES_PATH = os.path.join(ROOT, "tests", "smoke", "falsifier_messages.json")
+
+
+def load_messages(path=MESSAGES_PATH):
+    """{piece: {flag: message fragment}} for shared-code falsifiers (#603)."""
+    if not os.path.isfile(path):
+        return {}
+    with io.open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    return {k: v for k, v in data.items() if not k.startswith("_")}
 
 SHOWCASE = os.path.join(ROOT, "showcase")
 
@@ -210,12 +231,43 @@ def misnamed_pieces(showcase=None):
     return out
 
 
+def expected_text(src, flag, recorded):
+    """What a falsifier's run must print besides its code: the script's own
+    "--flag is the designed fail" text, else the recorded fragment, else None."""
+    return designed_fail_marker(src, flag) or recorded.get(flag)
+
+
+def check_messages(name, src, falsifiers, recorded):
+    """A falsifier whose code several checks return needs text that tells its
+    check from the others (#603); recorded text must be in the script."""
+    failures = []
+    sites = exit_code_sites(ast.parse(src))
+    for flag, (code, _target) in sorted(falsifiers.items()):
+        text = recorded.get(flag)
+        if text is not None and text not in src:
+            failures.append((name, f"{flag}: recorded message {text!r} is not in the script "
+                                   "(tests/smoke/falsifier_messages.json)"))
+        elif sites[code] > 1 and expected_text(src, flag, recorded) is None:
+            failures.append((name, f"{flag}: exit {code} is returned from {sites[code]} places; "
+                                   "end its check's message with "
+                                   f"'({flag} is the designed fail)' or record a fragment of it in "
+                                   "tests/smoke/falsifier_messages.json"))
+    for flag in sorted(set(recorded) - set(falsifiers)):
+        failures.append((name, f"{flag}: recorded in tests/smoke/falsifier_messages.json "
+                               "but not a falsifier in the README"))
+    return failures
+
+
 def check_static():
     failures, checked, pieces = list(misnamed_pieces()), 0, 0
     undocumented_only = []
     undocumented_pieces = []
+    messages = load_messages()
     for name, readme, script in piece_paths():
         falsifiers, exits = parse_readme(readme)
+        if falsifiers:
+            with io.open(script, encoding="utf-8") as fh:
+                failures += check_messages(name, fh.read(), falsifiers, messages.get(name, {}))
         if not falsifiers:
             if name in KNOWN_UNDOCUMENTED:
                 undocumented_pieces.append(name)
@@ -258,17 +310,52 @@ def check_static():
 RUN_TIMEOUT = 900  # seconds per Blender run, matching tests/smoke/run_example.py
 
 
+def designed_fail_marker(src, flag):
+    """The text a falsifier's own check prints, when the script names it.
+
+    Many pieces end a check's message with "(--flag is the designed fail)".
+    Where the script carries that text for ``flag``, a run that exits with
+    the declared code but lacks it came through a sibling check that shares
+    the code (#603), so the sweep requires it. None when the script does not
+    name the flag in a message: such falsifiers are still judged by code
+    alone.
+    """
+    marker = f"{flag} is the designed fail"
+    return marker if marker in src else None
+
+
+def last_error_line(out):
+    # Pieces print "FAIL[code]: ..."; examples print "ERROR: ...".
+    lines = [ln.strip() for ln in out.splitlines() if "FAIL[" in ln or "ERROR" in ln]
+    return lines[-1][:200] if lines else ""
+
+
+def judge(want, got, out, marker):
+    """(ok, detail) for one falsifier run."""
+    if got != want:
+        return False, f"declared exit {want} but exited {got}"
+    if marker is not None and marker not in out:
+        return False, (f"exited {want} as declared, but not from the targeted check: "
+                       f"output lacks '{marker}' (got: {last_error_line(out) or 'no ERROR line'})")
+    return True, ""
+
+
 def check_runtime(blender, only=None, shard=None):
     failures, checked = [], 0
+    messages = load_messages()
     for index, (name, readme, script) in enumerate(piece_paths()):
         if only and name not in only:
             continue
         if not in_shard(index, shard):
             continue
         falsifiers, _exits = parse_readme(readme)
+        with io.open(script, encoding="utf-8") as fh:
+            src = fh.read()
         for flag, (want, _target) in sorted(falsifiers.items()):
             checked += 1
+            marker = expected_text(src, flag, messages.get(name, {}))
             started = time.monotonic()
+            out = ""
             try:
                 proc = subprocess.run(
                     [blender, "--background", "--python-exit-code", "1", "--python", script,
@@ -277,18 +364,18 @@ def check_runtime(blender, only=None, shard=None):
                     timeout=RUN_TIMEOUT,
                 )
                 got = proc.returncode
+                out = (proc.stdout + proc.stderr).decode("utf-8", errors="replace")
             except subprocess.TimeoutExpired:
                 # subprocess.run kills Blender on expiry; record it and move on so
                 # one hang cannot stall the weekly sweep.
                 got = f"timeout after {RUN_TIMEOUT}s"
-            status = "ok" if got == want else "MISMATCH"
+            ok, detail = judge(want, got, out, marker)
             secs = time.monotonic() - started
-            print(f"  {status:9} {name} {flag}: want {want}, got {got} ({secs:.0f}s)",
-                  flush=True)
-            if got != want:
-                failures.append(
-                    (name, f"{flag} declared exit {want} but exited {got}")
-                )
+            how = "code+message" if marker else "code"
+            print(f"  {'ok' if ok else 'MISMATCH':9} {name} {flag}: want {want} ({how}), "
+                  f"got {got} ({secs:.0f}s) {last_error_line(out)}", flush=True)
+            if not ok:
+                failures.append((name, f"{flag} {detail}"))
     return failures, checked
 
 

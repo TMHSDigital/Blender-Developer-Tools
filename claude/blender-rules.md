@@ -11,17 +11,53 @@ Flag bmesh.new() calls without a paired bm.free() in a try/finally block. Blende
 
 Applies to: `**/*.py`. Full rule: [`rules/always-free-bmesh.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/always-free-bmesh.mdc).
 
+## branch-compositor-node-tree
+
+Flag `scene.node_tree` (the compositor's tree) outside a version branch. It is gone in 5.x (AttributeError); 5.x composites through a node group in `scene.compositing_node_group`, which 4.5 LTS does not have. See the compositor-nodes skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-compositor-node-tree.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-compositor-node-tree.mdc).
+
 ## branch-eevee-engine-id
 
 Flag `render.engine = 'BLENDER_EEVEE_NEXT'` or `= 'BLENDER_EEVEE'` written without a version branch. EEVEE Next used the id 'BLENDER_EEVEE_NEXT' on 4.2 through 4.5 LTS and took back 'BLENDER_EEVEE' in 5.0; each id raises TypeError (enum not found) on the other side. Branch on bpy.app.version >= (5, 0, 0). See the procedural-materials-and-shaders skill.
 
 Applies to: `**/*.py`. Full rule: [`rules/branch-eevee-engine-id.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-eevee-engine-id.mdc).
 
+## branch-grease-pencil-datablocks
+
+Flag `bpy.data.grease_pencils` and `bpy.data.grease_pencils_v3` with no `bpy.app.version` branch. On 4.5 LTS `grease_pencils` holds legacy GPencil (silently the wrong type for v3 code) and v3 lives in `grease_pencils_v3`; on 5.x v3 took the `grease_pencils` name and `grease_pencils_v3` is gone. See the grease-pencil-v3 skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-grease-pencil-datablocks.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-grease-pencil-datablocks.mdc).
+
+## branch-new-effect-length
+
+Flag `new_effect(..., frame_end=...)` and `new_effect(..., length=...)` outside a version branch. 4.5 LTS accepts only `frame_end` and 5.x only `length`, so either unbranched call raises TypeError on the other line. See the vse-python skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-new-effect-length.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-new-effect-length.mdc).
+
+## branch-use-nodes
+
+Flag `material.use_nodes = True` (also worlds and lights) outside a `bpy.app.version < (5, 0, 0)` branch. On 5.x every material already has its node tree and the setter is deprecated (DeprecationWarning, removal planned), while on 4.5 LTS a new material has no node tree until you set it. See the procedural-materials-and-shaders skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/branch-use-nodes.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/branch-use-nodes.mdc).
+
 ## no-bgl
 
 Flag `import bgl` and any `bgl.` call. The `bgl` OpenGL wrapper was deprecated in 3.x and is gone in Blender 5.x (`importlib.util.find_spec('bgl')` is `None` on 5.0, 5.1 and 5.2), so an add-on that imports it fails to register. Draw with the `gpu` module, `gpu.state` and `gpu_extras.batch` instead; see the gpu-drawing-and-overlays skill.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-bgl.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-bgl.mdc).
+
+## no-blf-size-dpi
+
+Flag `blf.size(font_id, size, dpi)`. The dpi argument was removed in 4.0, so the three-argument call raises TypeError on 4.5 LTS and 5.x and the text overlay never draws. Call `blf.size(font_id, size)`. See the gpu-drawing-and-overlays skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-blf-size-dpi.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-blf-size-dpi.mdc).
+
+## no-idprop-access-for-registered-props
+
+Flag `scene["my_prop"]`, `.get("my_prop")` and `"my_prop" in x.keys()` for a property the same file registers with `bpy.props` on a `bpy.types` class. On 5.x a registered property is no longer an ID property, so the subscript raises KeyError and `keys()` / `get()` silently miss it. Use attribute access, `property_unset` and `is_property_set`. See the custom-properties skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-idprop-access-for-registered-props.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-idprop-access-for-registered-props.mdc).
 
 ## no-legacy-action-fcurves
 
@@ -35,11 +71,29 @@ Flag `sequence_editor.sequences` and `.sequences_all`. Both are gone in Blender 
 
 Applies to: `**/*.py`. Full rule: [`rules/no-legacy-vse-sequences.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-legacy-vse-sequences.mdc).
 
+## no-name-test-for-evaluated-mesh
+
+Flag `==` / `!=` on the `.name` of an object or mesh that came from `evaluated_get`, `to_mesh` or `new_from_object`. On 5.2 the evaluated mesh keeps the original's name, so a name test can no longer tell evaluated from original data, and it fails silently. Track where the mesh came from instead. See the depsgraph-and-evaluated-data skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-name-test-for-evaluated-mesh.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-name-test-for-evaluated-mesh.mdc).
+
+## no-node-group-socket-new
+
+Flag `group.inputs.new(...)` and `group.outputs.new(...)` on a node group. Node groups lost `inputs` and `outputs` in 4.0 (AttributeError on 4.5 LTS and 5.x); sockets are made with `group.interface.new_socket(name, in_out=..., socket_type=...)`. See the geometry-nodes-python and procedural-materials-and-shaders skills.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-node-group-socket-new.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-node-group-socket-new.mdc).
+
 ## no-nodes-modifier-idprop-inputs
 
 Flag writing a Geometry Nodes modifier input as an ID property (`mod["Socket_2"] = value`, `mod[identifier] = value`) without a version branch. Blender 5.2 removed that form (it raises TypeError, id properties not supported for this type); 5.2+ writes `getattr(mod.properties.inputs, identifier).value`, which does not exist on 4.5 LTS or 5.1. Branch on bpy.app.version >= (5, 2, 0). See the geometry-nodes-python skill.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-nodes-modifier-idprop-inputs.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-nodes-modifier-idprop-inputs.mdc).
+
+## no-prefixed-gpu-builtin-shaders
+
+Flag `gpu.shader.from_builtin('3D_UNIFORM_COLOR')` and any other builtin shader name with a `2D_` or `3D_` prefix. Those names are rejected on 5.x (ValueError), so the draw handler dies; use the unprefixed name (`UNIFORM_COLOR`, `SMOOTH_COLOR`, `IMAGE`, ...). See the gpu-drawing-and-overlays skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-prefixed-gpu-builtin-shaders.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-prefixed-gpu-builtin-shaders.mdc).
 
 ## no-removed-normals-api
 
@@ -52,6 +106,12 @@ Applies to: `**/*.py`. Full rule: [`rules/no-removed-normals-api.mdc`](https://g
 Flag an export call on objects that still carry unapplied modifiers when the export arguments do not request evaluated geometry. The engine then receives the authored cage, not the modifier result.
 
 Applies to: `**/*.py`. Full rule: [`rules/no-unapplied-modifiers-on-export.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-unapplied-modifiers-on-export.mdc).
+
+## no-version-string-checks
+
+Flag `bpy.app.version_string` used in a comparison, slice, string method or number parse. It is display text ("4.5.14 LTS"), not semver, so string tests misorder versions and parsing it breaks on the suffix. Branch on the `bpy.app.version` tuple. See the porting-to-blender-5 skill.
+
+Applies to: `**/*.py`. Full rule: [`rules/no-version-string-checks.mdc`](https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/rules/no-version-string-checks.mdc).
 
 ## prefer-data-over-ops-in-loops
 
@@ -114,3 +174,8 @@ python tools/bpy_lint.py <file or directory> --json
 Exit 0 means no findings, 1 means findings (each names its rule and the skill
 that owns the fix), 2 is a usage error. For a finding that is intended, put
 `# bpy-lint: ignore[rule-name]` on that line or the line above, with the reason.
+
+A finding whose fix is a known rename names it. `--diff` prints, and `--fix`
+applies, the renames that are exact on both 4.5 LTS and 5.x (`.sequences` to
+`.strips` on a sequence editor, the 1:1 Principled socket renames); code that
+tests for the old name on purpose is left alone.

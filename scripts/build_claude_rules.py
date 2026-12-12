@@ -61,6 +61,16 @@ TOPICS = {
     "principled-v2-socket-names": "Principled v2 socket names",
     "no-nodes-modifier-idprop-inputs": "NodesModifier inputs on 5.2",
     "branch-eevee-engine-id": "the EEVEE engine id",
+    "no-idprop-access-for-registered-props": "registered props read as ID properties",
+    "branch-grease-pencil-datablocks": "grease_pencils vs grease_pencils_v3",
+    "no-name-test-for-evaluated-mesh": "evaluated-mesh name tests",
+    "no-version-string-checks": "version_string checks",
+    "no-prefixed-gpu-builtin-shaders": "2D_/3D_ builtin shader names",
+    "no-blf-size-dpi": "blf.size dpi",
+    "no-node-group-socket-new": "node group inputs.new",
+    "branch-use-nodes": "use_nodes on 5.x",
+    "branch-compositor-node-tree": "the compositor node tree on 5.x",
+    "branch-new-effect-length": "new_effect frame_end vs length",
 }
 
 
@@ -92,7 +102,9 @@ def parse(path: Path) -> tuple[str, list[str]]:
 # from an install, where Claude Code expands ${CLAUDE_PLUGIN_ROOT}; the others
 # are read from a checkout or from the plugin-dist clone the README names bdt/.
 LINT_PLUGIN = ('"${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint.py"',
-               "It ships with this plugin.")
+               "It ships with this plugin, whose hook also runs it after every Write or "
+               "Edit of a .py file that imports bpy and shows you its findings "
+               "(`BDT_LINT_HOOK=0` turns that off, #609).")
 LINT_CHECKOUT = ("tools/bpy_lint.py",
                  "The path is relative to the Blender Developer Tools checkout; give its "
                  "full path when you run it from another project.")
@@ -117,6 +129,11 @@ def lint_section(lint: tuple[str, str]) -> list[str]:
         "Exit 0 means no findings, 1 means findings (each names its rule and the skill",
         "that owns the fix), 2 is a usage error. For a finding that is intended, put",
         "`# bpy-lint: ignore[rule-name]` on that line or the line above, with the reason.",
+        "",
+        "A finding whose fix is a known rename names it. `--diff` prints, and `--fix`",
+        "applies, the renames that are exact on both 4.5 LTS and 5.x (`.sequences` to",
+        "`.strips` on a sequence editor, the 1:1 Principled socket renames); code that",
+        "tests for the old name on purpose is left alone.",
         "",
     ]
 
@@ -153,8 +170,11 @@ def outputs() -> dict[Path, str]:
             COPILOT_OUT: COPILOT_FRONT + generic}
 
 
-def main() -> int:
-    if "--check" in sys.argv:
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="exit 1 if a generated copy is stale")
+    if ap.parse_args(argv).check:
         stale = []
         for path, new in outputs().items():
             old = path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.exists() else ""

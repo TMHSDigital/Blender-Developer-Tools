@@ -193,6 +193,8 @@ api_key = prefs.api_key
 
 `AddonPreferences` data persists in the user's preferences (`userpref.blend`), not the current document. Do not store per-document state here.
 
+`subtype='PASSWORD'` only masks the field on screen: the key is saved in plain text in `userpref.blend`. For a real secret, add `options={'SKIP_SAVE'}` so it is never written, and read it from an environment variable or the OS keyring at run time instead of asking the user to paste it into preferences.
+
 ## Why "just use Python attributes" does not work
 
 ```python
@@ -208,6 +210,7 @@ This is a frequent AI mistake when generating quick scripts. Always wrap state i
 
 1. **Assignment form for properties**:
 
+   <!-- bpy-lint: wrong -->
    ```python
    class Bad(bpy.types.PropertyGroup):
        intensity = bpy.props.FloatProperty(default=0.5)  # silently broken

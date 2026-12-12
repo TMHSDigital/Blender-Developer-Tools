@@ -177,6 +177,13 @@ def check() -> list[str]:
             if not EXCLUDE_NEWER.match(newer):
                 errors.append(f"{rel} server {name!r} must pass --exclude-newer <date> so its "
                               "dependencies resolve to what was reviewed with the pin (#484)")
+            # The README's add-on install step must point at the same reviewed
+            # commit as the server pin (#577), not upstream's default branch.
+            pin = src.partition("@")[2].partition("#")[0]
+            readme = (root / "README.md").read_text(encoding="utf-8")
+            if pin and f"/src/commit/{pin}/addon/" not in readme:
+                errors.append(f"README.md must link the MCP add-on at the pinned commit {pin} "
+                              f"(https://projects.blender.org/lab/blender_mcp/src/commit/{pin}/addon/...)")
     return errors
 
 

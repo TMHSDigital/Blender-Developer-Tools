@@ -63,7 +63,10 @@ def problems(report, exit_code, lods=None, collider=None, error=None):
     lod_list = report.get("lods") if isinstance(report.get("lods"), list) else []
     if lods is not None and len(lod_list) != lods:
         out.append(f"{len(lod_list)} lods, expected {lods}")
-    if collider is not None:
+    if collider == "none":
+        if report.get("collider") is not None:
+            out.append(f"collider is {report.get('collider')!r}, expected null for --collider none")
+    elif collider is not None:
         col = report.get("collider")
         kind = col.get("kind") if isinstance(col, dict) else None
         if kind != collider:

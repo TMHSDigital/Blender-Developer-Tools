@@ -18,7 +18,7 @@ on exactly one keycap, the front-right "enter" key.
 
 ``--one-cell`` builds a 1x1 grid and still asserts 3x3 realized topology,
 so eight keycaps are missing and the count gate (exit 4) fails. That is
-the falsifier (``--same-axis`` in export-preset-axis).
+the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:
@@ -335,10 +335,6 @@ def check(obj):
 
 # ---------------------------------------------------------------- render
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 CASE_H = 0.68          # case top surface
 PLATE_Z = 0.30         # recessed plate the switches sit on
 CASE_CY = 0.62         # case centre is pushed back to hold the knob strip
@@ -610,18 +606,9 @@ def render_still(obj, src, path, engine):
     track.track_axis = 'TRACK_NEGATIVE_Z'
     track.up_axis = 'UP_Y'
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 64
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # Standard, not AgX: AgX washes the cobalt case and the orange accent
     # toward pastel (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=64, eevee_samples=64)
 
     # Layer 1 framing gate (exit 10) and asset-quality floors (exit 11) run
     # before the beauty render so a defective composition ships no artifact.

@@ -32,7 +32,7 @@ Two further hazards surfaced while authoring and are witnessed here:
   (T1/T2) that owns no mosaic cell, on channels directly under GC.
 
 ``--swap-inputs`` wires GC as T2 -> T1 and still asserts T1 -> T2. That is
-the falsifier (``--same-axis`` in export-preset-axis). ``--check-pixels``
+the falsifier. ``--check-pixels``
 remains a second witness, not a falsifier.
 
 The check builds a deterministic cut list, asserts every span against its
@@ -48,6 +48,7 @@ tiny render (cell colors and input consumption), the way CI does:
     blender --background --python vse_cut_list.py -- --check-pixels
     blender --background --python vse_cut_list.py -- --output vse.png
 """
+import atexit
 import bpy, sys, os, math, argparse, tempfile, warnings, shutil
 import mathutils
 
@@ -314,6 +315,7 @@ def check_roundtrip():
     """Save, reload, and re-assert: frame ranges, wiring, and transforms
     must survive the .blend serialization round-trip."""
     tmp = tempfile.mkdtemp(prefix="vse_cut_list_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     path = os.path.join(tmp, "cutlist.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
@@ -726,7 +728,7 @@ def near(got, want, tol):
     return all(abs(g - w) <= tol for g, w in zip(got, want))
 
 
-def check_pixels(engine):
+def check_pixels(engine, recolor_a=False):
     """Compositing witness on a tiny render: cell centers carry their strip
     colors, the cross cell is the blend (neither source), and a margin point
     is stage-dark — if T1 composited independently it would be crimson.
@@ -742,6 +744,8 @@ def check_pixels(engine):
     sc.render.resolution_x = PXW
     sc.render.resolution_y = PXH
     build_cut_list(sc, pix=PXW / RENDER_W)
+    if recolor_a:  # falsifier: only the rendered pixels can see this
+        strips_coll(sc.sequence_editor).get("A").color = C_RGB
     if bpy.app.version >= (5, 2, 0):
         a = strips_coll(sc.sequence_editor).get("A")
         if (a.width, a.height) != (PXW, PXH):
@@ -752,13 +756,15 @@ def check_pixels(engine):
             )
     build_stage(bpy.data.scenes["Stage"])
     tmp = tempfile.mkdtemp(prefix="vse_pixels_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     path = os.path.join(tmp, "px.png")
     if not render_frame(sc, path, engine, PXW, PXH):
         return fail("pixel-check render produced no file", 12)
     img = bpy.data.images.load(path)
-    if (img.size[0], img.size[1]) != (PXW, PXH):
+    size = (img.size[0], img.size[1])  # read before remove(): the datablock goes with it
+    if size != (PXW, PXH):
         bpy.data.images.remove(img)
-        return fail(f"pixel-check size {tuple(img.size)} != {(PXW, PXH)}", 12)
+        return fail(f"pixel-check size {size} != {(PXW, PXH)}", 12)
     px = img.pixels[:]
     bpy.data.images.remove(img)
 
@@ -816,6 +822,10 @@ def main():
         help="also assert the compositing contract on a tiny render",
     )
     p.add_argument(
+        "--recolor-a", action="store_true",
+        help="falsifier for --check-pixels: paint strip A amber after building it",
+    )
+    p.add_argument(
         "--swap-inputs", action="store_true",
         help="falsifier: GC T2 -> T1, still assert T1 -> T2",
     )
@@ -826,7 +836,7 @@ def main():
         return code
     if args.check_pixels:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        code = check_pixels(args.engine)
+        code = check_pixels(args.engine, recolor_a=args.recolor_a)
         if code != 0:
             return code
     if args.output:

@@ -17,10 +17,26 @@ Targets Blender 4.5 LTS and 5.x.
   every property bound on an ID type (Scene, Object, Armature, Image, ...)
   or on one of the non-ID types its `EXTRA_OWNERS` lists (bones, view
   layers, nodes); add a type there if you bind on something else.
-- `.github/workflows/blender.yml` -- CI on Blender 4.5 LTS and 5.2 LTS:
-  builds the package and runs the round-trip (see Continuous integration).
+- `tests/bpy_lint.py` -- the Blender Developer Tools linter (stdlib, no
+  Blender): flags the 4.x-to-5.x breaks and anti-patterns its rules name.
+  Run `python tests/bpy_lint.py .`; silence a reviewed hit with
+  `# bpy-lint: ignore[rule-name] <why>`.
+- `.github/workflows/blender.yml` -- CI: lints the add-on, then on Blender
+  4.5 LTS and 5.2 LTS builds the package and runs the round-trip (see
+  Continuous integration).
 
 ## Use the template
+
+One command does steps 1 to 3 below (it copies the template, renames every
+identifier, and prints the round-trip to run next):
+
+```bash
+python tools/new_addon.py --id my_tool --name "My Tool" --prefix MYT --dest ./my_tool \
+    --maintainer "Your Name <you@example.org>"
+```
+
+Still review `license`, `tags`, `version`, `website` and
+`blender_version_min` by hand. To do it all by hand instead:
 
 1. Copy the directory to your add-on path under a new name. Pick an
    `id` (Python identifier, no hyphens) that is unique in your namespace.
@@ -74,9 +90,11 @@ or distribute directly. The manifest's `[build] paths_exclude_pattern` keeps
 ## Continuous integration
 
 Put this directory at the root of your add-on's repository and
-`.github/workflows/blender.yml` runs on every push and pull request. For each
-of Blender 4.5 LTS and 5.2 LTS it resolves the newest point release, checks
-the download against blender.org's published sha256, caches it, then:
+`.github/workflows/blender.yml` runs on every push and pull request. A `lint`
+job runs `tests/bpy_lint.py --format github .`, so each finding shows as an
+annotation on its line. Then for each of Blender 4.5 LTS and 5.2 LTS it
+resolves the newest point release, checks the download against blender.org's
+published sha256, caches it, then:
 
 1. `blender --command extension build`: build, not just validate, because
    build also checks the files it packs;

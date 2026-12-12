@@ -35,6 +35,8 @@ check. Pass --output to also render a still:
     blender --background --python export_preset_axis.py -- --output p.png
     blender --background --python export_preset_axis.py -- --same-axis
 """
+import atexit
+import shutil
 import argparse
 import itertools
 import json
@@ -387,6 +389,7 @@ def check(src, same_axis):
         return 3, None, None
 
     tmp = tempfile.mkdtemp(prefix="export_preset_axis_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     preset_path = os.path.join(tmp, "preset.gltf").replace("\\", "/")
     zup_path = os.path.join(tmp, "zup.gltf").replace("\\", "/")
     zup_kwargs = dict(ZUP_KWARGS)

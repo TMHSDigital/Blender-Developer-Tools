@@ -262,11 +262,40 @@ def check_use_nodes_gated(path: Path, root: Path) -> list[str]:
     return errors
 
 
+def check_temp_cleanup(path: Path, root: Path) -> list[str]:
+    """Every `x = tempfile.mkdtemp(...)` has an rmtree of `x` in the same
+    function, directly or via `atexit.register(shutil.rmtree, x, ...)`, so no
+    run leaves files behind (#574)."""
+    rel = path.relative_to(root).as_posix()
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+    errors = []
+    for fn in [tree, *(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef))]:
+        body = fn.body
+        made = [(n.targets[0].id, n.lineno) for st in body for n in ast.walk(st)
+                if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+                and ast.unparse(n.value.func).endswith("mkdtemp")
+                and isinstance(n.targets[0], ast.Name)]
+        if fn is tree:
+            made = [m for m in made if not any(
+                isinstance(d, ast.FunctionDef) and d.lineno <= m[1] <= d.end_lineno
+                for d in ast.walk(tree))]
+        removed = {a.id for st in body for c in ast.walk(st) if isinstance(c, ast.Call)
+                   and "rmtree" in ast.unparse(c) for a in [*c.args, *(k.value for k in c.keywords)]
+                   if isinstance(a, ast.Name)}
+        for name, line in made:
+            if name not in removed:
+                errors.append(f"{rel}:{line}: {name} = tempfile.mkdtemp() is never removed; "
+                              f"add atexit.register(shutil.rmtree, {name}, ignore_errors=True) "
+                              "or a try/finally rmtree (#574)")
+    return errors
+
+
 def check(root: Path = ROOT) -> list[str]:
     errors = []
     for path in scripts(root):
         errors += check_file(path, root)
         errors += check_widened_bulk_writes(path, root)
+        errors += check_temp_cleanup(path, root)
     for path in [*scripts(root), *sorted(root.glob("snippets/*.py"))]:
         errors += check_use_nodes_gated(path, root)
     for path in template_scripts(root):

@@ -62,8 +62,10 @@ CANONICAL = {
                      "the <3-vertex guard, which polygons never need"),
     "uv_stats": (7, "pairwise AABB overlap, plus a sorted sweep and a bucketed grid for "
                     "high-island pieces; the grid variant returns (..., 0.0, 0) on no UVs"),
-    "zfight_pairs": (9, "two algorithms: shell-aware coplanar test (from grindstone) and "
-                        "a centre-distance test that skips faces sharing a vertex"),
+    "zfight_pairs": (8, "the shell-aware plane test from grindstone, written six ways "
+                        "(candidates from a KD-tree or a grid, per-piece shell grouping), "
+                        "plus two copies of the old centre test in the pieces "
+                        "ZFIGHT_PENDING lists (#553)"),
     "wire_normal": (10, "the baked normal goes under a bump node where the piece has one, "
                         "and each piece finds that node its own way", "literals"),
     # #564: measurement helpers every budget rests on, at their measured counts.
@@ -119,6 +121,41 @@ WIDE = 8  # a name defined in this many pieces must be in one of the three sets 
 TRACKED = {**CANONICAL,
            **{name: (count, "small utility held at its measured variant count")
               for name, count in RATCHET.items()}}
+
+# Names a helper's every copy must use: the algorithm, not just its count.
+# The old z-fight test matched face centres within 0.1 mm, which never fires
+# on two bodies sharing a plane (showcase/README.md); every copy must test the
+# plane distance (#553).
+REQUIRED_NAMES = {"zfight_pairs": "COPLANAR_PLANE_EPS"}
+# Pieces still on the old test because the plane test finds real coplanar
+# cross-shell pairs in them, measured on Blender 5.2.1 LTS: each needs its
+# geometry fixed (and its hero and sheets re-rendered) before it can move.
+# Shrink only; a piece that leaves must report 0 pairs (#553).
+ZFIGHT_PENDING = {
+    "anvil": 952, "campfire": 50, "crate-stack": 265, "hand-pump": 46,
+    "market-stall": 32, "park-bench": 12, "shipping-crate": 10, "street-lantern": 74,
+    "treasure-chest": 33, "watchtower": 25, "water-trough": 8, "wheelbarrow": 24,
+    "wooden-barrel": 996, "wooden-bucket": 1777,
+}
+
+
+def missing_required_names() -> list[str]:
+    """`piece:function` for every copy of a REQUIRED_NAMES helper that lacks the name."""
+    out = []
+    for script in sorted(ROOT.glob("showcase/*/*.py")):
+        for node in ast.parse(script.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.FunctionDef) and node.name in REQUIRED_NAMES:
+                want = REQUIRED_NAMES[node.name]
+                has = any(isinstance(x, ast.Name) and x.id == want for x in ast.walk(node))
+                if node.name == "zfight_pairs" and script.parent.name in ZFIGHT_PENDING:
+                    if has:
+                        out.append(f"{script.parent.name}:{node.name} (uses {want}; "
+                                   "remove it from ZFIGHT_PENDING)")
+                    continue
+                if not has:
+                    out.append(f"{script.parent.name}:{node.name} (no {want})")
+    return out
+
 
 # Functions allowed to call bmesh.ops.convex_hull. Every one must be in CANONICAL.
 HULL_CALL = ("bmesh", "ops", "convex_hull")
@@ -204,6 +241,9 @@ def main(argv=None) -> int:
                 print(f"        {h} x{len(pieces)}: {names}")
                 if a.show == name:
                     print("\n".join("          " + l for l in pieces[0][1].splitlines()))
+    for where in missing_required_names():
+        drift = True
+        print(f"DRIFT {where}")
     for caller in unlisted_hull_callers():
         drift = True
         print(f"DRIFT {caller} calls bmesh.ops.convex_hull but is not in CANONICAL")

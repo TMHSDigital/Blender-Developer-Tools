@@ -555,6 +555,9 @@ def main():
     sc.render.resolution_x = args.width
     sc.render.resolution_y = int(args.width * 9 / 16)
     sc.render.image_settings.file_format = 'PNG'
+    # absolute: Blender resolves a relative filepath against the .blend, not
+    # the cwd the existence check below uses (see examples/turntable)
+    args.output = os.path.abspath(args.output)
     sc.render.filepath = args.output
     # AgX would desaturate the swatches toward pastel -- exactly the material
     # colors this example exists to show (docs/VISUAL-STYLE.md)

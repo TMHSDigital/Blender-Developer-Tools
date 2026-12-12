@@ -60,6 +60,14 @@ see the end of this file). Examples and showcase pieces have more gates
 
    `tests/smoke/run_example.py` is the single-run runner underneath it.
 
+   The templates' contracts are cases in `tests/smoke/template_cases.json`,
+   each with at least one falsifier per template:
+
+   ```bash
+   python tests/smoke/run_templates.py --blender PATH/TO/blender
+   python tests/smoke/run_templates.py --blender PATH/TO/blender --only pipeline-missing-input
+   ```
+
 ## Repository Structure
 
 This repo is a content collection (skills, rules, snippets, templates, examples, and showcase pieces) for Blender Python development. There is no runtime and no MCP server of its own; `live-session/mcp.json` only registers the upstream Blender Lab MCP server for the opt-in `blender-live-session` plugin, pinned to a commit (plus `--exclude-newer`) that `tests/check_manifest_meta.py` requires and `tests/check_mcp_server.py` exercises. Headless checks run through `tests/smoke/run_example.py`; CI validates frontmatter, syntax, and aggregate counts.
@@ -157,8 +165,11 @@ showcase/
 An example is a runnable headless script that asserts one API contract and
 exits non-zero when it breaks. The full procedure, render standard and gates
 are in [`docs/new-example-prompt.md`](docs/new-example-prompt.md) and
-`CLAUDE.md` § Examples; copy the anatomy of `examples/bmesh-gear/`. Every
-example needs:
+`CLAUDE.md` § Examples; copy the anatomy of `examples/bmesh-gear/`.
+`python scripts/new_example.py NAME --skills skill-a,skill-b` starts one: it
+writes a runnable check-only skeleton (one check, one falsifier, the README
+exit table) and wires the catalog row, `examples/skills.json` and the index,
+then prints what is left. Every example needs:
 
 1. `examples/<kebab-name>/` with the script and a README that has an exit-code
    table (`0` pass, `1` uncaught exception, `2` argparse usage, checks from
@@ -180,7 +191,7 @@ example needs:
    `python scripts/render_hero.py --blender PATH --only NAME` writes all three
    webps. A **check-only** example skips this step and stays out of
    `gallery.json`.
-5. Update the README example count (`validate-counts`).
+5. Run `python tests/check_counts.py --fix` to update every stated count (`validate-counts`).
 
 ## Adding a Showcase Piece
 
@@ -197,8 +208,8 @@ budget conformance, never an API contract.
 3. Add a `showcase/gallery.json` `pieces[]` entry, including an `alt`: one
    sentence saying what the still shows (the generator fails without it).
    Render a still, and run `python scripts/build_gallery.py`. Do not hand-edit `docs/gallery/` HTML.
-4. Update the README showcase-piece count. `validate-counts` checks it
-   separately from the example total.
+4. Run `python tests/check_counts.py --fix` to update the showcase-piece
+   counts. `validate-counts` checks them separately from the example total.
 
 ## Blender Version Targeting
 
@@ -306,8 +317,8 @@ guard. Uniform across the examples. `1` means crashed, never a named check.
 **Smoke protocol.** Owned by `tests/` and the runner, not by product check
 tables. `0` pass, `1` fail (`tests/smoke/run_example.py`,
 `tests/check_import_export_rules.py`), `77` skip (`tests/smoke/canary_skip.py`,
-and the product scripts that self-skip: `examples/gn-bundle-roundtrip/`,
-`examples/exit-pre-sidecar/`). A script under test prints `SMOKE_SKIP:` and
+and the product scripts that self-skip below their catalog `min_version`:
+`examples/gn-bundle-roundtrip/`, `examples/exit-pre-sidecar/`, `examples/gpu-offscreen-draw/`). A script under test prints `SMOKE_SKIP:` and
 exits 77; the runner records SKIP and returns 0 so the YAML step stays green.
 
 **Version-gated falsifiers.** A falsifier for a cross-version removal or
@@ -320,6 +331,8 @@ binaries. It differs from every other falsifier in the tree (for example
 Do not "fix" these flags to fail unconditionally. The examples that behave
 this way:
 
+- `examples/gn-modifier-inputs/`, `examples/cross-version-property-delete/`,
+  `examples/bake-normal-high-to-low/` (their catalog falsifiers carry `min_version`)
 - `examples/vse-linear-modifiers/` (`--assume-present`)
 - `examples/gn-socket-rename/` (`--legacy-ids`)
 - `examples/eval-mesh-datablock-name/` (`--assume-distinct-names`)
@@ -336,14 +349,14 @@ The drift-check workflow enforces these on every push and PR.
 
 ## Aggregate Counts
 
-`README.md` declares aggregate counts (its first paragraph and overview table). The `validate-counts` job in `.github/workflows/validate.yml` enforces these substrings against the filesystem on every push and PR. Showcase pieces are counted separately from examples. When you add or remove content, update the README counts in the same commit.
+`README.md` declares aggregate counts (its first paragraph and overview table). The `validate-counts` job in `.github/workflows/validate.yml` enforces these substrings against the filesystem on every push and PR. Showcase pieces are counted separately from examples. When you add or remove content, run `python tests/check_counts.py --fix` in the same commit: it rewrites every stale count in the checked docs and adds or drops the skill and rule entries in `.cursor-plugin/plugin.json`. What it leaves is real writing: the README rule list entry, the CLAUDE.md table row and, for a new theme, the ROADMAP row.
 
 ## Pull Request Process
 
 1. **Update docs** if you change skill or rule lists, content counts, or versioning (`README.md`, `CLAUDE.md`, `ROADMAP.md` as appropriate). The release workflow rewrites `CHANGELOG.md`, `CLAUDE.md` `**Version:**` line, and `ROADMAP.md` `**Current:**` line automatically when a `feat:` or `fix:` commit lands on `main`, so only edit those files for content beyond the version markers.
 2. **Open a PR** against `main` with a clear title and summary of changes.
-3. **Use Conventional Commits** for the PR title (and the squash-merge subject, which is what the release workflow scans). Prefixes: `feat:` (minor bump), `fix:` (patch bump), `feat!:` / `fix!:` / `BREAKING CHANGE` (major bump from 1.0 on; a minor before 1.0, where 1.0.0 needs a `Release-As: 1.0.0` footer), `chore:` / `docs:` / `ci:` / `refactor:` (no release — the workflow runs and exits without tagging). A mixed range still releases if any commit since the last tag is a `feat:`/`fix:`. `[skip ci]` remains an optional override and is no longer required to avoid a release for non-release commits.
-4. **Respond to review** feedback; CI must pass before merge. Documentation-only and chore changes do not trigger a release.
+3. **Use Conventional Commits** for the PR title (and the squash-merge subject, which is what the release workflow scans). Prefixes: `feat:` (minor bump), `fix:` (patch bump), `feat!:` / `fix!:` / `BREAKING CHANGE` (major bump from 1.0 on; a minor before 1.0, where 1.0.0 needs a `Release-As: 1.0.0` footer), `chore:` / `docs:` / `ci:` / `refactor:` (no release — the workflow runs and exits without tagging — unless a patch release is also cut when plugin content changed since the last tag, whatever the commit type (the paths `scripts/build_plugin_dist.py --list-paths` prints; `.github/scripts/plugin-content-changed.sh`)). A mixed range still releases if any commit since the last tag is a `feat:`/`fix:`. `[skip ci]` remains an optional override and is no longer required to avoid a release for non-release commits.
+4. **Respond to review** feedback; CI must pass before merge. Documentation-only and chore changes do not trigger a release unless they touch plugin content (see above).
 
 ## Developer Certificate of Origin and Inbound License Grant
 
@@ -367,7 +380,7 @@ Signing is done at commit time:
 git commit -s -m "feat: add new skill"
 ```
 
-The GitHub DCO App enforces this on every PR.
+No CI check enforces the sign-off today; reviewers check for the `Signed-off-by` trailer before merging.
 
 For the full inbound/outbound model and rationale, see [`standards/licensing.md`](https://github.com/TMHSDigital/Developer-Tools-Directory/blob/main/standards/licensing.md) in the Developer-Tools-Directory meta-repo.
 

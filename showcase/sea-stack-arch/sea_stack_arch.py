@@ -270,6 +270,9 @@ LIFT_FOAM = 0.020
 PERCH_BAND = 0.003
 # Cover: rooted in the turf or the top bed
 ROOT_BAND = (0.004, 0.050)
+# Every blade, stalk and cushion the cover plan places on the two tops has a
+# root (the README's cover budget); a piece lost from the mesh fails exit 29.
+N_COVER_ROOTS = 324
 FLOAT_COVER = 0.050
 # Ragged: the share of the rock's walls squared to its column's axes
 TIDY_ANG = 5.0
@@ -3480,19 +3483,19 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
     print(f"measured shells={len(cls['all'])} beds={got_beds} talus={len(cls['talus'])} "
           f"boulders={len(cls['boulders'])} pebbles={len(cls['pebbles'])} foam={n_foam} pools={len(cls['pools'])} "
           f"turf={len(cls['turf'])} cover={len(cls['cover'])}")
-    print(f"measured bites min={min(bites):.4f} max={max(bites):.4f} n={len(bites)} "
+    print(f"measured bites min={min(bites, default=math.nan):.4f} max={max(bites, default=math.nan):.4f} n={len(bites)} "
           f"lintel={[(k, round(d, 4)) for k, d in lintel]}")
-    print("measured seal " + " ".join(f"{k}:{min(v):.4f}/{sum(1 for b in v if b >= SEAL_EPS)}"
+    print("measured seal " + " ".join(f"{k}:{min(v, default=math.nan):.4f}/{sum(1 for b in v if b >= SEAL_EPS)}"
                                       for k, v in seals.items()))
     print(f"measured aperture width={ap_w:.4f} height={ap_h:.4f}")
-    print(f"measured level tilt max={max(tilts):.4f}deg n={len(tilts)} spread={spread:.5f}")
+    print(f"measured level tilt max={max(tilts, default=math.nan):.4f}deg n={len(tilts)} spread={spread:.5f}")
     print("measured notch " + " ".join(f"{k}{layer}:{d:.4f}" for k, layer, d in notches))
     print(f"measured water median={w_med:.5f} excursion={w_exc:.5f} pools_flat="
           f"{[round(p, 5) for p in pool_flat]} enclose={enclose:.5f} n={n_rim}")
     print(f"measured foam dev={foam_dev:.5f} tuck={foam_tuck:.5f} loops={n_foam}")
     print(f"measured stack tip_margin={tip:.4f} centre=({s_c.x:.3f},{s_c.y:.3f},{s_c.z:.3f}) vol={s_vol:.4f}")
-    print(f"measured loose rest min={min(rest):.4f} max={max(rest):.4f} n={n_rocks} overlaps={pairs}")
-    print(f"measured cover roots min={min(roots):.4f} max={max(roots):.4f} n={len(roots)} loose={loose}")
+    print(f"measured loose rest min={min(rest, default=math.nan):.4f} max={max(rest, default=math.nan):.4f} n={n_rocks} overlaps={pairs}")
+    print(f"measured cover roots min={min(roots, default=math.nan):.4f} max={max(roots, default=math.nan):.4f} n={len(roots)} loose={loose}")
     print(f"measured tidy share={tidy:.4f}")
 
     if not (BASE_TRIS_MIN <= base_tris <= BASE_TRIS_MAX):
@@ -3528,10 +3531,10 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
     n_pairs = sum(1 for k in COLUMN_ORDER for layer in COLUMNS[k]["layers"] if not HARD[layer]
                   for o in (layer - 1, layer + 1) if o in COLUMNS[k]["layers"]
                   or (o == LINTEL_LAYER and k in ("A", "B")))
-    if (len(bites) != n_pairs or len(lintel) != 2 or min(bites) < BED_BITE[0]
-            or max(bites) > BED_BITE[1]):
-        return (fail(f"beds bite: {len(bites)}/{n_pairs} joints, shallowest {min(bites):.4f} m, "
-                     f"deepest {max(bites):.4f} m (band {BED_BITE}); roof on the legs "
+    if (len(bites) != n_pairs or len(lintel) != 2 or min(bites, default=-math.inf) < BED_BITE[0]
+            or max(bites, default=math.inf) > BED_BITE[1]):
+        return (fail(f"beds bite: {len(bites)}/{n_pairs} joints, shallowest {min(bites, default=math.nan):.4f} m, "
+                     f"deepest {max(bites, default=math.nan):.4f} m (band {BED_BITE}); roof on the legs "
                      f"{[(k, round(d, 4)) for k, d in lintel]}", 17),) + none2
     if tip < TIP_MIN:
         return (fail(f"stack: mass centre {tip:.4f} m inside its footprint (min {TIP_MIN})", 19),) + none2
@@ -3544,8 +3547,8 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
         return (fail(f"aperture: clear width {ap_w:.4f} m (min {APER_W_MIN}), clear height "
                      f"{ap_h:.4f} m (min {APER_H_MIN})", 21),) + none2
     n_hard = sum(1 for k in COLUMN_ORDER for layer in COLUMNS[k]["layers"] if HARD[layer])
-    if len(tilts) != n_hard or max(tilts) > TILT_MAX_DEG or spread > LEVEL_TOL:
-        return (fail(f"bedding: {len(tilts)}/{n_hard} bed tops, steepest {max(tilts):.3f} deg "
+    if len(tilts) != n_hard or max(tilts, default=math.inf) > TILT_MAX_DEG or spread > LEVEL_TOL:
+        return (fail(f"bedding: {len(tilts)}/{n_hard} bed tops, steepest {max(tilts, default=math.nan):.3f} deg "
                      f"(max {TILT_MAX_DEG}), layer spread {spread:.5f} m (max {LEVEL_TOL})", 22),) + none2
     n_soft = sum(1 for k in COLUMN_ORDER for layer in COLUMNS[k]["layers"] if not HARD[layer])
     bad = [(k, layer, round(d, 4)) for k, layer, d in notches
@@ -3554,7 +3557,7 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
         return (fail(f"notch: {len(notches)}/{n_soft} soft beds, out of band {NOTCH_BAND}: {bad[:6]}",
                      23),) + none2
     if (abs(w_med - WATER_LEVEL) > LEVEL_EPS or not (RIPPLE_BAND[0] <= w_exc <= RIPPLE_BAND[1])
-            or len(pool_flat) != len(POOLS) or max(pool_flat) > POOL_FLAT):
+            or len(pool_flat) != len(POOLS) or max(pool_flat, default=math.inf) > POOL_FLAT):
         return (fail(f"water: median {w_med:.5f} m (level {WATER_LEVEL} +- {LEVEL_EPS}), ripple "
                      f"{w_exc:.5f} m (band {RIPPLE_BAND}), pools {pool_flat} (flat within "
                      f"{POOL_FLAT})", 24),) + none2
@@ -3565,13 +3568,14 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
         return (fail(f"foam: {n_foam}/3 lines, {foam_dev:.5f} m off the waterline (max {FOAM_BAND}),"
                      f" land edge {foam_tuck:.5f} m under the rock (min {FOAM_TUCK})", 26),) + none2
     n_loose = len(TALUS) + len(BOULDERS) + N_PEBBLES
-    if n_rocks != n_loose or min(rest) < PERCH_BAND:
-        return (fail(f"loose rock: {n_rocks}/{n_loose}, worst sector {min(rest):.4f} m under the "
+    if n_rocks != n_loose or min(rest, default=-math.inf) < PERCH_BAND:
+        return (fail(f"loose rock: {n_rocks}/{n_loose}, worst sector {min(rest, default=math.nan):.4f} m under the "
                      f"platform (min {PERCH_BAND})", 27),) + none2
     if pairs:
         return (fail(f"loose rock: {pairs} pairs overlap", 28),) + none2
-    if min(roots) < ROOT_BAND[0] or max(roots) > ROOT_BAND[1] or loose:
-        return (fail(f"cover: roots {min(roots):.4f}..{max(roots):.4f} m in the turf (band "
+    if (len(roots) != N_COVER_ROOTS or min(roots, default=-math.inf) < ROOT_BAND[0]
+            or max(roots, default=math.inf) > ROOT_BAND[1] or loose):
+        return (fail(f"cover: {len(roots)}/{N_COVER_ROOTS} roots, {min(roots, default=math.nan):.4f}..{max(roots, default=math.nan):.4f} m in the turf (band "
                      f"{ROOT_BAND}), {loose} pieces not joined to their top", 29),) + none2
     if tidy > TIDY_MAX:
         return (fail(f"ragged: {tidy:.4f} of the rock's walls squared to its axes (max {TIDY_MAX})",

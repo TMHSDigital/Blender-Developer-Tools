@@ -9,6 +9,8 @@ or a typo in a key set turns this file red instead.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -23,6 +25,7 @@ sys.path.insert(0, str(TESTS / "smoke"))
 import check_content_catalog as ccc  # noqa: E402
 import check_contact_sheets as ccs  # noqa: E402
 import check_counts  # noqa: E402
+import check_engine_id as cei  # noqa: E402
 import check_example_rules as cer  # noqa: E402
 import check_falsifier_targets as cft  # noqa: E402
 import check_helper_drift as chd  # noqa: E402
@@ -152,9 +155,223 @@ class SmokeCatalogTree(unittest.TestCase):
         self.assertEqual(pinned, [])
         self.assertEqual(single, [])
 
+    def test_showcase_check_shapes_count_and_showcase_rows_are_checked(self):
+        # #603: showcase checks return `(fail(msg, N),) + none2` or
+        # `fail(msg, N), None`; the old resolver saw neither, and it skipped
+        # showcase rows altogether.
+        src = (
+            "def fail(msg, code):\n    print(msg)\n    return code\n\n"
+            "def check(a, b, c):\n"
+            "    none2 = (None, None)\n"
+            "    if a:\n        return (fail('grounded zmin', 16),) + none2\n"
+            "    if b:\n        return fail('feet: 3 of 4', 16), None\n"
+            "    code = fail('bound', 17)\n"
+            "    if c:\n        return code\n"
+            "    return 0, None, None\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            write(root, "showcase/x/x.py", src)
+            sites = csc.exit_sites(root / "showcase/x/x.py")
+            row = self.row(script="showcase/x/x.py", falsifiers=[{"args": ["--b"], "expect_exit": 16}])
+            bare = csc.check_shared_exits(root, row)
+            row["falsifiers"][0]["expect_output"] = "feet: "
+            pinned = csc.check_shared_exits(root, row)
+        self.assertEqual(sites[16], 2, sites)
+        self.assertEqual(sites[0], 1, sites)
+        self.assertTrue(any("returned from 2 places" in m for m in bare), bare)
+        self.assertEqual(pinned, [])
+
     def test_row_for_missing_script(self):
         e = self.run_check([self.row(script="examples/x/renamed.py")])
         self.assertTrue(any("renamed.py does not exist" in m for m in e), e)
+
+
+class EngineId(unittest.TestCase):
+    """#560: check_engine_id judged two shapes and passed four others unjudged."""
+
+    NEW, OLD = "'BLENDER_EEVEE'", "'BLENDER_EEVEE_NEXT'"
+
+    def judge(self, src):
+        with tempfile.TemporaryDirectory() as td:
+            p = write(Path(td), "examples/x/x.py", "import bpy\n" + src)
+            with mock.patch.object(cei, "ROOT", td), contextlib.redirect_stdout(io.StringIO()):
+                return cei.check_file(str(p))
+
+    def shapes(self, new, old):
+        return {
+            "ternary": f"e = {new} if bpy.app.version >= (5, 0, 0) else {old}\n",
+            "resolver": (f"def eid():\n    if bpy.app.version >= (5, 0, 0):\n        return {new}\n"
+                         f"    return {old}\n"),
+            "statement": (f"if bpy.app.version >= (5, 0, 0):\n    e = {new}\n"
+                          f"else:\n    e = {old}\n"),
+            "bound-name resolver": (f"def eid():\n    v = bpy.app.version\n"
+                                    f"    return {new} if v >= (5, 0, 0) else {old}\n"),
+            "resolver with a parameter": (f"def eid(version):\n"
+                                          f"    return {new} if version >= (5, 0, 0) else {old}\n"),
+        }
+
+    def test_each_shape_is_judged_and_the_inversion_fails(self):
+        right, wrong = self.shapes(self.NEW, self.OLD), self.shapes(self.OLD, self.NEW)
+        for name in right:
+            with self.subTest(shape=name):
+                checked, _ex, fails = self.judge(right[name])
+                self.assertEqual((checked, fails), (1, []), fails)
+                checked, _ex, fails = self.judge(wrong[name])
+                self.assertTrue(fails, f"inverted {name} passed")
+
+    def test_an_unbranched_id_fails_unless_exempt(self):
+        _c, _e, fails = self.judge(f"bpy.context.scene.render.engine = {self.OLD}\n")
+        self.assertTrue(any("outside a version branch" in m for _p, _l, m in fails), fails)
+        _c, ex, fails = self.judge(
+            f"bad = {self.OLD}  # engine-id-exempt: asserts the wrong-era id is rejected\n")
+        self.assertEqual((ex, fails), (1, []))
+
+    def test_docstrings_and_comments_are_not_ids(self):
+        _c, _e, fails = self.judge('"""BLENDER_EEVEE_NEXT"""\n# \'BLENDER_EEVEE\'\n')
+        self.assertEqual(fails, [])
+
+
+class GateRejects(unittest.TestCase):
+    """#560: a gate with a bug passes everything; each Validate gate below must
+    reject at least one fixture. (Others have their own classes in this file.)"""
+
+    def tree(self, files):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        root = Path(td.name)
+        for rel, text in files.items():
+            write(root, rel, text)
+        return root
+
+    def test_import_export_rules_rejects_fbx_axis_on_gltf(self):
+        import check_import_export_rules as g
+        e = g.check_text("x.py", "bpy.ops.export_scene.gltf(filepath=p, axis_forward='-Z')\n")
+        self.assertTrue(any("axis_forward or axis_up" in m for m in e), e)
+
+    def test_render_gates_rejects_an_ungated_still(self):
+        import check_render_gates as g
+        root = self.tree({"examples/gallery.json": json.dumps({"examples": [{"dir": "examples/a"}]}),
+                          "showcase/gallery.json": json.dumps({"pieces": []}),
+                          "examples/a/a.py": "import bpy\n"})
+        with mock.patch.object(g, "ROOT", root):
+            e = g.check()
+        self.assertTrue(any("not gated by gallery_framing" in m for m in e), e)
+
+    def test_witnesses_rejects_a_stale_triangle_count(self):
+        import check_witnesses as g
+        root = self.tree({
+            "showcase/gallery.json": json.dumps({"pieces": [
+                {"name": "p", "witnessesFix": "Recomputed: 1,200 tris"}]}),
+            "showcase/p/README.md": "| Base triangles | 1000-1500 | 1,100 |\n"})
+        with mock.patch.object(g, "ROOT", root):
+            e = g.check()
+        self.assertTrue(any("witness says 1200 tris" in m for m in e), e)
+
+    def test_frontmatter_rejects_a_skill_without_name(self):
+        import check_frontmatter as g
+        root = self.tree({"skills/a/SKILL.md": "---\ndescription: x. Use when y.\n"
+                                               "standards-version: 1.0.0\n---\nbody\n"})
+        e = g.check(root)
+        self.assertTrue(any("'name' must be a non-empty string" in m for m in e), e)
+
+    def test_reference_sets_rejects_a_drifted_bullet(self):
+        import check_reference_sets as g
+        root = self.tree({"CLAUDE.md": "- **Contact-sheet gate:** currently `a`, `b`. More.\n"
+                                       "- **Asset-sheet gate:** currently `c`. More.\n"})
+        e = g.check(root)
+        self.assertTrue(any("'Contact-sheet gate' names" in m for m in e), e)
+
+    def test_asset_sheet_select_rejects_a_bad_regex(self):
+        import check_asset_sheet_select as g
+        e = g.select_errors("p", {"assetSelect": {"include": "(unclosed"}})
+        self.assertTrue(any("is not a regex" in m for m in e), e)
+        self.assertTrue(g.select_errors("p", None))
+
+    def test_skill_refs_rejects_an_unlinked_template(self):
+        import check_skill_refs as g
+        root = self.tree({"skills/a/SKILL.md": "no links\n", "templates/t/README.md": "x\n"})
+        self.assertEqual(g.unlinked_templates(root),
+                         ["templates/t is linked from no skill (link templates/t in its owning skill)"])
+
+    def test_skill_refs_rejects_a_bare_repo_path(self):
+        import check_skill_refs as g
+        root = self.tree({"skills/a/SKILL.md": "see `tools/bpy_lint.py`\n"})
+        with mock.patch.object(g, "ROOT", root), \
+                mock.patch.object(g, "files", lambda: [root / "skills/a/SKILL.md"]):
+            e = g.check()
+        self.assertTrue(any("bare repo path" in m for m in e), e)
+
+    def test_manifest_meta_rejects_a_diverged_description(self):
+        import check_manifest_meta as g
+        real = g.load
+
+        def load(rel):
+            data = real(rel)
+            if rel == ".claude-plugin/plugin.json":
+                data = dict(data, description="something else")
+            return data
+        with mock.patch.object(g, "load", load):
+            e = g.check()
+        self.assertTrue(any("differs from .cursor-plugin/plugin.json description" in m for m in e), e)
+
+    def test_site_links_rejects_a_missing_target_and_a_bare_img(self):
+        import check_site_links as g
+        root = self.tree({"index.html": '<a href="nope.html">x</a><img src="index.html">',
+                          "404.html": "<p>404</p>"})
+        saved = g.DOCS
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                code = g.main(["--root", str(root)])
+        finally:
+            g.DOCS = saved
+        self.assertEqual(code, 1)
+        self.assertIn("nope.html", out.getvalue())
+        self.assertIn("<img> without alt", out.getvalue())
+
+    def test_gallery_images_rejects_a_wrong_size_and_a_non_webp(self):
+        import check_gallery_images as g
+        import struct as st
+        # a lossy VP8 header for 640x360
+        vp8 = (b"RIFF" + st.pack("<I", 30) + b"WEBP" + b"VP8 " + st.pack("<I", 10)
+               + b"\x00\x00\x00" + b"\x9d\x01\x2a" + st.pack("<HH", 640, 360))
+        root = self.tree({"examples/gallery.json": json.dumps({"examples": [
+            {"name": "a", "hero": "h.webp", "preview": "p.webp"}]}),
+            "showcase/gallery.json": json.dumps({"pieces": []}), "p.webp": "not an image"})
+        (root / "h.webp").write_bytes(vp8)
+        with mock.patch.object(g, "ROOT", str(root)), contextlib.redirect_stdout(io.StringIO()) as out:
+            code = g.main()
+        self.assertEqual(code, 1)
+        self.assertIn("is 640x360, expected 1280x720", out.getvalue())
+        self.assertIn("not a RIFF/WEBP file", out.getvalue())
+
+    def test_contact_sheets_reject_a_missing_sheet(self):
+        # #579: the check walked existing sheets, so a missing one passed.
+        try:
+            import check_contact_sheets as g
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        root = self.tree({"h/a.webp": "x", "h/b.webp": "x", "sheets/a-contact-sheet.webp": "x",
+                          "assets/p.webp": "x"})
+        heroes = {"a": root / "h/a.webp", "b": root / "h/b.webp", "gone": root / "h/gone.webp"}
+        e = g.missing_sheets(heroes, root / "sheets", root / "assets", ["p", "q"])
+        self.assertEqual([m.split(":")[0] for m in e], ["b", "q"], e)
+
+    def test_contact_sheets_reject_a_tile_that_is_not_the_hero(self):
+        try:
+            from PIL import Image
+            import check_contact_sheets as g
+        except ImportError as exc:  # Pillow/numpy live in the uv environment
+            self.skipTest(str(exc))
+        root = self.tree({})
+        tw, th = g.TILE
+        sheet = Image.new("RGB", (tw + 2 * g.GAP, th + 2 * g.GAP), (0, 0, 0))
+        sheet.save(root / "s.webp")
+        Image.new("RGB", (64, 36), (255, 255, 255)).save(root / "h.webp")
+        same = Image.new("RGB", (64, 36), (0, 0, 0))
+        same.save(root / "same.webp")
+        self.assertGreater(g.tile_diff(root / "s.webp", root / "h.webp"), g.THRESHOLD)
+        self.assertLess(g.tile_diff(root / "s.webp", root / "same.webp"), g.THRESHOLD)
 
 
 class HelperDrift(unittest.TestCase):
@@ -193,6 +410,16 @@ class HelperDrift(unittest.TestCase):
             "b": 'def export_unity(path):\n    """Unity preset."""\n    # same body\n    return path\n',
         })
         self.assertEqual(code, 0, out)
+
+    def test_the_old_zfight_algorithm_fails(self):
+        # #553: a centre-distance z-fight test never fires on two bodies
+        # sharing a plane; every copy must test the plane distance.
+        plane = ("def zfight_pairs(me):\n    return sum(1 for d in me if abs(d) <= COPLANAR_PLANE_EPS)\n")
+        centre = ("def zfight_pairs(me):\n    return sum(1 for d in me if d * d <= ZFIGHT_EPS)\n")
+        self.assertEqual(self.run_check({"a": plane})[0], 0)
+        code, out = self.run_check({"a": plane, "b": centre})
+        self.assertEqual(code, 1, out)
+        self.assertIn("b:zfight_pairs (no COPLANAR_PLANE_EPS)", out)
 
     def test_a_widely_copied_untracked_helper_fails(self):
         src = "def brand_new_helper(x):\n    return x\n"
@@ -304,6 +531,35 @@ class Counts(unittest.TestCase):
             e = check_counts.check(root)
         self.assertTrue(any("snippets/s.py is 76 lines" in m for m in e), e)
 
+    def test_fix_rewrites_counts_and_syncs_the_cursor_manifest(self):
+        # #606: adding a skill or rule should not mean hand-editing every count.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for rel, text in (("skills/a/SKILL.md", "x"), ("skills/b/SKILL.md", "x"),
+                              ("skills/c/SKILL.md", "x"), ("rules/r.mdc", "x"),
+                              ("snippets/s.py", "a\nb\nc\nd\ne\n"), ("examples/e/README.md", "x"),
+                              ("examples/gallery.json", json.dumps({"examples": []})),
+                              (".cursor-plugin/plugin.json", json.dumps(
+                                  {"skills": ["skills/b/SKILL.md", "skills/gone/SKILL.md",
+                                              "skills/a/SKILL.md"], "rules": []}, indent=2) + "\n"),
+                              ("README.md", self.GOOD)):
+                write(root, rel, text)
+            (root / "CLAUDE.md").write_bytes(b"## Skills (2)\n\nAll 2 skills, CRLF kept.\r\n")
+            (root / "templates" / "t").mkdir(parents=True)
+            (root / "showcase").mkdir()
+            self.assertNotEqual(check_counts.check(root), [])
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = check_counts.main(["--root", str(root), "--fix"])
+            self.assertEqual(rc, 0, check_counts.check(root))
+            self.assertIn("3 skills, 1 rule", (root / "README.md").read_text(encoding="utf-8"))
+            self.assertEqual((root / "CLAUDE.md").read_bytes(),
+                             b"## Skills (3)\n\nAll 3 skills, CRLF kept.\r\n")
+            manifest = json.loads((root / ".cursor-plugin/plugin.json").read_text(encoding="utf-8"))
+            # existing order kept, the missing skill dropped, the new one appended
+            self.assertEqual(manifest["skills"], ["skills/b/SKILL.md", "skills/a/SKILL.md",
+                                                  "skills/c/SKILL.md"])
+            self.assertEqual(manifest["rules"], ["rules/r.mdc"])
+
 
 class ExampleRules(unittest.TestCase):
     def file_errors(self, src: str) -> list[str]:
@@ -311,6 +567,20 @@ class ExampleRules(unittest.TestCase):
             root = Path(td)
             p = write(root, "examples/x/x.py", src)
             return cer.check_file(p, root) + cer.check_use_nodes_gated(p, root)
+
+    def test_mkdtemp_without_cleanup_is_flagged(self):
+        # #574: eleven examples left their temp directories behind.
+        def errs(body):
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                p = write(root, "examples/x/x.py", "import tempfile, shutil, atexit\n" + body)
+                return cer.check_temp_cleanup(p, root)
+        leak = errs("def f():\n    tmp = tempfile.mkdtemp()\n    return tmp\n")
+        self.assertTrue(any("tmp = tempfile.mkdtemp() is never removed" in m for m in leak), leak)
+        self.assertEqual(errs("def f():\n    tmp = tempfile.mkdtemp()\n"
+                              "    atexit.register(shutil.rmtree, tmp, ignore_errors=True)\n"), [])
+        self.assertEqual(errs("def f():\n    tmp = tempfile.mkdtemp()\n    try:\n        pass\n"
+                              "    finally:\n        shutil.rmtree(tmp, ignore_errors=True)\n"), [])
 
     def test_per_vertex_loop_is_flagged(self):
         e = self.file_errors("for v in me.vertices:\n    v.co = (0, 0, 0)\n")
@@ -405,6 +675,7 @@ class ContactSheetCoverage(unittest.TestCase):
             out = root / "docs" / "gallery" / "contact-sheets"
             out.mkdir(parents=True)
             write(root, "docs/gallery/heroes/bare.webp", "x")
+            write(root, "showcase/gallery.json", json.dumps({"pieces": []}))
             gallery = [{"name": "bare", "hero": "docs/gallery/heroes/bare.webp"}]
             err = io.StringIO()
             with mock.patch.object(ccs, "entries", return_value=gallery), \

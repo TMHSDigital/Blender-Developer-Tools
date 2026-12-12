@@ -30,6 +30,8 @@ check. Pass --output to also render a still:
     blender --background --python degenerate_bevel_weld.py --                 # check only
     blender --background --python degenerate_bevel_weld.py -- --output b.png  # + render
 """
+import atexit
+import shutil
 import bpy, bmesh, sys, os, math, argparse, json, struct, tempfile
 from mathutils import Matrix, Vector
 
@@ -154,6 +156,7 @@ def export_glb(ob, path):
 
 def check(both_safe=False):
     tmp = tempfile.mkdtemp(prefix="bevelweld_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     safe = beveled_box(DIMS, SAFE_OFFSET)
     degen = beveled_box(DIMS, SAFE_OFFSET if both_safe else DEGEN_OFFSET)
 

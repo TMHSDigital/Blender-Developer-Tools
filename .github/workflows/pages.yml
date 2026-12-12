@@ -54,39 +54,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0   # the release range starts at the last tag
           sparse-checkout: |
             .github/scripts
             scripts/build_plugin_dist.py
       - id: decide
+        # Decide the way release.yml does, over the same range (the last tag to
+        # HEAD): a release-worthy subject, or plugin content changed (a patch,
+        # #350), means release.yml dispatches Pages after its version bump, so
+        # deploying here too would be the duplicate (#495). The push payload has
+        # no per-commit file lists, so the old jq over them read nothing and
+        # always deployed (#575).
         env:
           EVENT: ${{ github.event_name }}
-          COMMITS: ${{ toJSON(github.event.commits) }}
         run: |
-          deploy=true
-          if [ "$EVENT" = "push" ] && [ "$(echo "$COMMITS" \
-              | jq -j '.[].message + "\u0000"' \
-              | bash .github/scripts/bump-kind.sh)" != "none" ]; then
-            deploy=false
-            echo "Release-worthy push: release.yml dispatches Pages after the version bump."
-          elif [ "$EVENT" = "push" ]; then
-            # A push that touches plugin content also releases (a patch, #350),
-            # and that release dispatches Pages too, so deploying here would be
-            # the duplicate (#495). Shipped paths come from the dist build.
-            shipped=$(python3 scripts/build_plugin_dist.py --list-paths)
-            while IFS= read -r f; do
-              f="${f%$'\r'}"
-              while IFS= read -r p; do
-                p="${p%$'\r'}"
-                case "$f" in "$p"|"$p"/*)
-                  deploy=false
-                  echo "Plugin content changed ($f): release.yml dispatches Pages after the patch release." ;;
-                esac
-              done <<< "$shipped"
-              [ "$deploy" = false ] && break
-            done < <(echo "$COMMITS" | jq -r '.[] | (.added + .modified + .removed)[]')
+          set -euo pipefail
+          if [ "$EVENT" = "push" ]; then
+            bash .github/scripts/pages-deploy.sh | tee "$RUNNER_TEMP/gate.log"
+            tail -1 "$RUNNER_TEMP/gate.log" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" | tee -a "$GITHUB_OUTPUT"
           fi
-          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
-          echo "deploy=$deploy"
 
   build-and-deploy:
     needs: gate

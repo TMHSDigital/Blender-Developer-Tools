@@ -1,6 +1,6 @@
 """Write a fixture GLB for templates/ai-asset-pipeline-template/pipeline.py.
 
-    blender --background --python make_pipeline_glb.py -- OUT.glb [--radius R] [--parented]
+    blender --background --python make_pipeline_glb.py -- OUT.glb [--radius R] [--parented | --empty]
 
 Default: one UV sphere of radius R (1.0). --radius 1000 is the out-of-range
 units fixture (pipeline exit 8).
@@ -11,6 +11,8 @@ and two wheels, WheelL and WheelR, that share one mesh (users=2) and carry
 different rotations. tests/smoke/check_pipeline_glb.py then asserts the
 pipeline's lod0.glb keeps every part (world bbox == source) with its origin
 on the world minimum Z.
+
+--empty: one Empty and no mesh, the input pipeline.py rejects with exit 5.
 """
 import argparse
 import math
@@ -42,6 +44,7 @@ args = argparse.ArgumentParser()
 args.add_argument("out")
 args.add_argument("--radius", type=float, default=1.0)
 args.add_argument("--parented", action="store_true")
+args.add_argument("--empty", action="store_true")
 args = args.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -60,6 +63,8 @@ if args.parented:
     right.location = (-0.9, 0.0, -0.3)
     right.rotation_euler = (0.0, math.radians(-90.0), 0.4)
     assert wheel.users == 2, wheel.users
+elif args.empty:
+    link("Lonely", None)
 else:
     link("Fixture", mesh_from("Fixture", lambda bm: bmesh.ops.create_uvsphere(
         bm, u_segments=48, v_segments=24, radius=args.radius)))

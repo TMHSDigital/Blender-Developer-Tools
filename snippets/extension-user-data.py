@@ -40,10 +40,13 @@ def save_settings(data):
         json.dump(data, fh, indent=2)
 
 
-def fetch_if_allowed(url):
-    """Return the body of `url`, or None when the user has not allowed online access."""
+def fetch_if_allowed(url, max_bytes=1 << 20):
+    """Return the body of an https `url` (at most max_bytes), or None when the
+    user has not allowed online access. Other schemes (file:, http:) raise."""
+    if not url.lower().startswith("https://"):
+        raise ValueError(f"refusing non-https URL {url!r}")
     if not bpy.app.online_access:
         return None
     import urllib.request
     with urllib.request.urlopen(url, timeout=10) as response:
-        return response.read()
+        return response.read(max_bytes)

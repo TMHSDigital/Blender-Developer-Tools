@@ -39,6 +39,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -108,8 +109,9 @@ ASHLAR_FACES_MIN = 280
 ZMIN_EPS = 1e-4
 DOUBLES_EPS = 1e-5
 AREA_EPS = 1e-10
-ZFIGHT_EPS = 1e-4
-ZFIGHT_COS = 0.999
+COPLANAR_NORMAL_EPS = 1e-4
+COPLANAR_PLANE_EPS = 1e-4
+COPLANAR_CENTRE_MAX = 0.05
 LIFT_Z = 0.05
 PIER_Z_MAX = 1e-3
 PIERS_MIN = 2
@@ -662,47 +664,39 @@ def hygiene_audit(me):
 
 
 def zfight_pairs(me):
-    """Coplanar, near-coincident face pairs that share no vertex."""
-    data = [
-        (p.center.copy(), p.normal.copy(), frozenset(p.vertices))
-        for p in me.polygons
-    ]
-    cell = ZFIGHT_EPS
-    buckets = {}
-    for i, (c, _n, _v) in enumerate(data):
-        key = (
-            int(math.floor(c.x / cell)),
-            int(math.floor(c.y / cell)),
-            int(math.floor(c.z / cell)),
-        )
-        buckets.setdefault(key, []).append(i)
-    eps2 = ZFIGHT_EPS * ZFIGHT_EPS
-    count = 0
-    checked = set()
-    for (kx, ky, kz), members in buckets.items():
-        near = []
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for dz in (-1, 0, 1):
-                    near.extend(buckets.get((kx + dx, ky + dy, kz + dz), ()))
-        for i in members:
-            ci, ni, vi = data[i]
-            for j in near:
-                if j == i:
-                    continue
-                pair = (i, j) if i < j else (j, i)
-                if pair in checked:
-                    continue
-                checked.add(pair)
-                cj, nj, vj = data[j]
-                if (cj - ci).length_squared > eps2:
-                    continue
-                if abs(ni.dot(nj)) <= ZFIGHT_COS:
-                    continue
-                if vi & vj:
-                    continue
-                count += 1
-    return count
+    """Coplanar face pairs from *different shells* — the z-fighting budget.
+
+    Cross-shell, not merely share-no-vertex: two quads on one flat face of
+    a chamfered box share no vertex and are coplanar by construction.
+    Z-fighting is two separate bodies landing on one plane. Combinatorics
+    and constants copied from showcase/hay-bale (do not import across
+    pieces); candidate pairs come from a KD-tree range query at
+    COPLANAR_CENTRE_MAX.
+    """
+    owner = {}
+    for si, g in enumerate(shells(me)):
+        for vi in g:
+            owner[vi] = si
+    faces = [(p.normal.copy(), p.center.copy(), owner.get(p.vertices[0], -1))
+             for p in me.polygons]
+    kd = KDTree(len(faces))
+    for i, (_n, c, _s) in enumerate(faces):
+        kd.insert(c, i)
+    kd.balance()
+    hits = 0
+    for i, (ni, ci, si) in enumerate(faces):
+        for _co, j, _d in kd.find_range(ci, COPLANAR_CENTRE_MAX):
+            if j <= i:
+                continue
+            nj, cj, sj = faces[j]
+            if si == sj:
+                continue
+            if abs(abs(ni.dot(nj)) - 1.0) > COPLANAR_NORMAL_EPS:
+                continue
+            if abs(ni.dot(cj - ci)) > COPLANAR_PLANE_EPS:
+                continue
+            hits += 1
+    return hits
 
 
 def shells(me):

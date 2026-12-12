@@ -17,14 +17,31 @@
 # Env: GH_TOKEN, SHA, GITHUB_REPOSITORY. Optional: BEFORE (the push's previous
 # head, to diff the whole push), RANGE_BASE (the last release tag; unset skips
 # rule 4), GATE_EVENT (default push), GATE_TIMEOUT seconds
-# for Validate (default 1500), SMOKE_TIMEOUT seconds (default 5400: the smoke
-# job's 75-minute timeout-minutes plus 15 minutes for queueing), GATE_POLL
-# seconds (default 20).
+# for Validate (default 1500), SMOKE_TIMEOUT seconds (default 3600: the smoke
+# job's 45-minute timeout-minutes plus 15 minutes for queueing),
+# CONTENT_TIMEOUT seconds (default 2700: Content Smoke's 30 minutes plus 15),
+# GATE_POLL seconds (default 20). The three waits sum to 130 minutes at worst,
+# under the gate job's 135-minute timeout in release.yml, so a timeout here
+# prints its error instead of the job being cancelled (#575).
 set -euo pipefail
 
 repo="${GITHUB_REPOSITORY:?}"
 sha="${SHA:?}"
 event="${GATE_EVENT:-push}"
+
+# The release bot's own version bump is pushed with [skip ci], so GitHub starts
+# no push workflows for it and a gate on it would wait out GATE_TIMEOUT. That
+# is the SHA a workflow_dispatch on main runs on after a release whose later
+# steps failed (#547). Its parent is the commit CI tested; gate on that. Needs
+# the git history the workflow checks out (fetch-depth: 0); without it the SHA
+# is used as given.
+bump_re='^chore: bump version to [0-9][0-9.]* \[skip ci\]$'
+if subject=$(git log -1 --format=%s "$sha" 2>/dev/null) && [[ "$subject" =~ $bump_re ]]; then
+  parent=$(git rev-parse "$sha^")
+  echo "$sha is the release bot's version bump ([skip ci], so no CI runs on it); gating on its parent $parent"
+  sha="$parent"
+  BEFORE=""
+fi
 
 # gh_retry ARGS...: run gh, retrying a failed call (rate limit, 5xx, network)
 # up to GH_ATTEMPTS times (default 4) before failing closed with a message.
@@ -77,15 +94,31 @@ wait_green() {
 # lists of 300 or more: the compare and commit APIs return at most 300 files,
 # in path order, so a big docs/gallery regeneration can hide the code change
 # that follows it alphabetically (#365).
+# changed_files: the push's file list, fetched once and shared by both checks
+# below (#575). Fails (callers then wait for the run) when the list cannot be
+# read, is empty, or has 300 or more entries: the compare and commit APIs
+# return at most 300 files, in path order (#365).
+changed_files_state=""
+changed_files_cache=""
+changed_files() {
+  if [ -z "$changed_files_state" ]; then
+    changed_files_state=bad
+    if [ -n "${BEFORE:-}" ] && [ "${BEFORE}" != "0000000000000000000000000000000000000000" ]; then
+      changed_files_cache=$(gh api "repos/$repo/compare/$BEFORE...$sha" --jq '.files[].filename' 2>/dev/null) || return 1
+    else
+      changed_files_cache=$(gh api "repos/$repo/commits/$sha" --jq '.files[].filename' 2>/dev/null) || return 1
+    fi
+    [ -n "$changed_files_cache" ] || return 1
+    [ "$(printf '%s\n' "$changed_files_cache" | wc -l)" -lt 300 ] || return 1
+    changed_files_state=ok
+  fi
+  [ "$changed_files_state" = ok ]
+}
+
 smoke_applies() {
   local files
-  if [ -n "${BEFORE:-}" ] && [ "${BEFORE}" != "0000000000000000000000000000000000000000" ]; then
-    files=$(gh api "repos/$repo/compare/$BEFORE...$sha" --jq '.files[].filename' 2>/dev/null) || return 0
-  else
-    files=$(gh api "repos/$repo/commits/$sha" --jq '.files[].filename' 2>/dev/null) || return 0
-  fi
-  [ -n "$files" ] || return 0
-  [ "$(printf '%s\n' "$files" | wc -l)" -lt 300 ] || return 0
+  changed_files || return 0  # not $( ): the cache must outlive the call
+  files=$changed_files_cache
   while IFS= read -r f; do
     case "$f" in
       *.md) ;;
@@ -100,13 +133,8 @@ smoke_applies() {
 # fail-toward-waiting rules as smoke_applies.
 content_smoke_applies() {
   local files
-  if [ -n "${BEFORE:-}" ] && [ "${BEFORE}" != "0000000000000000000000000000000000000000" ]; then
-    files=$(gh api "repos/$repo/compare/$BEFORE...$sha" --jq '.files[].filename' 2>/dev/null) || return 0
-  else
-    files=$(gh api "repos/$repo/commits/$sha" --jq '.files[].filename' 2>/dev/null) || return 0
-  fi
-  [ -n "$files" ] || return 0
-  [ "$(printf '%s\n' "$files" | wc -l)" -lt 300 ] || return 0
+  changed_files || return 0  # not $( ): the cache must outlive the call
+  files=$changed_files_cache
   while IFS= read -r f; do
     case "$f" in
       skills/*|snippets/*|tests/smoke/run_content.py|tests/smoke/snippet_checks.py|tests/smoke/protocol.py|.github/workflows/content-smoke.yml|.github/scripts/resolve-blender.sh) return 0 ;;
@@ -149,10 +177,10 @@ wait_green validate.yml Validate "${GATE_TIMEOUT:-1500}"
 pr=$(gh api "repos/$repo/commits/$sha/pulls" --jq '.[0].number // empty')
 if [ -z "$pr" ]; then
   if smoke_applies; then
-    wait_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-5400}"
+    wait_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-3600}"
   else
     echo "Direct push changed only smoke-ignored paths; Validate alone gates this release"
-    earlier_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-5400}"
+    earlier_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-3600}"
   fi
   if content_smoke_applies; then
     wait_green content-smoke.yml "Content Smoke" "${CONTENT_TIMEOUT:-2700}"
@@ -186,5 +214,5 @@ echo "PR #$pr: $count checks passed or were skipped"
 
 # Rule 4 holds for a PR merge too (#592): the PR's checks tested the PR, not
 # the earlier unreleased commits in RANGE_BASE..$sha.
-earlier_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-5400}"
+earlier_green blender-smoke.yml "Blender Smoke" "${SMOKE_TIMEOUT:-3600}"
 earlier_green content-smoke.yml "Content Smoke" "${CONTENT_TIMEOUT:-2700}"

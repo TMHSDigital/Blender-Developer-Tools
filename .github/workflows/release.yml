@@ -22,7 +22,7 @@ jobs:
     # the last tag must be green, because the release ships that whole range
     # (#546, see release-gate.sh).
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    timeout-minutes: 135  # above release-gate.sh's worst-case waits (130 min)
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     permissions:
       contents: read
@@ -160,16 +160,32 @@ jobs:
           echo "version=$new_version" >> "$GITHUB_OUTPUT"
           echo "New version: $new_version"
 
-      - name: Check if tag already exists
+      - name: Check for a release to finish
         id: check
+        # skip=false cuts a new release. skip=true means this version's bump
+        # already landed: a re-run after a later step failed (the tag exists,
+        # or main's head is the bot's bump for an untagged version), or a
+        # dispatch on that bump commit. Then nothing is bumped again; the steps
+        # below publish what is missing from the bumped tree (#547).
+        env:
+          NEW_VERSION: ${{ steps.new.outputs.version }}
         run: |
-          new_version="${{ steps.new.outputs.version }}"
-          if git rev-parse "v$new_version" >/dev/null 2>&1; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Tag v$new_version already exists, skipping"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+          bash .github/scripts/release-resume.sh "$NEW_VERSION" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Check out the bumped tree (finishing a release)
+        if: steps.check.outputs.skip == 'true' && steps.bump.outputs.release == 'true'
+        env:
+          REF: ${{ steps.check.outputs.ref }}
+          VERSION_TO_FINISH: ${{ steps.check.outputs.version }}
+        run: |
+          git checkout -q "$REF"
+          if [ "$(tr -d '[:space:]' < VERSION)" != "$VERSION_TO_FINISH" ]; then
+            echo "::error::$REF has VERSION $(cat VERSION), not $VERSION_TO_FINISH; not publishing"
+            exit 1
           fi
+          prev=$(bash .github/scripts/release-resume.sh --prev HEAD)
+          python3 .github/scripts/release_notes.py ${prev:+--since "$prev"} \
+            --version "$VERSION_TO_FINISH" --notes "$RUNNER_TEMP/release-notes.md"
 
       - name: Update VERSION file
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
@@ -205,90 +221,27 @@ jobs:
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
         env:
           NEW_VERSION: ${{ steps.new.outputs.version }}
-        run: |
-          python3 - << 'PYEOF'
-          import os
-          import re
-
-          path = '.cursor-plugin/plugin.json'
-          text = open(path).read()
-          text = re.sub(
-              r'^(  "version": ")[^"]+(",)$',
-              rf'\g<1>{os.environ["NEW_VERSION"]}\g<2>',
-              text,
-              count=1,
-              flags=re.M,
-          )
-          open(path, 'w').write(text)
-
-          # Claude Code manifests: same version, rewritten via JSON.
-          import json
-          # live-session/ is the opt-in blender-live-session plugin (#483).
-          # .codex-plugin/ is the Codex manifest, which carries the site,
-          # privacy and terms URLs that plugin directories ask for (#511).
-          for path in ('.claude-plugin/plugin.json', '.claude-plugin/marketplace.json',
-                       '.codex-plugin/plugin.json',
-                       'live-session/.claude-plugin/plugin.json',
-                       'live-session/.cursor-plugin/plugin.json'):
-              data = json.load(open(path, encoding='utf-8'))
-              if 'version' in data:
-                  data['version'] = os.environ['NEW_VERSION']
-              for entry in data.get('plugins', []):
-                  entry['version'] = os.environ['NEW_VERSION']
-              with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-                  fh.write(json.dumps(data, indent=2) + '\n')
-          PYEOF
+        run: python3 .github/scripts/sync_manifest_versions.py "$NEW_VERSION"
 
       - name: Commit version bump
         id: commit
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
+        env:
+          NEW_VERSION: ${{ steps.new.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Another PR may have merged after this run checked out (#226). The
-          # queued run for the newer SHA scans the whole range since the last
-          # tag and releases everything, so stand down cleanly instead of
-          # failing with a non-fast-forward push.
-          git fetch -q origin main
-          if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]; then
-            echo "::notice::origin/main moved past $GITHUB_SHA; the newer release run will publish this range"
-            echo "stale=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Explicit paths only: the files this workflow owns, never `git add -A`.
-          git add -- VERSION CHANGELOG.md CLAUDE.md ROADMAP.md \
-            .cursor-plugin/plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json \
-            .codex-plugin/plugin.json \
-            live-session/.claude-plugin/plugin.json live-session/.cursor-plugin/plugin.json
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "::warning::files changed that the release commit does not own:"
-            git status --porcelain
-          fi
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -s -m "chore: bump version to ${{ steps.new.outputs.version }} [skip ci]"
-            if ! git push origin main; then
-              # Stand down only when main really moved. Any other rejection
-              # (ruleset, token, permissions, network) must fail loudly, or
-              # every release stalls behind a green run (#516).
-              git fetch -q origin main || true
-              if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD~1)" ]; then
-                echo "::notice::push rejected (main moved); the newer release run will publish this range"
-                echo "stale=true" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-              echo "::error::git push of the version bump failed and origin/main has not moved; check the token, rulesets and branch protection"
-              exit 1
-            fi
-          fi
+          bash .github/scripts/commit-bump.sh "$NEW_VERSION" | tee "$RUNNER_TEMP/bump.log"
+          tail -1 "$RUNNER_TEMP/bump.log" >> "$GITHUB_OUTPUT"
 
       - name: Create and push tag
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         run: |
-          new_version="${{ steps.new.outputs.version }}"
+          new_version="${{ steps.check.outputs.version }}"
+          if git rev-parse -q --verify "refs/tags/v$new_version" >/dev/null; then
+            echo "Tag v$new_version already exists"
+            exit 0
+          fi
           IFS='.' read -r major minor _patch <<< "$new_version"
 
           git tag "v$new_version"
@@ -300,22 +253,27 @@ jobs:
           git push origin "v$major.$minor" --force
 
       - name: Create GitHub Release
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_VERSION: ${{ steps.check.outputs.version }}
         run: |
-          gh release create "v${{ steps.new.outputs.version }}" \
-            --title "v${{ steps.new.outputs.version }}" \
+          if gh release view "v$NEW_VERSION" >/dev/null 2>&1; then
+            echo "Release v$NEW_VERSION already exists"
+            exit 0
+          fi
+          gh release create "v$NEW_VERSION" \
+            --title "v$NEW_VERSION" \
             --notes-file "$RUNNER_TEMP/release-notes.md"
 
       - name: Publish the slim plugin build to plugin-dist
         # Claude Code installs from this branch (marketplace.json on main points
         # its plugin source here). One orphan commit, force-pushed, so the
         # branch never grows history; only main is protected by the ruleset.
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NEW_VERSION: ${{ steps.new.outputs.version }}
+          NEW_VERSION: ${{ steps.check.outputs.version }}
         run: |
           set -euo pipefail
           dist="$RUNNER_TEMP/plugin-dist"
@@ -346,7 +304,7 @@ jobs:
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:plugin-dist
 
       - name: Dispatch Pages
-        if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
+        if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run pages.yml --ref main

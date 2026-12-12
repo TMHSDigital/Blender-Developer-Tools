@@ -13,7 +13,7 @@ visible: a car with one side missing.
 
 ``--no-mirror`` turns off the Mirror X axis on every mirrored object and
 still runs the evaluated-count check, so the half-car fails ``2n − c``.
-That is the falsifier (``--same-axis`` in export-preset-axis).
+That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:
@@ -585,10 +585,6 @@ def check(objs, no_mirror=False):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def _finish_materials():
     def principled(name):
         m = bpy.data.materials[name]
@@ -838,17 +834,8 @@ def render_still(objs, path, engine):
     track.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 64
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would flatten the candy paint toward chalk (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=64, eevee_samples=64)
     bpy.context.view_layer.update()
 
     if gallery_framing.check_framing(scene, cam, hero=parts, elements=parts,

@@ -35,6 +35,13 @@ every conditional expression that yields one is evaluated the same way. The
 interpreter walks the AST and never runs the repo's code (no eval or exec). Both forms — ternary and ``if``/``return`` — are handled by the
 same code path, because a regex over either one misreads the other.
 
+Three shapes are judged: a resolver function (returns and version branches,
+which may bind names such as ``v = bpy.app.version`` and take the version as
+a parameter), a conditional expression, and an ``if``/``else`` statement
+that assigns the id in its branches (#560). An id the gate cannot place in
+one of them, such as an unbranched ``render.engine = 'BLENDER_EEVEE_NEXT'``,
+fails: a mapping it cannot judge must not pass as "no mapping".
+
 A deliberately inverted mapping (``examples/swatch-grid`` witnesses the
 inversion by asserting the wrong-era id is rejected) must carry
 ``# engine-id-exempt: <reason>`` on its own line.
@@ -102,11 +109,15 @@ def _is_resolver(fn):
                 continue  # docstring
             elif isinstance(st, ast.Pass):
                 continue
+            elif isinstance(st, ast.Assign) and all(isinstance(t, ast.Name) for t in st.targets):
+                continue  # `v = bpy.app.version`: interpreted with the body (#560)
             else:
                 return False
         return True
 
-    return walk(fn.body) and bool(returns) and not fn.args.args
+    # Parameters are bound to the probed version: `def eevee_id(version)` is a
+    # resolver called with bpy.app.version (#560).
+    return walk(fn.body) and bool(returns)
 
 
 # Names a resolver may branch on, as functions of the stubbed version.
@@ -121,7 +132,7 @@ _COMPARE = {
 }
 
 
-def _value(node, version):
+def _value(node, version, env=None):
     """Interpret the small expression language resolvers use.
 
     Constants, tuples, ``bpy.app.version`` (indexed or sliced), the IS_5X
@@ -130,10 +141,13 @@ def _value(node, version):
     The repo's own code is walked, never executed, so the check needs no
     eval/exec, so a check cannot run arbitrary code from the tree.
     """
+    env = env or {}
     if isinstance(node, ast.Constant):
         return node.value
     if isinstance(node, ast.Tuple):
-        return tuple(_value(e, version) for e in node.elts)
+        return tuple(_value(e, version, env) for e in node.elts)
+    if isinstance(node, ast.Name) and node.id in env:
+        return env[node.id]
     if isinstance(node, ast.Name) and node.id in _NAMES:
         return _NAMES[node.id](version)
     if (isinstance(node, ast.Attribute) and node.attr == "version"
@@ -141,16 +155,16 @@ def _value(node, version):
             and isinstance(node.value.value, ast.Name) and node.value.value.id == "bpy"):
         return version
     if isinstance(node, ast.Subscript):
-        seq = _value(node.value, version)
+        seq = _value(node.value, version, env)
         if isinstance(node.slice, ast.Slice):
-            lo, hi, step = (None if p is None else _value(p, version)
+            lo, hi, step = (None if p is None else _value(p, version, env)
                             for p in (node.slice.lower, node.slice.upper, node.slice.step))
             return seq[lo:hi:step]
-        return seq[_value(node.slice, version)]
+        return seq[_value(node.slice, version, env)]
     if isinstance(node, ast.Compare):
-        left = _value(node.left, version)
+        left = _value(node.left, version, env)
         for op, comp in zip(node.ops, node.comparators):
-            right = _value(comp, version)
+            right = _value(comp, version, env)
             if type(op) not in _COMPARE:
                 raise ValueError(f"unsupported comparison {type(op).__name__}")
             if not _COMPARE[type(op)](left, right):
@@ -158,23 +172,28 @@ def _value(node, version):
             left = right
         return True
     if isinstance(node, ast.BoolOp):
-        vals = (_value(v, version) for v in node.values)
+        vals = (_value(v, version, env) for v in node.values)
         return all(vals) if isinstance(node.op, ast.And) else any(vals)
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-        return not _value(node.operand, version)
+        return not _value(node.operand, version, env)
     if isinstance(node, ast.IfExp):
-        branch = node.body if _value(node.test, version) else node.orelse
-        return _value(branch, version)
+        branch = node.body if _value(node.test, version, env) else node.orelse
+        return _value(branch, version, env)
     raise ValueError(f"unsupported expression {ast.unparse(node)!r}")
 
 
-def _run(stmts, version):
-    """Interpret a resolver body (returns, version branches, docstrings)."""
+def _run(stmts, version, env):
+    """Interpret a resolver body (returns, version branches, name bindings)."""
     for st in stmts:
         if isinstance(st, ast.Return):
-            return True, _value(st.value, version)
+            return True, _value(st.value, version, env)
+        if isinstance(st, ast.Assign):
+            val = _value(st.value, version, env)
+            for t in st.targets:
+                env[t.id] = val
         if isinstance(st, ast.If):
-            done, val = _run(st.body if _value(st.test, version) else st.orelse, version)
+            branch = st.body if _value(st.test, version, env) else st.orelse
+            done, val = _run(branch, version, env)
             if done:
                 return True, val
     return False, None
@@ -183,7 +202,8 @@ def _run(stmts, version):
 def _evaluate(node, version):
     """Return the id this node yields on *version*."""
     if isinstance(node, ast.FunctionDef):
-        done, val = _run(node.body, version)
+        env = {a.arg: version for a in node.args.args}
+        done, val = _run(node.body, version, env)
         if not done:
             raise ValueError(f"{node.name}() falls off the end without returning")
         return val
@@ -199,7 +219,8 @@ def _exempt_reason(lines, lineno):
 
 def check_file(path):
     """(checked, exempted, failures) for one file."""
-    src = io.open(path, encoding="utf-8", errors="ignore").read()
+    with io.open(path, encoding="utf-8", errors="ignore") as fh:
+        src = fh.read()
     if not any(i in src for i in EEVEE_IDS):
         return 0, 0, []
     lines = src.split("\n")
@@ -247,6 +268,9 @@ def check_file(path):
             continue
         if node.lineno in covered_lines:
             continue
+        for sub in ast.walk(node):
+            if hasattr(sub, "lineno"):
+                covered_lines.add(sub.lineno)
         reason = _exempt_reason(lines, node.lineno)
         if reason:
             exempted += 1
@@ -265,7 +289,72 @@ def check_file(path):
                 for v in bad
             )
             failures.append((rel, node.lineno, f"conditional {detail}"))
+
+    # Statement form (#560): `if bpy.app.version >= ...: e = ID` / `else: e = ID`.
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.If) or node.lineno in covered_lines:
+            continue
+        if _branch_id(node.body) is None and _branch_id(node.orelse) is None:
+            continue
+        for sub in ast.walk(node):
+            if hasattr(sub, "lineno"):
+                covered_lines.add(sub.lineno)
+        reason = _exempt_reason(lines, node.lineno)
+        if reason:
+            exempted += 1
+            print(f"  exempt  {rel}:{node.lineno} if/else - {reason}")
+            continue
+        try:
+            got = {v: _statement_id(node, v) for v in PROBES}
+        except Exception as exc:
+            failures.append((rel, node.lineno, f"if/else not resolvable: {exc}"))
+            continue
+        checked += 1
+        bad = {v: got[v] for v in PROBES if got[v] is not None and got[v] != canonical(v)}
+        if bad:
+            detail = " ".join(f"{'.'.join(map(str, v))}->{got[v]} (want {canonical(v)})"
+                              for v in bad)
+            failures.append((rel, node.lineno, f"if/else {detail}"))
+
+    # Anything left is an id no version branch chooses: an unconditional
+    # `render.engine = 'BLENDER_EEVEE_NEXT'`, or a shape this gate cannot
+    # judge. Either way it fails, unless exempted on its line (#560).
+    docstrings = {id(n.value) for n in ast.walk(tree)
+                  if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Constant) and node.value in EEVEE_IDS
+                and node.lineno not in covered_lines and id(node) not in docstrings):
+            reason = _exempt_reason(lines, node.lineno)
+            if reason:
+                exempted += 1
+                print(f"  exempt  {rel}:{node.lineno} literal - {reason}")
+                covered_lines.add(node.lineno)
+                continue
+            failures.append((rel, node.lineno,
+                             f"'{node.value}' outside a version branch this gate can judge; "
+                             f"use a resolver or an if/else on bpy.app.version, or mark the "
+                             f"line '# {EXEMPT} <why>'"))
+            covered_lines.add(node.lineno)
     return checked, exempted, failures
+
+
+def _branch_id(stmts):
+    """The EEVEE id a branch assigns at its top level (or in a nested
+    if/elif chain's first branch that assigns one), else None."""
+    for st in stmts:
+        if isinstance(st, ast.Assign) and isinstance(st.value, ast.Constant) \
+                and st.value.value in EEVEE_IDS:
+            return st.value.value
+    return None
+
+
+def _statement_id(node, version):
+    """The id an if/elif/else statement assigns on *version* (None: none)."""
+    branch = node.body if _value(node.test, version) else node.orelse
+    found = _branch_id(branch)
+    if found is None and len(branch) == 1 and isinstance(branch[0], ast.If):
+        return _statement_id(branch[0], version)
+    return found
 
 
 def main(argv=None):

@@ -6,7 +6,7 @@
 
 - [ ] `feat` — new skill / rule / snippet / template / example (minor bump)
 - [ ] `fix` — correction to existing content or a broken contract (patch bump)
-- [ ] `docs` / `chore` / `ci` / `refactor` — no release; `release.yml` still runs and should exit without a tag
+- [ ] `docs` / `chore` / `ci` / `refactor` — no release, unless the change touches plugin content (skills, rules, snippets, templates, tools, ...), which cuts a patch
 
 Squash-merge subject is what the release workflow scans. Keep it conventional.
 

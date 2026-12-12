@@ -55,12 +55,14 @@ def eval_extents(obj, deps):
     deps.update()
     ev = obj.evaluated_get(deps)
     me = ev.to_mesh()
-    xs = [v.co.x for v in me.vertices]
-    zs = [v.co.z for v in me.vertices]
-    out = (len(me.vertices), len(me.polygons),
-           max(xs) - min(xs) if xs else 0.0,
-           max(zs) - min(zs) if zs else 0.0)
-    ev.to_mesh_clear()
+    try:
+        xs = [v.co.x for v in me.vertices]
+        zs = [v.co.z for v in me.vertices]
+        out = (len(me.vertices), len(me.polygons),
+               max(xs) - min(xs) if xs else 0.0,
+               max(zs) - min(zs) if zs else 0.0)
+    finally:
+        ev.to_mesh_clear()
     return out, me  # me is now DEAD — returned only to witness that
 
 
@@ -89,6 +91,7 @@ def check(obj):
     # version_string starts with the dotted version tuple on every supported
     # release ("5.1.2", "4.5.11 LTS") — a fact about Blender, not the stamp
     dotted = "%d.%d.%d" % bpy.app.version
+    # bpy-lint: ignore[no-version-string-checks] checks the string's format, not a version
     if not bpy.app.version_string.startswith(dotted):
         print(f"ERROR: version_string={bpy.app.version_string!r} does not start "
               f"with tuple {bpy.app.version}", file=sys.stderr)
@@ -168,10 +171,6 @@ def check(obj):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def bundled_font(name):
     """Load a font Blender ships in datafiles/fonts (both 4.5 LTS and 5.x ship
     Inter.woff2 and DejaVuSansMono.woff2). None if the install lacks it."""
@@ -224,9 +223,11 @@ def render_still(obj, path, engine):
     deps.update()
     ev = obj.evaluated_get(deps)
     me = ev.to_mesh()
-    width = max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices)
-    height = max(v.co.y for v in me.vertices) - min(v.co.y for v in me.vertices)
-    ev.to_mesh_clear()
+    try:
+        width = max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices)
+        height = max(v.co.y for v in me.vertices) - min(v.co.y for v in me.vertices)
+    finally:
+        ev.to_mesh_clear()
     s = 3.2 / width
     obj.scale = (s, s, s)
     obj.rotation_euler = (math.radians(90), 0.0, 0.0)
@@ -388,17 +389,8 @@ def render_still(obj, path, engine):
     con.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 32
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would dull the brass toward tan (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=32, eevee_samples=64)
     # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
     # the beauty render so a defective composition ships no artifact. The hero
     # is the version stamp; caption and plinth count for margins.

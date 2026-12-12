@@ -8,8 +8,7 @@ verts = 2 x (4 x teeth), faces = sides + 2 caps, edges = 3 x profile — and
 that the mesh is watertight (every edge borders exactly 2 faces).
 
 ``--no-extrude`` skips the face-region extrude and still runs the closed-form
-count check, so verts stay at one ring. That is the falsifier
-(``--same-axis`` in export-preset-axis).
+count check, so verts stay at one ring. That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:
@@ -101,10 +100,6 @@ def check(obj):
 
     print(f"teeth={TEETH} verts={got[0]} edges={got[1]} faces={got[2]} watertight=True")
     return 0
-
-
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
 
 
 def machined_brass():
@@ -493,17 +488,8 @@ def render_still(obj, path, engine):
     tr.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 48
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would flatten the steel toward chalk (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=48, eevee_samples=64)
     bpy.context.view_layer.update()
     # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
     # the beauty render so a defective composition ships no artifact
