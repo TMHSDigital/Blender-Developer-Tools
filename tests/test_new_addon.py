@@ -71,6 +71,13 @@ class ScaffoldTest(unittest.TestCase):
         self.assertFalse(any(p.name == "__pycache__" for p in Path(self.dest).rglob("*")))
         self.assertIn("# My Tool", self.read("README.md"))
 
+    def test_ships_template_mit_notice(self):
+        notice = self.read("THIRD-PARTY-NOTICES.md")
+        self.assertEqual(notice, (ROOT / "templates" / "LICENSE").read_text(encoding="utf-8"))
+        self.assertIn("MIT License", notice)
+        self.assertIn("TM Hospitality Strategies", notice)
+        self.assertIn("THIRD-PARTY-NOTICES.md", self.read("README.md"))
+
 
 class UsageTest(unittest.TestCase):
     def run_main(self, *args):
