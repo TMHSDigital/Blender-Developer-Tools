@@ -18,8 +18,8 @@ assert that generated geometry meets **declared asset budgets**.
 "It rendered without error" is not an assertion. A tolerance so wide
 nothing can violate it is not an assertion.
 
-This directory is a sibling of `examples/`, not nested under it. The
-manifest key is `showcase`. Counts are separate from the example total.
+This directory is a sibling of `examples/`, not nested under it. Its gallery
+index is `showcase/gallery.json` (`pieces`). Counts are separate from the example total.
 
 ## Conventions
 
