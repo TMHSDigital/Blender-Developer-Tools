@@ -40,8 +40,8 @@ bpy.props.<X>Property(...)` (or through `setattr(bpy.types.<Class>,
 - `"<name>" in x.keys()` and `not in`
 
 Code under a `bpy.app.version` branch is left alone. A property registered
-in one module and read in another is not seen; grep for it (see the
-porting-to-blender-5 skill, step 5).
+in one module and read in another is not seen; grep for it (the triage
+step of the skill `porting-to-blender-5`).
 
 ## Wrong
 
