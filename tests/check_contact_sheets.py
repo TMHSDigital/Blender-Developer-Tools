@@ -18,6 +18,7 @@ scripts/contact_sheet.py NAME and re-judge it).
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -39,9 +40,28 @@ def tile_diff(sheet: Path, hero: Path) -> float:
     return float(np.abs(np.asarray(tile, dtype=np.float64) - np.asarray(ref, dtype=np.float64)).mean())
 
 
+def missing_sheets(heroes: dict, sheets: Path, asset_sheets: Path, showcase: list) -> list[str]:
+    """Every entry whose hero ships needs a contact sheet, and every showcase
+    piece an asset sheet (#579: the check walked the sheets that exist, so a
+    missing one was never seen)."""
+    errors = []
+    for name, hero in sorted(heroes.items()):
+        if hero.is_file() and not (sheets / f"{name}-contact-sheet.webp").is_file():
+            errors.append(f"{name}: no docs/gallery/contact-sheets/{name}-contact-sheet.webp; "
+                          f"run python scripts/contact_sheet.py {name} and judge it")
+    for name in sorted(showcase):
+        if not (asset_sheets / f"{name}.webp").is_file():
+            errors.append(f"{name}: no docs/gallery/asset-sheets/{name}.webp; "
+                          f"run python scripts/asset_sheet.py --blender PATH {name}")
+    return errors
+
+
 def main() -> int:
     heroes = {e["name"]: ROOT / e["hero"] for e in entries()}
-    errors, checked = [], 0
+    showcase = [p["name"] for p in json.loads(
+        (ROOT / "showcase" / "gallery.json").read_text(encoding="utf-8"))["pieces"]]
+    errors = missing_sheets(heroes, OUT, ROOT / "docs" / "gallery" / "asset-sheets", showcase)
+    checked = 0
     for sheet in sorted(OUT.glob("*-contact-sheet.webp")):
         name = sheet.name[: -len("-contact-sheet.webp")]
         hero = heroes.get(name)

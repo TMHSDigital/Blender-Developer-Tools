@@ -8,9 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-The **Blender Developer Tools** repository is at **v0.161.0**. It packages skills, rules, snippets, starter templates, and runnable smoke-gated examples for Blender Python development with Cursor and Claude Code. Coverage targets **Blender 5.2 LTS** (current LTS) with **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable; **Blender 5.3**, the newest release, runs in the weekly smoke. The repo ships no MCP server of its own: an opt-in second plugin, `blender-live-session` (`live-session/`), registers the official Blender Lab server (see Live MCP vs Headless Harness). Content is consumed directly by the AI when working in Blender add-on or scripting projects.
+The **Blender Developer Tools** repository is at **v0.163.0**. It packages skills, rules, snippets, starter templates, and runnable smoke-gated examples for Blender Python development with Cursor and Claude Code. Coverage targets **Blender 5.2 LTS** (current LTS) with **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable; **Blender 5.3**, the newest release, runs in the weekly smoke. The repo ships no MCP server of its own: an opt-in second plugin, `blender-live-session` (`live-session/`), registers the official Blender Lab server (see Live MCP vs Headless Harness). Content is consumed directly by the AI when working in Blender add-on or scripting projects.
 
-**Version:** 0.161.0
+**Version:** 0.163.0
 **License:** CC-BY-NC-ND-4.0
 **Author:** TM Hospitality Strategies
 
@@ -25,6 +25,10 @@ examples/<name>/               - Runnable smoke-gated examples (+ gallery.json)
 showcase/<name>/               - Budget-conformance props, each with a gallery `category` (sibling of examples/; see showcase/README.md § Categories)
 scripts/build_gallery.py       - Regenerates docs/gallery/ from examples/gallery.json + showcase/gallery.json
 tools/bpy_lint.py              - Stdlib scanner, one detector per rule; ships in plugin-dist (tests/test_bpy_lint.py keeps rules and detectors in step)
+commands/<name>.md             - Claude Code slash commands: /blender-lint, /blender-port, /blender-new-addon (tests/test_plugin_commands.py)
+hooks/hooks.json               - Claude Code PostToolUse hook: tools/bpy_lint_hook.py lints each edited bpy file, findings back as context (BDT_LINT_HOOK=0 off)
+tools/blender_matrix.py        - Run one script on 4.5 LTS and 5.2 LTS (binaries from --blender, BLENDER_4_5/BLENDER_5_2, PATH, install folders); prints each binary's exact version and exit
+tools/new_addon.py             - Scaffold an add-on from the extension template (`--id --name --prefix --dest`); tests/test_new_addon.py
 tools/check_register.py        - Register/unregister round-trip for any add-on (`-- path/to/addon`); the extension template's tests/check_register.py, byte-identical (tests/test_template_ci.py)
 scripts/site/                  - Vendored landing-page build (Jinja2); tokens.css is the shared palette
 tests/check_site_links.py      - Internal link/anchor/alt gate over the built site (docs/)
@@ -63,7 +67,7 @@ VERSION                        - Source of truth for the repo version
 | compositor-nodes | 4.5 `scene.node_tree` vs 5.x `scene.compositing_node_group`, Glare node enum-to-menu-socket change, `use_compositing` |
 | uv-and-mesh-attributes | UV layers (`calc_uvs=True` no-op without a layer), lightmap channel `active` / `active_render`, re-fetch layers by name after `calc_tangents`, color-attribute domains, shape keys, four-influence skin weights |
 
-## Rules (16)
+## Rules (26)
 
 Every rule sets `alwaysApply: false`, so the Scope column below is the rule's
 actual load condition, not a description: a rule enters context only when a file
@@ -87,6 +91,16 @@ matching its `globs` does. Changing a glob changes when the rule fires.
 | principled-v2-socket-names | `*.py` | Principled BSDF inputs by 3.x name (`Emission`, `Specular`, `Clearcoat`, ...) or by index (renamed in 4.0) |
 | no-nodes-modifier-idprop-inputs | `*.py` | `mod["Socket_N"] = value` on a NODES modifier without a 5.2 branch (TypeError on 5.2; `mod.properties.inputs` does not exist before it) |
 | branch-eevee-engine-id | `*.py` | literal `'BLENDER_EEVEE_NEXT'` / `'BLENDER_EEVEE'` engine id without a 5.0 version branch |
+| no-idprop-access-for-registered-props | `*.py` | `scene["my_prop"]`, `.get()` or `in .keys()` on a `bpy.props` property the file registers (KeyError on 5.x; `keys()`/`get()` silently miss it) |
+| branch-grease-pencil-datablocks | `*.py` | `bpy.data.grease_pencils` / `grease_pencils_v3` without a version branch (legacy GPencil on 4.5; `_v3` gone in 5.x) |
+| no-name-test-for-evaluated-mesh | `*.py` | `==` / `!=` on an evaluated object's or mesh's `.name` (equal to the original's on 5.2) |
+| no-version-string-checks | `*.py` | `bpy.app.version_string` compared, sliced, parsed or given a string method |
+| no-prefixed-gpu-builtin-shaders | `*.py` | `gpu.shader.from_builtin('2D_...' / '3D_...')` (ValueError on 5.x) |
+| no-blf-size-dpi | `*.py` | `blf.size(font_id, size, dpi)` (TypeError since 4.0) |
+| no-node-group-socket-new | `*.py` | `.inputs.new` / `.outputs.new` on a node group (removed 4.0; `interface.new_socket`) |
+| branch-use-nodes | `*.py` | `use_nodes = True` without a `< (5, 0, 0)` branch (deprecated on 5.x, needed on 4.5) |
+| branch-compositor-node-tree | `*.py` | `scene.node_tree` without a version branch (`compositing_node_group` on 5.x) |
+| branch-new-effect-length | `*.py` | `new_effect(frame_end=)` / `(length=)` without a version branch |
 
 ## Templates (3)
 
@@ -181,7 +195,7 @@ Stage with **explicit paths only** — never `git add -A` or `git add .`. Cursor
 
 - `docs/VISUAL-STYLE.md` is the **binding** render standard; deviations are defects.
 - **Framing gate:** Layer 1 framing is measured, not eyeballed — the example's `--output` render path calls the shared helper `examples/gallery_framing.py` (`check_framing`, exit 10 on violation) before writing the still: hero fill 0.70–0.90 of frame in at least one axis, every element that matters clearing all four edges by ≥ 0.02. The check-only path never invokes it, so smoke runtimes are unaffected. The helper measures; call sites enforce. Bleed compositions call `measure_framing_deviation` and assert their own cap at the call site — `check_framing` has no `deviation=` flag.
-- **Contact-sheet gate:** composite the candidate hero beside the pinned calibration set — currently `armature-bend`, `damped-track-aim`, `bmesh-gear` — commit the composite under `docs/gallery/contact-sheets/`, link it in the PR body, and report per-criterion verdicts (stage darkness, wedge warmth, subject fill, saturation, thumbnail legibility) including mean luminance versus the calibration images. A claim without the committed composite is not acceptable evidence. Re-rendering a hero means regenerating its sheet: `tests/check_contact_sheets.py` (Validate) fails when a sheet's candidate tile no longer matches the hero that ships (#487), and an asset-type piece's asset sheet must be re-rendered in the same commit. **The set lives in `scripts/gallery_refs.py` (`CONTACT_SET`), which the tooling reads; this bullet mirrors it** — when a new example outclasses a member, change both in one commit (`tests/check_reference_sets.py` fails on drift); `docs/new-example-prompt.md` points here rather than naming members. The longer "calibration references" list in `docs/VISUAL-STYLE.md` is a style reference, not this contact-sheet set. Tooling: `python scripts/render_hero.py --blender PATH --only NAME` renders the README `--output` command and writes the hero, its 640 card variant, and the preview webps (the one committed PNG-to-webp path); `python scripts/contact_sheet.py NAME` builds the composite in the committed format and prints each tile's luma, stage, wedge warmth and saturation; `python scripts/measure_hero_drift.py` checks committed heroes against what the code renders now.
+- **Contact-sheet gate:** composite the candidate hero beside the pinned calibration set — currently `armature-bend`, `damped-track-aim`, `bmesh-gear` — commit the composite under `docs/gallery/contact-sheets/`, link it in the PR body, and report per-criterion verdicts (stage darkness, wedge warmth, subject fill, saturation, thumbnail legibility) including mean luminance versus the calibration images. A claim without the committed composite is not acceptable evidence. Re-rendering a hero means regenerating its sheet: `tests/check_contact_sheets.py` (Validate) fails when a sheet's candidate tile no longer matches the hero that ships (#487), and an asset-type piece's asset sheet must be re-rendered in the same commit. **The set lives in `scripts/gallery_refs.py` (`CONTACT_SET`), which the tooling reads; this bullet mirrors it** — when a new example outclasses a member, change both in one commit (`tests/check_reference_sets.py` fails on drift); `docs/new-example-prompt.md` points here rather than naming members. Tooling: `python scripts/render_hero.py --blender PATH --only NAME` renders the README `--output` command and writes the hero, its 640 card variant, and the preview webps (the one committed PNG-to-webp path); `python scripts/contact_sheet.py NAME` builds the composite in the committed format and prints each tile's luma, stage, wedge warmth and saturation; `python scripts/measure_hero_drift.py --blender PATH` checks committed heroes against what the code renders now.
 - **Asset-sheet gate (asset-type examples — game props/kits):** composite the hero asset rendered alone (neutral three-quarter view, plain studio lighting, no staging tricks, no labels, no comparison props) beside the pinned asset-quality reference set — currently `collision-hull-proxy`, `socket-attach-points`, `vertex-color-ao`, `wheelbarrow`, `apothecary-shelf` — rendered the same way; commit under `docs/gallery/asset-sheets/`, link it in the PR body, and report a verdict. The asset ships only if it is not identifiable as the least-designed object in that lineup — a strong scene can carry a weak model; this gate removes the scene. **The set lives in `scripts/gallery_refs.py` (`ASSET_SET`), which `scripts/asset_sheet.py` reads; this bullet mirrors it** — when a new asset outclasses a member, change both in one commit (`tests/check_reference_sets.py` fails on drift). A reference may be an example or a showcase piece. Tooling: `python scripts/asset_sheet.py --blender PATH NAME` renders the candidate and this set (read from `scripts/gallery_refs.py`) through `scripts/asset_sheet_panel.py` and writes the composite. The measurable floors behind the gate (naming, material variation, edge treatment) live in `examples/gallery_asset_quality.py` — render path only, same call pattern as `gallery_framing`, exit 11 on violation — with the calibration table and dropped-floor evidence in `docs/VISUAL-STYLE.md` § Asset quality.
 - **Falsification:** every check must be proven to fail once — break the contract, observe the non-zero exit, restore — with the probe and the measured error reported in the PR body. An assertion that cannot fail witnesses nothing.
 - **After gallery regeneration** (`python scripts/build_gallery.py`), read the **generated HTML** character by character — the `<img alt>` text and witnesses callouts in `docs/gallery/index.html` and `docs/gallery/<name>/index.html` — not just `examples/gallery.json`. Precedent: the `teaches.split(".")[0]` bug truncated 14/21 card alts at dotted API paths like `bmesh.ops` while the source JSON looked fine (fixed in PR #68).
@@ -203,10 +217,10 @@ The host runner is `tests/smoke/run_example.py`. Shipped examples are listed in
   the sidecar check owns, `{"args": [...], "expect_sidecar_fail": true}`.
   A falsifier that targets a version-specific API change takes
   `"min_version": "5.2"` and is recorded as SKIP below it (its README must
-  say it exits 0 there). When other checks in the example return the same
+  say it exits 0 there). When other checks in the example or showcase piece return the same
   code, the falsifier also carries `"expect_output"`: a substring of the
   targeted check's message, which must appear in the run's output
-  (`check_smoke_catalog.py` requires it, #532).
+  (`check_smoke_catalog.py` requires it, #532; showcase rows since #603).
   `run_catalog.py` runs each after the row's happy path; it passes only on
   exactly that exit. `tests/check_smoke_catalog.py` rejects a row without one
   and any unknown key. The weekly cron also runs the full showcase sweep
@@ -275,12 +289,12 @@ The AI consumes content via:
 
 ## Release Hygiene
 
-The release pipeline is automated via `release.yml` on every push to `main`; it releases only for `feat:`/`fix:`/breaking commit subjects and only after `release-gate.sh` sees green CI. The `release-doc-sync@v1` step rewrites CHANGELOG.md, this CLAUDE.md `**Version:**` line, and ROADMAP.md `**Current:**` line on each release. Never hand-edit those lines, the action owns them.
+The release pipeline is automated via `release.yml` on every push to `main`; it releases for `feat:`/`fix:`/breaking commit subjects, and cuts a patch when plugin content (what `scripts/build_plugin_dist.py --list-paths` prints) changed whatever the subject, and only after `release-gate.sh` sees green CI. The `release-doc-sync@v1` step rewrites CHANGELOG.md, this CLAUDE.md `**Version:**` line, and ROADMAP.md `**Current:**` line on each release. Never hand-edit those lines, the action owns them.
 
 When adding content to a future version:
 
 1. Add files under `skills/`, `rules/`, `snippets/`, `templates/`, or `examples/`.
-2. Update README.md aggregate counts (the `validate-counts` job enforces correctness). The GitHub repo description deliberately carries no counts: nothing can check it, and it went stale twice (#448, #486). Keep numbers out of it.
+2. Run `python tests/check_counts.py --fix`: it rewrites every stated count and syncs the `.cursor-plugin/plugin.json` skill and rule lists (the `validate-counts` job enforces correctness). Add the CLAUDE.md table row and, for a rule, the README rule list entry by hand. The GitHub repo description deliberately carries no counts: nothing can check it, and it went stale twice (#448, #486). Keep numbers out of it.
 3. Update ROADMAP.md candidate pool entries.
 4. Use `feat:` for new content, `fix:` for corrections.
 5. Push. The release pipeline handles VERSION, tags, CHANGELOG, the `**Version:**` line here, and the `**Current:**` line in ROADMAP.md.

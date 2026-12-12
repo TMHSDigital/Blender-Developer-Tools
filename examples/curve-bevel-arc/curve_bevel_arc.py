@@ -128,10 +128,6 @@ def check(obj):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 # --- render-path presentation: a horseshoe magnet ------------------------
 # The checked curve is staged as what a capped, beveled Bezier semicircle
 # actually is in the world: a round-bar horseshoe magnet. The two filled
@@ -483,17 +479,8 @@ def render_still(obj, path, engine):
     track.track_axis = 'TRACK_NEGATIVE_Z'
     track.up_axis = 'UP_Y'
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 32
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would wash the red enamel toward salmon (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=32, eevee_samples=64)
     # Layer 1 gates, before the beauty render so a defective composition
     # ships no artifact: framing (silhouette matte, exit 10) on the magnet,
     # margins on everything that matters; asset quality (exit 11).

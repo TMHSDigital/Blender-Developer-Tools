@@ -1,0 +1,103 @@
+{
+  "_about": "Showcase falsifiers whose exit code more than one check returns, and whose check does not name the flag (\"--flag is the designed fail\"): a fragment of the targeted check's message. The sweep (tests/check_falsifier_targets.py --run) requires it in the run's output, and the static check requires an entry for every such falsifier, as text the script contains (#603). Taken from the 5.2 sweep's FAIL lines and checked to occur in exactly one of the code's return sites.",
+  "archery-target": {
+    "--float-foot": "two skids and the rear tread",
+    "--lift-z": "grounded zmin="
+  },
+  "bowling-pins": {
+    "--float-sleeper": "sleepers (want",
+    "--lift-z": "grounded zmin="
+  },
+  "cargo-loader": {
+    "--float-foot": "zmin per sole",
+    "--lift-z": "grounded zmin="
+  },
+  "cart": {
+    "--float-wheel": "--float-wheel and --short-props are the designed fails",
+    "--short-props": "named supports"
+  },
+  "espresso-machine": {
+    "--float-foot": "feet on the counter",
+    "--lift-z": "grounded zmin="
+  },
+  "farm-tractor": {
+    "--float-tyre": "pressed into the mud",
+    "--lift-z": "grounded zmin="
+  },
+  "go-kart": {
+    "--float-tyre": "pressed into the asphalt",
+    "--lift-z": "grounded zmin="
+  },
+  "hover-bike": {
+    "--float-skid": "zmin per skid",
+    "--lift-z": "grounded zmin="
+  },
+  "market-stall": {
+    "--low-brace": "joint overlap=",
+    "--short-brace": "side_braces="
+  },
+  "motor-scooter": {
+    "--float-tyre": "zmin per tyre",
+    "--lift-z": "grounded zmin="
+  },
+  "mushroom-stump": {
+    "--fat-stump": "m above the soil; stated",
+    "--tilt-cut": "saw cut tilted"
+  },
+  "office-chair": {
+    "--curl-mat": "mat not flat on the floor: underside rises to",
+    "--float-caster": "pressed into the mat",
+    "--lift-z": "grounded zmin="
+  },
+  "park-bench": {
+    "--narrow-seat": "seat span",
+    "--upright-back": "back recline"
+  },
+  "planet-rover": {
+    "--float-wheel": "sink into the regolith",
+    "--lift-z": "grounded zmin="
+  },
+  "quad-drone": {
+    "--float-foot": "zmin per foot",
+    "--lift-z": "grounded zmin="
+  },
+  "road-bicycle": {
+    "--float-tyre": "zmin per tyre",
+    "--lift-z": "grounded zmin="
+  },
+  "skate-ramp": {
+    "--float-sill": "zmin per sill",
+    "--lift-z": "grounded zmin="
+  },
+  "soccer-goal": {
+    "--float-bar": "into the turf top",
+    "--lift-z": "grounded zmin="
+  },
+  "stand-mixer": {
+    "--float-foot": "feet on the counter",
+    "--lift-z": "grounded zmin="
+  },
+  "street-lantern": {
+    "--sink-arm": "arm-roof clearance"
+  },
+  "traffic-cones": {
+    "--float-cone": "sink into the slab",
+    "--lift-z": "grounded zmin="
+  },
+  "watchtower": {
+    "--open-sides": "side rail engage",
+    "--short-joists": "deck bearing: joist_bear",
+    "--short-rails": "posts="
+  },
+  "water-trough": {
+    "--float-strap": "strap gap"
+  },
+  "weight-rack": {
+    "--float-foot": "dumbbell heads",
+    "--lift-z": "grounded zmin="
+  },
+  "wingback-armchair": {
+    "--float-foot": "into the rug",
+    "--lift-z": "grounded zmin="
+  }
+}

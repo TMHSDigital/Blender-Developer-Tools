@@ -1,6 +1,6 @@
-# Two-LTS CI for this add-on: on Blender 4.5 LTS and 5.2 LTS, build the
-# extension package with Blender's own builder and run the register/unregister
-# round-trip in tests/check_register.py. It resolves the newest point release
+# Two-LTS CI for this add-on: lint it with tests/bpy_lint.py, then on Blender
+# 4.5 LTS and 5.2 LTS build the extension package with Blender's own builder and
+# run the register/unregister round-trip in tests/check_register.py. It resolves the newest point release
 # of each series at run time, verifies the download against the sha256
 # blender.org publishes, and caches the binary per version.
 #
@@ -20,6 +20,18 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    # tests/bpy_lint.py is a copy of Blender Developer Tools' tools/bpy_lint.py
+    # (stdlib only, no Blender): the anti-patterns its rules name, reported as
+    # annotations on the lines they are found on.
+    name: bpy_lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Lint Blender Python against the pack's rules
+        run: python3 tests/bpy_lint.py --format github .
+
   blender:
     name: Blender ${{ matrix.series }}
     runs-on: ubuntu-latest

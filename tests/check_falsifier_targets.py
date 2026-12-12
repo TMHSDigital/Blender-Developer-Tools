@@ -32,9 +32,12 @@ asserts they agree:
 *observed* exit equals the declared one. This is the mode that catches a
 falsifier tripping an earlier check. Where the script's own message names
 the flag ("--flag is the designed fail"), the run must also print that text,
-so a sibling check sharing the exit code cannot pass for the target (#603);
-every run prints its last ERROR line, which is what to quote when giving the
-other falsifiers a message. It costs one Blender launch per
+so a sibling check sharing the exit code cannot pass for the target (#603).
+A falsifier whose code another check also returns, and whose message does not
+name the flag, has a fragment of its check's message recorded in
+tests/smoke/falsifier_messages.json; the run must print that instead, and the
+static mode fails a shared-code falsifier with neither. Every run prints its
+last ERROR line, which is the text to record. It costs one Blender launch per
 falsifier: measured at 276 s for the whole showcase tree on one version
 (160 falsifiers, 25 pieces, Blender 5.2.1). That is an authoring and cron
 tool, not a per-PR smoke step. At 80 pieces and 800+ falsifiers one serial
@@ -50,6 +53,7 @@ from __future__ import annotations
 import argparse
 import ast
 import io
+import json
 import os
 import re
 import subprocess
@@ -59,6 +63,19 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests", "smoke"))
 from protocol import FORBIDDEN_FALSIFIER_EXITS, in_shard, parse_shard  # noqa: E402,F401
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from check_exit_code_readme import exit_code_sites  # noqa: E402
+
+MESSAGES_PATH = os.path.join(ROOT, "tests", "smoke", "falsifier_messages.json")
+
+
+def load_messages(path=MESSAGES_PATH):
+    """{piece: {flag: message fragment}} for shared-code falsifiers (#603)."""
+    if not os.path.isfile(path):
+        return {}
+    with io.open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    return {k: v for k, v in data.items() if not k.startswith("_")}
 
 SHOWCASE = os.path.join(ROOT, "showcase")
 
@@ -214,12 +231,43 @@ def misnamed_pieces(showcase=None):
     return out
 
 
+def expected_text(src, flag, recorded):
+    """What a falsifier's run must print besides its code: the script's own
+    "--flag is the designed fail" text, else the recorded fragment, else None."""
+    return designed_fail_marker(src, flag) or recorded.get(flag)
+
+
+def check_messages(name, src, falsifiers, recorded):
+    """A falsifier whose code several checks return needs text that tells its
+    check from the others (#603); recorded text must be in the script."""
+    failures = []
+    sites = exit_code_sites(ast.parse(src))
+    for flag, (code, _target) in sorted(falsifiers.items()):
+        text = recorded.get(flag)
+        if text is not None and text not in src:
+            failures.append((name, f"{flag}: recorded message {text!r} is not in the script "
+                                   "(tests/smoke/falsifier_messages.json)"))
+        elif sites[code] > 1 and expected_text(src, flag, recorded) is None:
+            failures.append((name, f"{flag}: exit {code} is returned from {sites[code]} places; "
+                                   "end its check's message with "
+                                   f"'({flag} is the designed fail)' or record a fragment of it in "
+                                   "tests/smoke/falsifier_messages.json"))
+    for flag in sorted(set(recorded) - set(falsifiers)):
+        failures.append((name, f"{flag}: recorded in tests/smoke/falsifier_messages.json "
+                               "but not a falsifier in the README"))
+    return failures
+
+
 def check_static():
     failures, checked, pieces = list(misnamed_pieces()), 0, 0
     undocumented_only = []
     undocumented_pieces = []
+    messages = load_messages()
     for name, readme, script in piece_paths():
         falsifiers, exits = parse_readme(readme)
+        if falsifiers:
+            with io.open(script, encoding="utf-8") as fh:
+                failures += check_messages(name, fh.read(), falsifiers, messages.get(name, {}))
         if not falsifiers:
             if name in KNOWN_UNDOCUMENTED:
                 undocumented_pieces.append(name)
@@ -294,6 +342,7 @@ def judge(want, got, out, marker):
 
 def check_runtime(blender, only=None, shard=None):
     failures, checked = [], 0
+    messages = load_messages()
     for index, (name, readme, script) in enumerate(piece_paths()):
         if only and name not in only:
             continue
@@ -304,7 +353,7 @@ def check_runtime(blender, only=None, shard=None):
             src = fh.read()
         for flag, (want, _target) in sorted(falsifiers.items()):
             checked += 1
-            marker = designed_fail_marker(src, flag)
+            marker = expected_text(src, flag, messages.get(name, {}))
             started = time.monotonic()
             out = ""
             try:

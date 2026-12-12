@@ -159,10 +159,6 @@ def check(obj, hsv):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def build_material():
     mat = bpy.data.materials.new("Wheel")
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
@@ -408,18 +404,9 @@ def render_still(obj, path, engine):
     scene.collection.objects.link(cam)
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 64
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX (the 4.x/5.x default) compresses bright regions toward white, which
     # would hide exactly the saturation gradient this example is showing off.
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=64, eevee_samples=64)
     bpy.context.view_layer.update()
     # Layer 1 framing gate before the beauty render (exit 10 on violation)
     fcode = gallery_framing.check_framing(scene, cam, hero=[obj, bezel],

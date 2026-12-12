@@ -34,6 +34,8 @@ check. Pass --output to also render a still:
     blender --background --python image_pixels_testcard.py -- --wrong-origin  # must fail
     blender --background --python image_pixels_testcard.py -- --output t.png  # + render
 """
+import atexit
+import shutil
 import bpy, sys, os, math, argparse, tempfile, struct, zlib
 
 # Shared Layer 1 framing measurement (render path only) — see
@@ -185,6 +187,7 @@ def check(wrong_origin=False):
     # PNG stores the TOP row first. If pixels[0] is the bottom-left pixel, the
     # file's last row is buffer row 0 and carries the origin marker.
     tmpdir = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, tmpdir, ignore_errors=True)  # #574
     img.filepath_raw = os.path.join(tmpdir, "orient.png")
     img.file_format = 'PNG'
     img.save()

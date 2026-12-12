@@ -427,6 +427,15 @@ jobs:
       - name: Release gate fails closed (stubbed gh)
         run: python3 tests/test_release_gate.py -v
 
+      - name: build_claude_rules.py output carries every rule (#635; needs PyYAML from the dev group)
+        run: python3 tests/test_build_claude_rules.py -v
+
+      - name: release resume and Pages gate decide right on scratch histories (#634)
+        run: python3 tests/test_release_scripts.py -v
+
+      - name: release manifest sync changes only the version (#634)
+        run: python3 tests/test_sync_manifest_versions.py -v
+
       - name: Blender build resolver tests (stubbed curl)
         run: python3 tests/test_resolve_blender.py -v
 
@@ -469,8 +478,29 @@ jobs:
       - name: Template contract cases are valid, each template has a falsifier (#607)
         run: python3 tests/test_run_templates.py -v
 
+      - name: new_addon.py scaffolds the extension template with no template names left (#620)
+        run: python3 tests/test_new_addon.py -v
+
+      - name: new_example.py scaffolds a check-only example that passes the gates (#572)
+        run: python3 tests/test_new_example.py -v
+
+      - name: blender-next reporter reads results as data
+        run: python3 tests/test_next_build_report.py -v
+
+      - name: Plugin lint hook reports bpy_lint findings after an edit (#609)
+        run: python3 tests/test_bpy_lint_hook.py -v
+
+      - name: Plugin slash commands run shipped tools and name real skills (#610)
+        run: python3 tests/test_plugin_commands.py -v
+
+      - name: blender_matrix.py picks one binary per series and reports each run (#612)
+        run: python3 tests/test_blender_matrix.py -v
+
       - name: Hero-drift tool exit-code tests
         run: python3 tests/test_measure_hero_drift.py -v
+
+      - name: Render-hero probe exit-code tests
+        run: python3 tests/test_render_hero_probe.py -v
 
       - name: Validate gate self-tests (a gate that regresses fails here, #527)
         run: python3 tests/test_gates.py -v
@@ -484,5 +514,35 @@ jobs:
       - name: bpy_lint detectors match the rules (#534)
         run: python3 tests/test_bpy_lint.py -v
 
-      - name: Shipped snippets and templates pass bpy_lint
-        run: python3 tools/bpy_lint.py snippets templates
+      - name: Shipped skills, rules, snippets and templates pass bpy_lint (#568)
+        # .md / .mdc files are linted block by block; blocks that show the
+        # anti-pattern on purpose are marked (see tools/bpy_lint.py).
+        run: python3 tools/bpy_lint.py --format github skills rules claude snippets templates
+
+  tools-python-floor:
+    # The shipped tools promise Python 3.9+ (hooks/hooks.json picks the first
+    # interpreter >= 3.9; README, bpy_lint.py, new_addon.py). Everything else
+    # here runs 3.12, so this job keeps the floor honest (#640). setup-python
+    # has no 3.9 for the current Ubuntu image, so uv installs a managed 3.9 and
+    # puts it first on PATH. The tests are stdlib only. Raise the version here
+    # and in hooks.json together.
+    name: Shipped tools on their oldest Python (3.9)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"  # only to install uv
+      - name: Install Python 3.9 with uv and put it first on PATH
+        run: |
+          pip install "uv==${UV_VERSION}"
+          uv venv --python 3.9 "$RUNNER_TEMP/py39"
+          echo "$RUNNER_TEMP/py39/bin" >> "$GITHUB_PATH"
+      - name: bpy_lint, its hook, blender_matrix and new_addon tests on 3.9
+        run: |
+          python -c "import sys; assert sys.version_info[:2] == (3, 9), sys.version"
+          python tests/test_bpy_lint.py -v
+          python tests/test_bpy_lint_hook.py -v
+          python tests/test_blender_matrix.py -v
+          python tests/test_new_addon.py -v

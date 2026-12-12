@@ -285,10 +285,6 @@ def check(obj):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def _leather(mat, base, rough):
     """Synthetic match leather: a fine pebble grain in the bump and a thin
     clear coat, so each panel carries a soft sheen instead of flat paint."""
@@ -557,18 +553,9 @@ def render_still(obj, path, engine):
     track.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 32
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would wash the white leather toward grey and lift the stage
     # (docs/VISUAL-STYLE.md); Standard is the house transform
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=32, eevee_samples=64)
     if gallery_framing.check_framing(scene, cam, hero=[obj], elements=[obj],
                                      stage=[floor, wall, turf]):
         return gallery_framing.EXIT_FRAMING

@@ -49,9 +49,9 @@ against it. `10` and `11` are the shared render-path gates' own codes.
 | 2 | argparse / usage |
 | 3 | No shape keys on mesh |
 | 4 | Key names ≠ Basis, Tall |
-| 5 | Tall.value ≠ 0.5 (`--zero-blend` lands here) |
+| 5 | Tall.value ≠ 0.5 (read back after the evaluated checks) |
 | 6 | Undeformed `mesh.vertices` not at Basis |
-| 7 | Evaluated vert off closed-form blend |
+| 7 | Evaluated vert off closed-form blend (`--zero-blend` lands here) |
 | 8 | Evaluated Z span off closed form |
 | 9 | Rim radius (flare) off closed form |
 | 10 | Framing gate (`gallery_framing`, `--output` only) |
@@ -60,5 +60,5 @@ against it. `10` and `11` are the shared render-path gates' own codes.
 
 The `blender-smoke` workflow runs the check on Blender 5.2 LTS and 4.5 LTS
 (5.1 on the weekly cron, the `needs-5.1` PR label, or manual dispatch).
-Smoke does not pass `--output`. Its catalog falsifier is `--zero-blend` (expects exit 5).
+Smoke does not pass `--output`. Its catalog falsifier is `--zero-blend` (expects exit 7: the evaluated mesh no longer matches the 0.5 blend).
 

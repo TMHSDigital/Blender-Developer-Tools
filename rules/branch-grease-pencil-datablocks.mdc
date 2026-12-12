@@ -1,0 +1,65 @@
+---
+description: Flag `bpy.data.grease_pencils` and `bpy.data.grease_pencils_v3` with no `bpy.app.version` branch. On 4.5 LTS `grease_pencils` holds legacy GPencil (silently the wrong type for v3 code) and v3 lives in `grease_pencils_v3`; on 5.x v3 took the `grease_pencils` name and `grease_pencils_v3` is gone. See the grease-pencil-v3 skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# Branch Grease Pencil datablocks on the version
+
+Grease Pencil v3 shipped in 4.3 beside the legacy GPencil type. Until 5.0,
+`bpy.data.grease_pencils` was the legacy collection and v3 objects were in
+`bpy.data.grease_pencils_v3`. Blender 5.0 dropped legacy GPencil and gave
+v3 the plain name.
+
+So code written for one side is wrong on the other, in two different ways:
+v3 code that uses `grease_pencils` on 4.5 gets a legacy datablock with no
+error, and code that uses `grease_pencils_v3` on 5.x raises
+`AttributeError`.
+
+Measured with `bpy.data.<collection>.new("probe")`:
+
+| Collection | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `grease_pencils` | `GreasePencil` (legacy) | `GreasePencil` (v3) |
+| `grease_pencils_v3` | `GreasePencilv3` | missing (`AttributeError`) |
+
+## What this rule flags
+
+- `bpy.data.grease_pencils` or `bpy.data.grease_pencils_v3` outside a
+  branch that tests `bpy.app.version`
+
+A file that probes for the name (`hasattr(bpy.data, "grease_pencils_v3")`,
+`getattr(bpy.data, "grease_pencils_v3", None)` or
+`"grease_pencils_v3" in ...`) is choosing on purpose and is left alone.
+
+## Wrong
+
+```python
+import bpy
+
+gp = bpy.data.grease_pencils.new("Sketch")
+layer = gp.layers.new("Ink")
+```
+
+On 4.5 LTS this builds a legacy GPencil datablock, and the v3 drawing code
+that follows works on the wrong type.
+
+## Right
+
+```python
+import bpy
+
+if bpy.app.version >= (5, 0, 0):
+    gp_data = bpy.data.grease_pencils
+else:
+    gp_data = bpy.data.grease_pencils_v3
+gp = gp_data.new("Sketch")
+layer = gp.layers.new("Ink")
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.types.GreasePencil.html
+- https://docs.blender.org/api/4.5/bpy.types.BlendData.html

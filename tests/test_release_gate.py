@@ -28,7 +28,9 @@ from _shell import BASH, SKIP_REASON  # noqa: E402
 #                asks for commits; FAKE_COMMITS_RC its exit code
 #   FAKE_EARLIER_SMOKE / FAKE_EARLIER_CONTENT  "<status> <conclusion>" of the
 #                run on the commit "old1"; other commits but $SHA have no run
+#   FAKE_PARENT  a second commit answered like $SHA (the parent of a bump commit)
 FAKE_GH = r"""#!/usr/bin/env bash
+[ -n "${FAKE_LOG:-}" ] && echo "$*" >> "$FAKE_LOG"
 case "$1 $2" in
   "run list")
     # FAKE_RUN_FLAKY: a file holding how many `run list` calls fail first
@@ -43,7 +45,7 @@ case "$1 $2" in
     # the gate asks for status alone when it probes an earlier commit
     earlier="none none"
     case " $* " in
-      *" --commit ${SHA} "*) earlier="" ;;
+      *" --commit ${SHA} "*|*" --commit ${FAKE_PARENT:-no-parent} "*) earlier="" ;;
       *" --commit old1 "*)
         case " $* " in
           *" blender-smoke.yml "*) earlier="${FAKE_EARLIER_SMOKE:-none none}" ;;
@@ -85,7 +87,7 @@ class ReleaseGate(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def gate(self, **env):
+    def gate(self, cwd=None, **env):
         full = dict(os.environ)
         full.update(
             PATH=self.tmp.name + os.pathsep + full.get("PATH", ""),
@@ -96,7 +98,7 @@ class ReleaseGate(unittest.TestCase):
         )
         full.update(env)
         proc = subprocess.run(
-            [BASH, GATE.as_posix()], env=full, capture_output=True, text=True
+            [BASH, GATE.as_posix()], env=full, capture_output=True, text=True, cwd=cwd
         )
         return proc.returncode, proc.stdout + proc.stderr
 
@@ -292,6 +294,44 @@ class ReleaseGate(unittest.TestCase):
         code, out = self.gate(FAKE_PR="", FAKE_RUN_FLAKY=self.flaky(99), GH_RETRY_DELAY="0")
         self.assertEqual(code, 1, out)
         self.assertIn("gh run list failed 4 times; not releasing", out)
+
+    def _history(self, subject):
+        """A two-commit repo whose head has `subject`; returns (dir, head, parent)."""
+        d = Path(self.tmp.name) / "repo"
+        d.mkdir()
+
+        def git(*a):
+            return subprocess.run(["git", *a], cwd=d, check=True, capture_output=True,
+                                  text=True).stdout.strip()
+        git("init", "-q")
+        for msg in ("feat: something", subject):
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                "--allow-empty", "-m", msg)
+        return d, git("rev-parse", "HEAD"), git("rev-parse", "HEAD~1")
+
+    def test_bump_commit_gates_on_its_parent(self):
+        # #547: GitHub runs nothing on the bot's [skip ci] bump, so a dispatch
+        # on it waited out the timeout; its parent carries the CI evidence.
+        d, head, parent = self._history("chore: bump version to 0.163.0 [skip ci]")
+        code, out = self.gate(cwd=d, SHA=head, FAKE_PARENT=parent,
+                              FAKE_FILES="docs/x.md")
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"gating on its parent {parent}", out)
+
+    def test_other_commits_are_gated_as_given(self):
+        d, head, parent = self._history("fix: a real change")
+        code, out = self.gate(cwd=d, SHA=head, FAKE_PARENT=parent, FAKE_FILES="docs/x.md")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("gating on its parent", out)
+
+    def test_changed_files_are_listed_once(self):
+        # #575: smoke_applies and content_smoke_applies each fetched the list.
+        log = Path(self.tmp.name) / "calls.log"
+        code, out = self.gate(FAKE_FILES="docs/a.md\\nREADME.md", FAKE_LOG=str(log))
+        self.assertEqual(code, 0, out)
+        listings = [c for c in log.read_text().splitlines()
+                    if c.startswith("api repos/o/r/commits/abc123") and "filename" in c]
+        self.assertEqual(len(listings), 1, listings)
 
     def test_red_validate_blocks(self):
         code, out = self.gate(FAKE_RUN="completed failure")

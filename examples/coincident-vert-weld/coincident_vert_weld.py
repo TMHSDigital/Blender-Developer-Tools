@@ -19,6 +19,8 @@ No gallery still. Two coincident cubes look like one cube.
 """
 import argparse
 import json
+import shutil
+import atexit
 import os
 import struct
 import sys
@@ -76,15 +78,8 @@ def unique_count(me):
 
 
 def edge_valence(me):
+    # MeshEdge has no link_faces (that is BMEdge), so count through bmesh.
     counts = {}
-    for e in me.edges:
-        n = len(e.link_faces) if hasattr(e, "link_faces") else None
-        if n is None:
-            break
-        counts[n] = counts.get(n, 0) + 1
-    if counts:
-        return counts
-    # MeshEdge has no link_faces; rebuild via bmesh.
     bm = bmesh.new()
     try:
         bm.from_mesh(me)
@@ -148,6 +143,7 @@ def check(ob, weld):
     if weld:
         weld_mesh(me)
     tmp = tempfile.mkdtemp(prefix="coincident_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)  # #574
     path = os.path.join(tmp, "dup.gltf").replace("\\", "/")
     bpy.ops.export_scene.gltf(filepath=path, **EXPORT_KWARGS)
     g, acc = read_gltf(path)
@@ -196,5 +192,7 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as exc:
-        print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+        import traceback
+        traceback.print_exc()
+        print(f"FATAL: {type(exc).__name__}: {exc}", file=sys.stderr)
         sys.exit(1)

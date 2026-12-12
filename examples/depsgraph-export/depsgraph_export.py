@@ -16,7 +16,7 @@ scene through wm.obj_export, and asserts:
 
 ``--unevaluated`` exports with ``apply_modifiers=False`` and still asserts
 the OBJ vertex count equals the depsgraph-evaluated meshes. That is the
-falsifier (``--same-axis`` in export-preset-axis). ``--obj`` is a path
+falsifier. ``--obj`` is a path
 selector, not a falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
@@ -359,8 +359,10 @@ def check(shell, obj_path, unevaluated=False):
     for ob in mesh_objects():
         ev = ob.evaluated_get(dg)
         em = ev.to_mesh()
-        n = len(em.vertices)
-        ev.to_mesh_clear()  # must be paired; releases the temporary mesh
+        try:
+            n = len(em.vertices)
+        finally:
+            ev.to_mesh_clear()  # must be paired; releases the temporary mesh
         base_total += len(ob.data.vertices)
         eval_total += n
         if ob == shell:
@@ -418,10 +420,6 @@ def check(shell, obj_path, unevaluated=False):
     return 0
 
 
-def eevee_engine_id():
-    return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
-
-
 def ghost(name, color, alpha):
     """Tinted see-through shell for the cage: transparent mixed with a glossy
     tint, so the sparse facets read as a volume and the wires stay dominant."""
@@ -459,9 +457,11 @@ def render_still(shell, path, engine):
     for ob in mesh_objects():
         ev = ob.evaluated_get(dg)
         em = ev.to_mesh()
-        mw = ob.matrix_world
-        lows.append(min((mw @ v.co).z for v in em.vertices))
-        ev.to_mesh_clear()
+        try:
+            mw = ob.matrix_world
+            lows.append(min((mw @ v.co).z for v in em.vertices))
+        finally:
+            ev.to_mesh_clear()
     shell.location.z = -min(lows)
     bpy.context.view_layer.update()
     product = mesh_objects()
@@ -532,8 +532,10 @@ def render_still(shell, path, engine):
 
     ev = shell.evaluated_get(dg)
     em = ev.to_mesh()
-    shell_pts = [v.co.copy() for v in em.vertices]
-    ev.to_mesh_clear()
+    try:
+        shell_pts = [v.co.copy() for v in em.vertices]
+    finally:
+        ev.to_mesh_clear()
     stands = [
         stand("Stand.Product", shell.matrix_world, shell_pts, math.radians(-10)),
         stand("Stand.Cage", cage_shell.matrix_world,
@@ -591,18 +593,9 @@ def render_still(shell, path, engine):
     con.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.engine = 'CYCLES' if engine == 'cycles' else eevee_engine_id()
-    if engine == 'cycles':
-        scene.cycles.samples = 48
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = path
     # AgX would wash the cobalt shell and the orange cage toward pastel
     # (docs/VISUAL-STYLE.md)
-    scene.view_settings.view_transform = 'Standard'
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=48, eevee_samples=64)
     # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
     # the beauty render so a defective composition ships no artifact.
     fcode = gallery_framing.check_framing(

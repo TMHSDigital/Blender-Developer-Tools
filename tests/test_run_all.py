@@ -11,6 +11,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_all  # noqa: E402
 
+REPO = Path(__file__).resolve().parent.parent
+
 
 class RunAllParity(unittest.TestCase):
     def test_every_run_step_is_covered(self):
@@ -26,6 +28,21 @@ class RunAllParity(unittest.TestCase):
         self.assertEqual(missing, [], "Validate steps run_all.py does not run; port them and "
                                       "list them in PORTED_BASH_STEPS")
 
+    def test_every_test_file_runs_in_some_workflow(self):
+        # #575: run_all.py finds tests by glob, workflows name each script, and
+        # nothing checked a new test file was added to a workflow.
+        import yaml
+        runs = []
+        for wf in sorted((REPO / ".github" / "workflows").glob("*.yml")):
+            data = yaml.safe_load(wf.read_text(encoding="utf-8"))
+            for job in (data.get("jobs") or {}).values():
+                runs += [st.get("run", "") for st in job.get("steps", [])]
+        text = "\n".join(runs)
+        tests = sorted(p.name for p in (REPO / "tests").glob("*.py")
+                       if p.name.startswith(("check_", "test_")))
+        missing = [t for t in tests if f"tests/{t}" not in text]
+        self.assertEqual(missing, [], "no workflow runs these; add a step (validate.yml)")
+
     def test_ported_step_names_still_exist(self):
         names = {s.get("name") for s in run_all.workflow_steps()}
         stale = [n for n in run_all.PORTED_BASH_STEPS if n not in names]
@@ -39,7 +56,9 @@ class RunAllParity(unittest.TestCase):
         links = [c for n, c in argv.items() if n.startswith("check_site_links.py")]
         self.assertTrue(links and links[0][-2:] == ["--root", "SITE"],
                         "check_site_links must read the staged tree")
-        self.assertTrue(any(n.startswith("bpy_lint.py snippets templates") for n in argv))
+        lint = [c for n, c in argv.items() if n.startswith("bpy_lint.py")]
+        self.assertTrue(lint and {"skills", "rules", "snippets", "templates"} <= set(lint[0]),
+                        "bpy_lint must lint the skills' and rules' Markdown too (#568)")
 
     def test_builders_run_first_not_in_the_pool(self):
         _, rest = run_all.commands("SITE")

@@ -228,7 +228,14 @@ except ValueError:
 else:
     raise AssertionError("extension_path_user accepted a non-extension package")
 assert not bpy.app.online_access
-assert fetch_if_allowed("http://127.0.0.1:9/") is None
+assert fetch_if_allowed("https://127.0.0.1:9/") is None
+for bad in ("file:///etc/passwd", "http://127.0.0.1:9/"):
+    try:
+        fetch_if_allowed(bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"fetch_if_allowed accepted {bad}")
 settings_path = lambda filename="settings.json": tmp(filename)
 save_settings({"size": 3})
 assert load_settings() == {"size": 3}
@@ -353,6 +360,7 @@ bpy.ops.mesh.primitive_cylinder_add(vertices=16)
 """,
         check="""
 me = bpy.context.active_object.data
+normals = auto_smooth(me)
 assert len(normals) == len(me.loops) == 96
 assert all(p.use_smooth for p in me.polygons)
 sharp = me.attributes.get("sharp_edge")

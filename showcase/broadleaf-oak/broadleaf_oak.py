@@ -2641,22 +2641,22 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
           f"leaves={len(cls['leaves'])}/{n_leaves} carriers={len(carriers)}/{n_carriers} "
           f"roots={len(cls['roots'])} stalks={len(cls['stalks'])} cups={len(cls['cups'])} "
           f"nuts={len(cls['nuts'])}/{n_hang} cover={len(cls['cover'])}/{expected_cover}")
-    print(f"measured seat min={min(seats):.4f} max={max(seats):.4f} n={len(seats)} "
+    print(f"measured seat min={min(seats, default=math.nan):.4f} max={max(seats, default=math.nan):.4f} n={len(seats)} "
           f"missing={seat_missing}")
-    print(f"measured taper area min={min(areas):.4f} max={max(areas):.4f} n={len(areas)} "
-          f"child_width max={max(widths):.4f} fork={fork:.4f}")
-    print(f"measured nut_bite min={min(all_nuts):.4f} max={max(all_nuts):.4f} n={len(all_nuts)}")
+    print(f"measured taper area min={min(areas, default=math.nan):.4f} max={max(areas, default=math.nan):.4f} n={len(areas)} "
+          f"child_width max={max(widths, default=math.nan):.4f} fork={fork:.4f}")
+    print(f"measured nut_bite min={min(all_nuts, default=math.nan):.4f} max={max(all_nuts, default=math.nan):.4f} n={len(all_nuts)}")
     print(f"measured lean_deg={lean:.3f} balance={balance:.4f} mass_z={mass_z:.3f} dbh={dbh:.4f}")
-    print(f"measured sealed={sealed}/{SEAL_SECTORS} root_bed min={min(root_beds):.4f} "
+    print(f"measured sealed={sealed}/{SEAL_SECTORS} root_bed min={min(root_beds, default=math.nan):.4f} "
           f"n={len(root_beds)}")
-    print(f"measured core_seat min={min(core_seats):.4f} max={max(core_seats):.4f} "
-          f"n={len(core_seats)} lump_bite min={min(lump_bites):.4f} max={max(lump_bites):.4f} "
-          f"n={len(lump_bites)} leaf_bite min={min(leaf_bites):.4f} max={max(leaf_bites):.4f} "
+    print(f"measured core_seat min={min(core_seats, default=math.nan):.4f} max={max(core_seats, default=math.nan):.4f} "
+          f"n={len(core_seats)} lump_bite min={min(lump_bites, default=math.nan):.4f} max={max(lump_bites, default=math.nan):.4f} "
+          f"n={len(lump_bites)} leaf_bite min={min(leaf_bites, default=math.nan):.4f} max={max(leaf_bites, default=math.nan):.4f} "
           f"n={len(leaf_bites)}")
-    print(f"measured stalk_bite min={min(stalk_bites):.4f} pedicel_in_stalk "
-          f"min={min(ped_stalk):.4f} pedicel_in_cup min={min(ped_cup):.4f} n={len(ped_cup)}")
+    print(f"measured stalk_bite min={min(stalk_bites, default=math.nan):.4f} pedicel_in_stalk "
+          f"min={min(ped_stalk, default=math.nan):.4f} pedicel_in_cup min={min(ped_cup, default=math.nan):.4f} n={len(ped_cup)}")
     print(f"measured cover rest " + " ".join(
-        f"{k}:{min(v):.4f}..{max(v):.4f}/{len(v)}" for k, v in sorted(rests.items()))
+        f"{k}:{min(v, default=math.nan):.4f}..{max(v, default=math.nan):.4f}/{len(v)}" for k, v in sorted(rests.items()))
         + f" loose={loose}")
 
     if not (BASE_TRIS_MIN <= base_tris <= BASE_TRIS_MAX):
@@ -2691,44 +2691,44 @@ def check(skip_decimate, lift_z=False, stray_vert=False, **flags):
         return (fail(f"grounded zmin={bb[2]:.5f}", 16),) + none2
     # the taper is checked before the seat: a fat twig also bursts out of
     # its parent, and the budget it breaks first is the taper
-    if (min(areas) < AREA_BAND[0] or max(areas) > AREA_BAND[1] or max(widths) > CHILD_MAX
+    if (min(areas, default=-math.inf) < AREA_BAND[0] or max(areas, default=math.inf) > AREA_BAND[1] or max(widths, default=math.inf) > CHILD_MAX
             or not (FORK_BAND[0] <= fork <= FORK_BAND[1])):
-        return (fail(f"taper: junction area ratio {min(areas):.4f}..{max(areas):.4f} (band "
-                     f"{AREA_BAND}), widest child {max(widths):.4f} of its parent (max "
+        return (fail(f"taper: junction area ratio {min(areas, default=math.nan):.4f}..{max(areas, default=math.nan):.4f} (band "
+                     f"{AREA_BAND}), widest child {max(widths, default=math.nan):.4f} of its parent (max "
                      f"{CHILD_MAX}), fork {fork:.4f} (band {FORK_BAND})", 20),) + none2
     if (len(cls["branches"]) != n_branch or seat_missing or len(seats) != n_branch
-            or min(seats) < SEAT_MIN):
+            or min(seats, default=-math.inf) < SEAT_MIN):
         return (fail(f"branch seat: {len(seats)}/{n_branch} branches seated, shallowest base "
-                     f"vertex {min(seats):.4f} of the parent's radius inside it (min {SEAT_MIN})",
+                     f"vertex {min(seats, default=math.nan):.4f} of the parent's radius inside it (min {SEAT_MIN})",
                      17),) + none2
-    if (len(all_nuts) != n_hang + FALLEN_ACORNS or min(all_nuts) < NUT_BITE[0]
-            or max(all_nuts) > NUT_BITE[1]):
+    if (len(all_nuts) != n_hang + FALLEN_ACORNS or min(all_nuts, default=-math.inf) < NUT_BITE[0]
+            or max(all_nuts, default=math.inf) > NUT_BITE[1]):
         return (fail(f"nut seat: {len(all_nuts)}/{n_hang + FALLEN_ACORNS} nuts, depth in cup "
-                     f"{min(all_nuts):.4f}..{max(all_nuts):.4f} (band {NUT_BITE})", 18),) + none2
+                     f"{min(all_nuts, default=math.nan):.4f}..{max(all_nuts, default=math.nan):.4f} (band {NUT_BITE})", 18),) + none2
     if lean > LEAN_MAX_DEG or balance > BALANCE_MAX or abs(dbh - DBH) > DBH_TOL:
         return (fail(f"plumb/balance: lean {lean:.3f} deg (max {LEAN_MAX_DEG}), balance "
                      f"{balance:.4f} m (max {BALANCE_MAX}), dbh {dbh:.4f} "
                      f"(want {DBH} +/- {DBH_TOL})", 19),) + none2
-    if sealed < SEAL_SECTORS or len(root_beds) != ROOTS or min(root_beds) < ROOT_BED_MIN:
+    if sealed < SEAL_SECTORS or len(root_beds) != ROOTS or min(root_beds, default=-math.inf) < ROOT_BED_MIN:
         return (fail(f"sealed: trunk in {sealed}/{SEAL_SECTORS} sectors, {len(root_beds)}/{ROOTS} "
-                     f"roots, shallowest root station {min(root_beds):.4f} (min {ROOT_BED_MIN})",
+                     f"roots, shallowest root station {min(root_beds, default=math.nan):.4f} (min {ROOT_BED_MIN})",
                      21),) + none2
     if (len(leaf_bites) != n_leaves or len(core_seats) != n_cores or len(lump_bites) != n_lumps
-            or len(carriers) != n_carriers or min(core_seats) < CORE_BITE_MIN
-            or min(lump_bites) < LUMP_BITE_MIN or min(leaf_bites) < LEAF_BITE_MIN):
+            or len(carriers) != n_carriers or min(core_seats, default=-math.inf) < CORE_BITE_MIN
+            or min(lump_bites, default=-math.inf) < LUMP_BITE_MIN or min(leaf_bites, default=-math.inf) < LEAF_BITE_MIN):
         return (fail(f"leaf clumps: {len(core_seats)}/{n_cores} cores on {len(carriers)} "
-                     f"carriers, shallowest carrier {min(core_seats):.4f} m inside its core (min "
+                     f"carriers, shallowest carrier {min(core_seats, default=math.nan):.4f} m inside its core (min "
                      f"{CORE_BITE_MIN}); {len(lump_bites)}/{n_lumps} clusters, shallowest "
-                     f"{min(lump_bites):.4f} m into its core (min {LUMP_BITE_MIN}); "
+                     f"{min(lump_bites, default=math.nan):.4f} m into its core (min {LUMP_BITE_MIN}); "
                      f"{len(leaf_bites)}/{n_leaves} leaves, shallowest petiole "
-                     f"{min(leaf_bites):.4f} m inside its cluster (min {LEAF_BITE_MIN})", 22),) + none2
+                     f"{min(leaf_bites, default=math.nan):.4f} m inside its cluster (min {LEAF_BITE_MIN})", 22),) + none2
     if (len(cls["stalks"]) != len(plan["acorns"]) or len(ped_cup) != n_hang
-            or min(stalk_bites) < STALK_BITE_MIN or min(ped_stalk) < PEDICEL_BITE_MIN
-            or min(ped_cup) < CUP_BITE_MIN):
+            or min(stalk_bites, default=-math.inf) < STALK_BITE_MIN or min(ped_stalk, default=-math.inf) < PEDICEL_BITE_MIN
+            or min(ped_cup, default=-math.inf) < CUP_BITE_MIN):
         return (fail(f"hanging acorns: {len(cls['stalks'])} stalks, {len(ped_cup)}/{n_hang} "
-                     f"pedicels; stalk in branch {min(stalk_bites):.4f} (min {STALK_BITE_MIN}), "
-                     f"pedicel in stalk {min(ped_stalk):.4f} (min {PEDICEL_BITE_MIN}), pedicel "
-                     f"in cup {min(ped_cup):.4f} (min {CUP_BITE_MIN})", 23),) + none2
+                     f"pedicels; stalk in branch {min(stalk_bites, default=math.nan):.4f} (min {STALK_BITE_MIN}), "
+                     f"pedicel in stalk {min(ped_stalk, default=math.nan):.4f} (min {PEDICEL_BITE_MIN}), pedicel "
+                     f"in cup {min(ped_cup, default=math.nan):.4f} (min {CUP_BITE_MIN})", 23),) + none2
     bands = {P_TUFT: TUFT_BAND, P_LITTER: REST_BAND, P_FNUT: REST_BAND, P_STICK: REST_BAND}
     bad = [(k, round(v, 4)) for k, vs in rests.items() for v in vs
            if not (bands[k][0] <= v <= bands[k][1])]

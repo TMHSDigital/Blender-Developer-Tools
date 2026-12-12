@@ -32,7 +32,7 @@ in `docs/VISUAL-STYLE.md`; the canonical run prompt is
 ```
 Blender-Developer-Tools/
   skills/<skill-name>/SKILL.md   # 26 skill files
-  rules/<rule-name>.mdc          # 16 rule files
+  rules/<rule-name>.mdc          # 26 rule files
   templates/<template-name>/     # 3 starter templates
   snippets/<snippet-name>.py     # 31 standalone Python snippets
   examples/<name>/               # 69 runnable smoke-gated examples (+ gallery.json)
@@ -43,7 +43,8 @@ Blender-Developer-Tools/
   scripts/site/                  # vendored landing-page build (build_site.py + template)
   docs/gallery/                  # committed generated gallery pages + hero assets
   docs/new-example-prompt.md     # canonical example-creation prompt
-  .github/workflows/             # validate, blender-smoke, drift-check, release, pages, label-sync, stale
+  .github/workflows/             # validate, blender-smoke, content-smoke, blender-next, mcp-server,
+                                 # plugin-install, drift-check, release, pages, label-sync, stale
   .github/dependabot.yml
   AGENTS.md, CLAUDE.md, README.md, ROADMAP.md, CHANGELOG.md
   CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md
@@ -65,8 +66,10 @@ Blender-Developer-Tools/
   - Other types (`chore:`, `docs:`, `ci:`, `refactor:`, etc.) do **not** cut a release: the
     workflow runs, decides there is nothing to release, and exits without a tag or version
     bump. A mixed push still releases if any commit in range is a `feat:`/`fix:`.
-  - Exception: if plugin content (`skills/`, `claude/`, `rules/`, `snippets/`, `templates/`)
-    changed since the last tag, a patch release is cut whatever the commit types, so a
+  - Exception: if plugin content (`skills/`, `claude/`, `exports/`, `rules/`, `snippets/`,
+    `templates/`, `tools/`, `hooks/`, `commands/`, `live-session/`, `LICENSE`, the favicon and
+    the plugin manifests: what `scripts/build_plugin_dist.py --list-paths` prints) changed
+    since the last tag, a patch release is cut whatever the commit types, so a
     `docs:` fix to a skill still reaches plugin users
     (`.github/scripts/plugin-content-changed.sh`).
   - The `plugin-dist` branch is republished only when the built plugin differs from the
@@ -166,7 +169,8 @@ decorative and applies the rule everywhere, so the documented scope stops
 describing behavior. Choose globs that cover every file the rule guards.
 
 Rules encode anti-patterns. Each rule should show the wrong way, the right
-way, and a one-paragraph rationale. 30 to 80 lines is the right size.
+way, and a one-paragraph rationale. Shipped rules run about 40 to 170 lines, most of it the
+measured table and the Wrong/Right blocks.
 
 ## CI/CD workflows
 
@@ -202,7 +206,8 @@ way, and a one-paragraph rationale. 30 to 80 lines is the right size.
   drift-check`, pinned by SHA (the pin's comment names the tag), to enforce
   ecosystem standards-version markers.
 - `release.yml` runs on every push to `main` (no path filter). It releases
-  only when a commit subject in range is `feat:`/`fix:`/breaking, and only
+  only when a commit subject in range is `feat:`/`fix:`/breaking (or, as a patch, when plugin
+  content changed since the last tag), and only
   after `.github/scripts/release-gate.sh` sees green CI for the SHA and for
   the newest earlier smoke runs in the release range (#546, #592). It then
   bumps the version, tags `vX.Y.Z`, force-updates the floating tags

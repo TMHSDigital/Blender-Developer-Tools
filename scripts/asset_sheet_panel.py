@@ -109,7 +109,8 @@ center = (mn + mx) / 2
 dim = max((mx - mn).length, 0.1)
 
 sweep = bpy.data.materials.new("Sweep")
-sweep.use_nodes = True
+if bpy.app.version < (5, 0, 0):  # a new material has its node tree on 5.x
+    sweep.use_nodes = True
 bsdf = sweep.node_tree.nodes["Principled BSDF"]
 bsdf.inputs["Base Color"].default_value = (0.09, 0.09, 0.095, 1.0)
 bsdf.inputs["Roughness"].default_value = 0.8
@@ -125,7 +126,8 @@ floor_me.materials.append(sweep)
 sc.collection.objects.link(bpy.data.objects.new("SweepFloor", floor_me))
 
 world = bpy.data.worlds.new("SheetWorld")
-world.use_nodes = True
+if bpy.app.version < (5, 0, 0):
+    world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.035, 0.035, 0.04, 1.0)
 sc.world = world
 

@@ -49,7 +49,8 @@ EXIT_ASSET_QUALITY = 11
 # custom-normals-shade, vertex-weight-limit, lod-decimate-chain) and the
 # gallery's weakest; the measurement table lives in docs/VISUAL-STYLE.md.
 MATERIALS_MIN = 2         # for heroes with >= 2 parts (see scope note below)
-DOMINANT_MAT_MAX = 0.75   # dominant material's share of hero parts (parts >= 2)
+DOMINANT_MAT_MAX = None   # DROPPED as a gate floor (docs/VISUAL-STYLE.md § Asset quality);
+                          # the dominant share is printed as information only.
 EDGE90_DEG = 2.0          # window around a right angle, degrees
 EDGE90_MAX_FRAC = 0.75    # gear teeth peak at 0.667; raw boxes score 1.0
 COMPACTNESS_MIN = None    # DROPPED as a gate floor: soccer-ball 10.0,
@@ -307,25 +308,27 @@ class AssetQualityResult:
         self.perimeter = 0
         self.area = 0
 
-    def report(self):
+    def report(self, materials_min=MATERIALS_MIN, edge90_max=EDGE90_MAX_FRAC):
+        """The measurements against the thresholds the gate applies (#559:
+        it used to print the module defaults whatever the call passed)."""
         def mark(ok):
             return "ok" if ok else "FAIL"
         name_ok = not self.bad_names
         # Gated: the material count. The dominant share is a dropped floor
         # (docs/VISUAL-STYLE.md § Asset quality) printed as information, so
         # it must not print FAIL next to a gate that passes.
-        mat_ok = self.parts < 2 or self.materials >= MATERIALS_MIN
-        edge_ok = self.edge90 is not None and self.edge90 <= EDGE90_MAX_FRAC
+        mat_ok = self.parts < 2 or self.materials >= materials_min
+        edge_ok = self.edge90 is not None and self.edge90 <= edge90_max
         frac = "none" if self.edge90 is None else f"{self.edge90:.3f}"
         return "\n".join([
             f"aq_naming default_names={self.bad_names or 'none'} {mark(name_ok)}",
-            f"aq_materials n={self.materials} floor={MATERIALS_MIN} "
+            f"aq_materials n={self.materials} floor={materials_min} "
             f"(applies at parts>=2, n={self.parts}) {mark(mat_ok)}; "
             f"dominant={self.dominant_name}@{self.dominant_share:.2f} "
             f"informational-only",
             f"aq_edge90 frac={frac} ({self.edge_right}/{self.edge_total}) "
             f"degenerate_faces={self.degenerate_faces} "
-            f"ceiling={EDGE90_MAX_FRAC} {mark(edge_ok)}",
+            f"ceiling={edge90_max} {mark(edge_ok)}",
             f"aq_compactness {self.compactness:.1f} (perim={self.perimeter} "
             f"area={self.area}) informational-only",
         ])
@@ -346,8 +349,7 @@ def measure_asset_quality(scene, camera, hero, stage=()):
 
 
 def check_asset_quality(scene, camera, hero, stage=(), *,
-                        materials_min=MATERIALS_MIN, dominant_max=DOMINANT_MAT_MAX,
-                        edge90_max=EDGE90_MAX_FRAC):
+                        materials_min=MATERIALS_MIN, edge90_max=EDGE90_MAX_FRAC):
     """Measure, print, gate: 0 pass, EXIT_ASSET_QUALITY (11) on violation.
 
     Render path only — never call from an example's check-only path.
@@ -355,12 +357,14 @@ def check_asset_quality(scene, camera, hero, stage=(), *,
     at least two materials (the dominant share is printed, not gated);
     right-angle edge fraction under the ceiling. Compactness is measured
     and printed but never gated (dropped: fails genuinely good simple
-    subjects — see module docstring and docs/VISUAL-STYLE.md).
+    subjects — see module docstring and docs/VISUAL-STYLE.md). The
+    dominant-material share is printed too; it is a dropped floor, so there
+    is no threshold to pass for it (#559 removed an unused dominant_max).
     """
     if os.environ.get("BDT_AQ_SURVEY"):
         _survey(hero, os.environ["BDT_AQ_SURVEY"])  # exits; calibration only
     res = measure_asset_quality(scene, camera, hero, stage=stage)
-    print(res.report())
+    print(res.report(materials_min=materials_min, edge90_max=edge90_max))
     failures = []
     if res.bad_names:
         failures.append(f"default datablock names {res.bad_names}")

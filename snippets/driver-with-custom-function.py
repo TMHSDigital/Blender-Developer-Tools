@@ -37,12 +37,14 @@ def restore_driver_function(_filepath=None):
         for id_data in ids:
             anim = id_data.animation_data
             for fcurve in (anim.drivers if anim else ()):
-                fcurve.driver.is_valid = True
+                if "smooth_step" in fcurve.driver.expression:
+                    fcurve.driver.is_valid = True
 
 
 def register():
     register_driver_function()
-    bpy.app.handlers.load_post.append(restore_driver_function)
+    if restore_driver_function not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(restore_driver_function)
 
 
 def unregister():

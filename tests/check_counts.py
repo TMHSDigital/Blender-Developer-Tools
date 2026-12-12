@@ -18,6 +18,9 @@ least once. Also enforces the documented 5-75 line snippet cap, every
 landing page), and that ROADMAP's last shipped theme row equals the counts.
 
 Run: python tests/check_counts.py            (exit 0 ok, 1 on mismatch)
+     python tests/check_counts.py --fix      after adding or removing content: rewrites
+                                             every stale count and the Cursor manifest's
+                                             skill/rule lists, then checks again (#606)
 """
 from __future__ import annotations
 
@@ -129,13 +132,18 @@ def kind_of(word: str) -> str:
     return KIND[w[:-1] if w.endswith("s") else w]
 
 
-def check(root: Path) -> list[str]:
+def check(root: Path, fixes: list | None = None) -> list[str]:
+    """Return the drift found. With a `fixes` list, also append one
+    (doc, line number, stated phrase, corrected phrase) per stale count."""
     counts = actual_counts(root)
     errors: list[str] = []
 
     def expect(doc: str, line_no: int, kind: str, stated: int, phrase: str) -> None:
         if stated != counts[kind]:
             errors.append(f'{doc}:{line_no} says "{phrase}" but the repo has {counts[kind]}')
+            if fixes is not None:
+                fixed = re.sub(rf"\b{stated}\b", str(counts[kind]), phrase, count=1)
+                fixes.append((doc, line_no, phrase, fixed))
 
     docs = list(DOCS) + sorted(
         p.relative_to(root).as_posix() for g in DOC_GLOBS for p in root.glob(g))
@@ -224,13 +232,73 @@ def check(root: Path) -> list[str]:
     return errors
 
 
-def main() -> int:
-    errors = check(ROOT)
+def apply_fixes(root: Path, fixes) -> list[str]:
+    """Rewrite each stale count on its own line. A phrase that is no longer on
+    that line (it crossed a line break) is left for a person."""
+    left = []
+    by_doc: dict[str, list] = {}
+    for doc, line_no, old, new in fixes:
+        by_doc.setdefault(doc, []).append((line_no, old, new))
+    for doc, items in by_doc.items():
+        path = root / doc
+        raw = path.read_bytes().decode("utf-8")
+        lines = raw.split("\n")
+        for line_no, old, new in items:
+            if old in lines[line_no - 1]:
+                lines[line_no - 1] = lines[line_no - 1].replace(old, new, 1)
+            else:
+                left.append(f"{doc}:{line_no}: {old!r}")
+        path.write_bytes("\n".join(lines).encode("utf-8"))
+    return left
+
+
+def sync_cursor_manifest(root: Path) -> bool:
+    """Make .cursor-plugin/plugin.json list every skill and rule on disk:
+    keep the existing order, drop entries that no longer exist, append new
+    ones sorted. Returns True when the file changed."""
+    path = root / ".cursor-plugin" / "plugin.json"
+    if not path.exists():
+        return False
+    text = path.read_text(encoding="utf-8")
+    data = json.loads(text)
+    on_disk = {
+        "skills": sorted(p.relative_to(root).as_posix() for p in (root / "skills").glob("*/SKILL.md")),
+        "rules": sorted(p.relative_to(root).as_posix() for p in (root / "rules").glob("*.mdc")),
+    }
+    for key, want in on_disk.items():
+        have = [e for e in data.get(key, []) if e in want]
+        data[key] = have + [e for e in want if e not in have]
+    out = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    if out == text:
+        return False
+    path.write_bytes(out.encode("utf-8"))
+    return True
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
+    ap.add_argument("--fix", action="store_true",
+                    help="rewrite stale counts in place and sync the Cursor manifest's "
+                         "skill and rule lists, then check again")
+    ap.add_argument("--root", type=Path, default=ROOT, help="repository root (default: this repo)")
+    args = ap.parse_args(argv)
+    root = args.root
+    if args.fix:
+        fixes: list = []
+        check(root, fixes)
+        for item in apply_fixes(root, fixes):
+            print(f"not fixed (spans a line break): {item}", file=sys.stderr)
+        if fixes:
+            print(f"rewrote {len(fixes)} stale count(s)")
+        if sync_cursor_manifest(root):
+            print("synced .cursor-plugin/plugin.json skills and rules")
+    errors = check(root)
     if errors:
         for e in errors:
             print(f"::error::{e}", file=sys.stderr)
         return 1
-    c = actual_counts(ROOT)
+    c = actual_counts(root)
     print(
         f"Counts verified in {len(DOCS)} docs and {len(DOC_GLOBS)} template set: {c['skills']} skills, {c['rules']} rules, "
         f"{c['templates']} templates, {c['snippets']} snippets, {c['examples']} examples "

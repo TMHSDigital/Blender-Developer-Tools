@@ -125,7 +125,7 @@ Each falsifier violates exactly one named budget. Proven on Blender
 | --- | --- | --- | --- |
 | `--skip-decimate` | LOD1 ratio band | 9 | ratio 1.0000 |
 | `--stray-vert` | Mesh hygiene, loose verts | 15 | `loose_v=1` |
-| `--twin-sole` | Coplanar face pairs | 15 | `zfight=6` |
+| `--twin-sole` | Coplanar face pairs | 15 | `zfight=2` |
 | `--lift-z` | Grounded zmin | 16 | zmin 0.050000 |
 | `--clip-ring` | Hung-ring centerline | 18 | ring_err 0.024, ring–wood overlap 32 |
 | `--short-post` | Seated post | 19 | post zmin 0.030 |
