@@ -57,6 +57,7 @@ PORTED_BASH_STEPS = {
     "Install locked dev dependencies (pyproject.toml + uv.lock)": None,
     "Install locked site dependencies (pyproject.toml + uv.lock)": None,
     "Install locked dev dependencies (the release-gate mirror test reads YAML)": None,
+    "Install Python 3.9 with uv and put it first on PATH": None,
 }
 
 
