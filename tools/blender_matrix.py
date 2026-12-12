@@ -120,9 +120,17 @@ def run_script(path, script, args, timeout=RUN_TIMEOUT, run=subprocess.run):
     try:
         r = run(cmd, capture_output=True, text=True, timeout=timeout,
                 encoding="utf-8", errors="replace")
-    except subprocess.TimeoutExpired:
-        return None, ""
+    except subprocess.TimeoutExpired as exc:
+        # keep what Blender printed before the kill: it shows where it hung (#638)
+        return None, _text(exc.stdout) + _text(exc.stderr)
     return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+def _text(out):
+    """TimeoutExpired can hold bytes even when run() was asked for text."""
+    if isinstance(out, bytes):
+        return out.decode("utf-8", errors="replace")
+    return out or ""
 
 
 def _safe_streams():
