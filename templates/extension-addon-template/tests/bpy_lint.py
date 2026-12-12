@@ -972,7 +972,20 @@ def iter_files(paths):
             yield p
 
 
+def _safe_streams():
+    """Never crash on a character the console code page lacks (#632): on
+    Windows a redirected stdout is cp1252 unless PYTHONUTF8 is set, and paths,
+    source lines and Blender's output can hold anything."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(errors="backslashreplace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv=None) -> int:
+    _safe_streams()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--json", action="store_true", help="print findings as a JSON list")
