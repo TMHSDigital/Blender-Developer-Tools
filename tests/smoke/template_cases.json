@@ -122,6 +122,55 @@
       ]
     },
     {
+      "name": "pipeline-godot-draco-no-collider",
+      "template": "ai-asset-pipeline-template",
+      "_comment": "#575: the godot preset, Draco compression and --collider none; every LOD file exists.",
+      "needs": ["pipeline_glb"],
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/pipeline_src.glb", "--outdir", "{out}/pipeline_godot", "--preset", "godot", "--draco", "--collider", "none", "--report", "{out}/pipeline_godot/report.json"]},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline_godot/report.json", "--exit-code", "0", "--lods", "3", "--collider", "none"]}
+      ],
+      "magic": [["{out}/pipeline_godot/lod0.glb", "glTF"], ["{out}/pipeline_godot/lod1.glb", "glTF"], ["{out}/pipeline_godot/lod2.glb", "glTF"]]
+    },
+    {
+      "name": "pipeline-unreal-box",
+      "template": "ai-asset-pipeline-template",
+      "_comment": "#575: the unreal preset with a box collider.",
+      "needs": ["pipeline_glb"],
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/pipeline_src.glb", "--outdir", "{out}/pipeline_unreal", "--preset", "unreal", "--collider", "box", "--report", "{out}/pipeline_unreal/report.json"]},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline_unreal/report.json", "--exit-code", "0", "--lods", "3", "--collider", "box"]}
+      ],
+      "nonempty": ["{out}/pipeline_unreal/collider.glb"],
+      "magic": [["{out}/pipeline_unreal/lod1.glb", "glTF"], ["{out}/pipeline_unreal/lod2.glb", "glTF"]]
+    },
+    {
+      "name": "pipeline-rejects-non-glb",
+      "template": "ai-asset-pipeline-template",
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "templates/ai-asset-pipeline-template/README.md", "--outdir", "{out}/pipeline_bad", "--preset", "unity", "--report", "{out}/pipeline_bad/notglb.json"], "expect_exit": 3},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline_bad/notglb.json", "--exit-code", "3", "--error", "not a readable GLB"]}
+      ]
+    },
+    {
+      "name": "pipeline-rejects-rising-budgets",
+      "template": "ai-asset-pipeline-template",
+      "needs": ["pipeline_glb"],
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/pipeline_src.glb", "--outdir", "{out}/pipeline_bad", "--preset", "unity", "--lod-budgets", "64,256", "--report", "{out}/pipeline_bad/budgets.json"], "expect_exit": 4},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline_bad/budgets.json", "--exit-code", "4", "--error", "strictly decreasing"]}
+      ]
+    },
+    {
+      "name": "pipeline-rejects-meshless-input",
+      "template": "ai-asset-pipeline-template",
+      "steps": [
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "tests/smoke/make_pipeline_glb.py", "--", "{out}/empty_src.glb", "--empty"]},
+        {"blender": ["--background", "--python-exit-code", "1", "--python", "templates/ai-asset-pipeline-template/pipeline.py", "--", "--input", "{out}/empty_src.glb", "--outdir", "{out}/pipeline_bad", "--preset", "unity", "--report", "{out}/pipeline_bad/nomesh.json"], "expect_exit": 5},
+        {"python": ["tests/smoke/check_pipeline_report.py", "{out}/pipeline_bad/nomesh.json", "--exit-code", "5", "--error", "no mesh"]}
+      ]
+    },
+    {
       "name": "skill-render-cycles",
       "_comment": "The headless-batch-scripting skill's render example (tmpl_render.py), not a template. Cycles (CPU) so this is reliable on GPU-less runners; the EEVEE-id regression itself is gated in run_smoke.py via engine assignment.",
       "needs": ["input_scene"],
