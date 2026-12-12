@@ -86,6 +86,21 @@ blender --command extension build --source-dir . --output-dir dist
 ```
 
 `.github/workflows/blender.yml` runs both on Blender 4.5 LTS and 5.2 LTS.
+
+The template this started from is MIT-licensed; its notice is in
+`THIRD-PARTY-NOTICES.md`. Keep that file with the add-on (it ships inside the
+built extension) whatever license you choose for your own code.
+"""
+
+NOTICES = """# Third-party notices
+
+This add-on was scaffolded from the extension template in Blender Developer
+Tools (https://github.com/TMHSDigital/Blender-Developer-Tools), used under
+the MIT License below. Keep this notice with copies of the add-on.
+
+```text
+{license}
+```
 """
 
 
@@ -106,6 +121,13 @@ def scaffold(addon_id, name, prefix, dest, maintainer=TEMPLATE_MAINTAINER,
             fh.write(fn(text))
     with open(os.path.join(dest, "README.md"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(README.format(name=name))
+    # MIT's one condition: the notice travels with substantial copies (#639).
+    # templates/LICENSE sits beside the template, so copytree never takes it.
+    with open(os.path.join(os.path.dirname(template), "LICENSE"), encoding="utf-8") as fh:
+        license_text = fh.read().strip()
+    with open(os.path.join(dest, "THIRD-PARTY-NOTICES.md"), "w", encoding="utf-8",
+              newline="\n") as fh:
+        fh.write(NOTICES.format(license=license_text))
 
 
 def _safe_streams():

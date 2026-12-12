@@ -65,6 +65,14 @@ class ScaffoldTest(unittest.TestCase):
         self.assertIn("/tests/", m["build"]["paths_exclude_pattern"])
         self.assertNotIn("Replace the maintainer line", self.read("blender_manifest.toml"))
 
+    def test_carries_the_template_mit_notice(self):
+        """The scaffold is a substantial copy of the MIT template, so the
+        notice goes with it (#639)."""
+        notices = self.read("THIRD-PARTY-NOTICES.md")
+        license_text = (ROOT / "templates" / "LICENSE").read_text(encoding="utf-8").strip()
+        self.assertIn(license_text, notices)
+        self.assertIn("THIRD-PARTY-NOTICES.md", self.read("README.md"))
+
     def test_ships_ci_and_register_check_but_no_cache(self):
         self.assertTrue(Path(self.dest, "tests", "check_register.py").is_file())
         self.assertTrue(Path(self.dest, ".github", "workflows", "blender.yml").is_file())
