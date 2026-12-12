@@ -93,5 +93,24 @@ class UsageTest(unittest.TestCase):
                                            "--dest", os.path.join(tmp, "full")), 2)
 
 
+class Cp1252Stdout(unittest.TestCase):
+    """#632: a redirected stdout on Windows is cp1252; output holding a
+    character outside it must not crash the tool."""
+
+    def run_tool(self, argv, cwd=None):
+        import subprocess
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        env.pop("PYTHONUTF8", None)
+        return subprocess.run([sys.executable, *argv], capture_output=True, env=env, cwd=cwd)
+
+    def test_scaffold_with_an_arrow_in_the_name_exits_0(self):
+        with tempfile.TemporaryDirectory() as td:
+            tool = str(Path(__file__).resolve().parent.parent / "tools" / "new_addon.py")
+            r = self.run_tool([tool, "--id", "my_tool", "--name", "Tool \u2192 X",
+                               "--prefix", "MYT", "--dest", str(Path(td, "out"))])
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn(b"Traceback", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
