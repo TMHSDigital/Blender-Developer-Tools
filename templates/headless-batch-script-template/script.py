@@ -1,7 +1,8 @@
 # Headless batch script template.
 #
 # Run with:
-#   blender --background <input.blend> --python-exit-code 1 --python script.py -- \
+#   blender --background --factory-startup --disable-autoexec <input.blend> \
+#       --python-exit-code 1 --python script.py -- \
 #       --output /path/to/out.glb \
 #       --apply-modifier SUBSURF
 #

@@ -7,7 +7,7 @@ every mesh, and exports to glTF.
 ## Usage
 
 ```powershell
-blender --background <input.blend> --python-exit-code 1 --python script.py -- `
+blender --background --factory-startup --disable-autoexec <input.blend> --python-exit-code 1 --python script.py -- `
     --output .\out\result.glb `
     --apply-modifier SUBSURF `
     --subsurf-levels 2
@@ -16,11 +16,13 @@ blender --background <input.blend> --python-exit-code 1 --python script.py -- `
 Linux / macOS:
 
 ```bash
-blender --background <input.blend> --python-exit-code 1 --python script.py -- \
+blender --background --factory-startup --disable-autoexec <input.blend> --python-exit-code 1 --python script.py -- \
     --output ./out/result.glb \
     --apply-modifier SUBSURF \
     --subsurf-levels 2
 ```
+
+`--factory-startup` ignores your preferences and add-ons; `--disable-autoexec` stops scripts embedded in the input `.blend` from running. Treat any input file you did not author as untrusted.
 
 The `--` separator is required. Everything before it is consumed by
 Blender (`--background`, `--python`, the input file). Everything after
