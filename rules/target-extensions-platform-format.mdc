@@ -66,15 +66,16 @@ type = "add-on"
 
 blender_version_min = "4.5.0"
 
-license = ["SPDX:MIT"]
+license = ["SPDX:GPL-3.0-or-later"]  # what the official platform accepts for add-ons
 copyright = ["2026 TMHSDigital"]
 ```
 
-It is fine, and often correct, to keep `bl_info` alongside the manifest
-for users on older Blender versions that don't read manifests:
+With `blender_version_min` at 4.2 or later the manifest alone is read, so a
+`bl_info` dict adds nothing. Keep one beside the manifest only while you still
+support Blender before 4.2, which does not read manifests:
 
 ```python
-# Acceptable: manifest is the source of truth, bl_info is a fallback
+# Only for Blender before 4.2: manifest is the source of truth, bl_info a fallback
 bl_info = {
     "name": "My Addon",
     "blender": (4, 5, 0),
@@ -104,8 +105,8 @@ manifest, the add-on can't progress beyond local install at all.
 ## Why it matters
 
 The Extensions Platform was the deliberate replacement for the old
-add-ons site, with sandboxing, signing, dependency resolution, and an
-update mechanism. Add-ons that don't migrate are stuck distributing via
+add-ons site, with declared permissions (shown to users; not a sandbox),
+bundled wheel dependencies, and an update mechanism. Add-ons that don't migrate are stuck distributing via
 zip files and direct downloads, and their users miss out on auto-updates
 and explicit permission grants.
 
