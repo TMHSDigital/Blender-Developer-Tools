@@ -59,6 +59,20 @@
       ]
     },
     {
+      "name": "check-register-base-class",
+      "_comment": "#633: a shared base class that is never registered must not fail the check.",
+      "steps": [
+        {"blender": ["--background", "--factory-startup", "--python-exit-code", "1", "--python", "tools/check_register.py", "--", "tests/smoke/fixtures/addon_base_class"], "expect_output": "OK: "}
+      ]
+    },
+    {
+      "name": "check-register-forgotten-leaf",
+      "_comment": "#633: a leaf class register() forgets still fails.",
+      "steps": [
+        {"blender": ["--background", "--factory-startup", "--python-exit-code", "1", "--python", "tools/check_register.py", "--", "tests/smoke/fixtures/addon_forgotten_leaf"], "expect_exit": 3, "expect_output": "VIEW3D_PT_fixture_extra"}
+      ]
+    },
+    {
       "name": "pipeline-unity",
       "template": "ai-asset-pipeline-template",
       "needs": ["pipeline_glb"],
