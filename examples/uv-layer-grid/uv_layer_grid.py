@@ -12,7 +12,7 @@ fallback that does not depend on `calc_uvs` at all.
 
 ``--precreate-on-hazard`` creates the UV layer on the silent-no-op probe
 and still asserts zero layers, so the hazard check fails. That is the
-falsifier (``--same-axis`` in export-preset-axis).
+falsifier.
 
     blender --background --python uv_layer_grid.py --
     blender --background --python uv_layer_grid.py -- --precreate-on-hazard

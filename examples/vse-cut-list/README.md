@@ -136,6 +136,9 @@ blender --background --python vse_cut_list.py -- --swap-inputs
 # Compositing witness on a tiny render (Cycles CPU, CI-safe):
 blender --background --python vse_cut_list.py -- --check-pixels --engine cycles
 
+# Falsifier for the pixel witness: strip A painted amber. Must exit 12.
+blender --background --python vse_cut_list.py -- --check-pixels --engine cycles --recolor-a
+
 # Also render the still (EEVEE on a GPU host; --engine cycles on GPU-less):
 blender --background --python vse_cut_list.py -- --output vse.png
 ```
@@ -158,10 +161,10 @@ against it. `10` is also the shared framing helper.
 | 8 | Scene strip span or Stage source |
 | 9 | Mosaic transform, compositing defaults, text body, or strip color |
 | 10 | Gallery framing violation (`--output` only; `gallery_framing`) |
-| 12 | `--check-pixels` compositing contract |
+| 12 | `--check-pixels` compositing contract (`--check-pixels --recolor-a` lands here: TL cell amber) |
 | 13 | Save/reload round-trip re-assert failed |
 | 14 | `--output` produced no file |
 
 The `blender-smoke` workflow runs the check and the pixel witness on Blender
 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the `needs-5.1` PR label, or
-manual dispatch). Smoke does not pass `--output`. Its catalog falsifier is `--swap-inputs` (expects exit 7).
+manual dispatch). Smoke does not pass `--output`. Its catalog falsifiers are `--swap-inputs` (expects exit 7) and, on the pixel row, `--recolor-a` (expects exit 12).

@@ -141,9 +141,11 @@ def render_still(obj, path, engine):
     fused.location.x = 1.45
     dg = bpy.context.evaluated_depsgraph_get()
     em = fused.evaluated_get(dg).to_mesh()
-    fused_v = len(em.vertices)
-    zmin = min(v.co.z for v in em.vertices)
-    fused.evaluated_get(dg).to_mesh_clear()
+    try:
+        fused_v = len(em.vertices)
+        zmin = min(v.co.z for v in em.vertices)
+    finally:
+        fused.evaluated_get(dg).to_mesh_clear()
     fused.location.z = -zmin + 0.12
     kit.location.z = -min(v.co.z for v in kit.data.vertices) + 0.12
     # the kit's own edges as a thin dark cage: UV rings and torus loops

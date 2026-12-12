@@ -18,7 +18,7 @@ on exactly one keycap, the front-right "enter" key.
 
 ``--one-cell`` builds a 1x1 grid and still asserts 3x3 realized topology,
 so eight keycaps are missing and the count gate (exit 4) fails. That is
-the falsifier (``--same-axis`` in export-preset-axis).
+the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:

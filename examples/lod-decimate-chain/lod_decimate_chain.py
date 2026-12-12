@@ -37,7 +37,7 @@ visible, and labels each with the evaluated triangle count the check measured.
 
 ``--no-decimate`` leaves the LOD copies without a Decimate modifier and
 still runs the reduction check, so evaluated tris equal the base. That is
-the falsifier (``--same-axis`` in export-preset-axis).
+the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:

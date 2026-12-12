@@ -8,8 +8,7 @@ verts = 2 x (4 x teeth), faces = sides + 2 caps, edges = 3 x profile — and
 that the mesh is watertight (every edge borders exactly 2 faces).
 
 ``--no-extrude`` skips the face-region extrude and still runs the closed-form
-count check, so verts stay at one ring. That is the falsifier
-(``--same-axis`` in export-preset-axis).
+count check, so verts stay at one ring. That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:

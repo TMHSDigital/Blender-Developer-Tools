@@ -13,7 +13,7 @@ visible: a car with one side missing.
 
 ``--no-mirror`` turns off the Mirror X axis on every mirrored object and
 still runs the evaluated-count check, so the half-car fails ``2n − c``.
-That is the falsifier (``--same-axis`` in export-preset-axis).
+That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:

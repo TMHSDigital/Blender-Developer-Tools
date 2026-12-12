@@ -20,7 +20,7 @@ materialization, and a closed-form round-trip of every position through the
 raw POINT attribute buffer.
 
 ``--open-strokes`` leaves every stroke non-cyclic and still asserts they
-are cyclic. That is the falsifier (``--same-axis`` in export-preset-axis).
+are cyclic. That is the falsifier.
 The GPv3 address shim is untouched.
 
 By default it runs only the correctness check (no render) — the CI smoke
