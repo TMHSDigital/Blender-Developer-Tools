@@ -205,7 +205,10 @@ jobs:
             echo "::error::$REF has VERSION $(cat VERSION), not $VERSION_TO_FINISH; not publishing"
             exit 1
           fi
-          prev=$(git describe --tags --abbrev=0 --exclude "v$VERSION_TO_FINISH" HEAD 2>/dev/null || echo "")
+          # From the bump commit's parent: the tag step also moves the floating
+          # v<major> and v<major>.<minor> tags onto HEAD, so a describe of HEAD
+          # (even excluding v<version>) finds one of them and the notes are empty.
+          prev=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
           python3 .github/scripts/release_notes.py ${prev:+--since "$prev"} \
             --version "$VERSION_TO_FINISH" --notes "$RUNNER_TEMP/release-notes.md"
 
