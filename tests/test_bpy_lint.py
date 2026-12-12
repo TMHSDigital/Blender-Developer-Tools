@@ -451,5 +451,30 @@ class Replacements621(unittest.TestCase):
             self.assertIn("\r\n", text)
 
 
+class Cp1252Stdout(unittest.TestCase):
+    """#632: a redirected stdout on Windows is cp1252; output holding a
+    character outside it must not crash the tool."""
+
+    def run_tool(self, argv, cwd=None):
+        import subprocess
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        env.pop("PYTHONUTF8", None)
+        return subprocess.run([sys.executable, *argv], capture_output=True, env=env, cwd=cwd)
+
+    def test_diff_and_text_output_with_an_arrow(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td, "dir\u2192x")
+            d.mkdir()
+            f = d / "m.py"
+            f.write_text("se = scene.sequence_editor\nx = se.sequences  # \u2192\n", encoding="utf-8")
+            tool = str(REPO / "tools" / "bpy_lint.py")
+            r = self.run_tool([tool, str(f), "--diff"])
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(b"+x = se.strips", r.stdout)
+            r = self.run_tool([tool, str(d)])
+            self.assertEqual(r.returncode, 1, r.stderr)  # findings, not a crash
+            self.assertNotIn(b"Traceback", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -101,5 +101,27 @@ class MainTest(unittest.TestCase):
         self.assertEqual(rows[1]["status"], "not found")
 
 
+
+class Cp1252Stdout(unittest.TestCase):
+    """#632: the failed run's tail can hold any character Blender printed."""
+
+    def test_tail_with_an_arrow_does_not_crash(self):
+        import blender_matrix as bm
+        with tempfile.TemporaryDirectory() as td:
+            fake = os.path.join(td, "blender.exe")
+            script = os.path.join(td, "s.py")
+            for f in (fake, script):
+                open(f, "w").close()
+            raw = io.BytesIO()
+            out = io.TextIOWrapper(raw, encoding="cp1252")
+            with contextlib.redirect_stdout(out):
+                code = bm.main(["--series", "4.5", "--blender", fake, script],
+                               probe_fn=lambda p: ("4.5", (4, 5, 14), "Blender 4.5.14 LTS"),
+                               run=lambda *a: (3, "seat 0.5 mm \u2192 off\n"))
+                out.flush()
+        self.assertEqual(code, 1)
+        self.assertIn(b"\\u2192", raw.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

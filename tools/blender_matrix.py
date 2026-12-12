@@ -125,7 +125,20 @@ def run_script(path, script, args, timeout=RUN_TIMEOUT, run=subprocess.run):
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
+def _safe_streams():
+    """Never crash on a character the console code page lacks (#632): on
+    Windows a redirected stdout is cp1252 unless PYTHONUTF8 is set, and paths,
+    source lines and Blender's output can hold anything."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(errors="backslashreplace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv=None, probe_fn=probe, run=run_script):
+    _safe_streams()
     argv = sys.argv[1:] if argv is None else argv
     script_args = []
     if "--" in argv:
