@@ -47,6 +47,24 @@ class FeedbackTest(unittest.TestCase):
         self.assertIsNone(hook.feedback({}))
         self.assertIsNone(hook.feedback(self.file("broken.py", "import bpy\ndef (:\n")))
 
+    def test_reads_the_manifest_minimum_like_the_cli(self):
+        """A 5.0+ add-on gets no version-branch findings, from the hook or
+        the CLI (#637); with no manifest both report them."""
+        import bpy_lint
+        src = ('import bpy\nbpy.context.scene.render.engine = "BLENDER_EEVEE"\n'
+               'gp = bpy.data.grease_pencils.new("x")\n')
+        self.assertIn("branch-grease-pencil-datablocks",
+                      hook.feedback(self.file("loose.py", src)) or "")
+        Path(self.tmp.name, "blender_manifest.toml").write_text(
+            'schema_version = "1.0.0"\nid = "a"\nblender_version_min = "5.0.0"\n',
+            encoding="utf-8")
+        payload = self.file("addon.py", src)
+        self.assertIsNone(hook.feedback(payload))
+        path = payload["tool_input"]["file_path"]
+        with open(os.devnull, "w") as quiet, mock.patch.object(sys, "stdout", io.StringIO()), \
+                mock.patch.object(sys, "stderr", quiet):
+            self.assertEqual(bpy_lint.main([path]), 0)
+
     def test_opt_out(self):
         payload = self.file("a.py", "import bpy\nimport bgl\n")
         with mock.patch.dict(os.environ, {"BDT_LINT_HOOK": "0"}):
