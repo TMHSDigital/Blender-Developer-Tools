@@ -22,7 +22,7 @@ jobs:
     # the last tag must be green, because the release ships that whole range
     # (#546, see release-gate.sh).
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    timeout-minutes: 135  # above release-gate.sh's worst-case waits (130 min)
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     permissions:
       contents: read
