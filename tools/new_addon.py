@@ -5,8 +5,9 @@
         --maintainer "Ada Lovelace <ada@example.org>" --tagline "Nudges the active object"
 
 Copies the template (its CI workflow and register round-trip included,
-without __pycache__ or build output) and renames every identifier the
-template hard-codes, with exact-token replacements:
+without __pycache__ or build output), writes the template's MIT notice to
+THIRD-PARTY-NOTICES.md, and renames every identifier the template
+hard-codes, with exact-token replacements:
 
     manifest id, name, tagline, maintainer, copyright
     EXAMPLE_ class prefix        -> PREFIX_
@@ -31,6 +32,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = os.path.join(ROOT, "templates", "extension-addon-template")
+TEMPLATE_LICENSE = os.path.join(ROOT, "templates", "LICENSE")
+NOTICES = "THIRD-PARTY-NOTICES.md"
 SKIP = shutil.ignore_patterns("__pycache__", "dist", "*.zip", "README.md")
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -78,6 +81,10 @@ README = """# {name}
 Scaffolded from the Blender Developer Tools extension template with
 `tools/new_addon.py`.
 
+The template is MIT-licensed. `THIRD-PARTY-NOTICES.md` carries its
+copyright notice, which has to travel with substantial copies of the
+template code.
+
 Check that it registers and unregisters cleanly (exit 0), then build it:
 
 ```bash
@@ -95,6 +102,10 @@ def scaffold(addon_id, name, prefix, dest, maintainer=TEMPLATE_MAINTAINER,
         holder = maintainer.split("<")[0].strip() or name
         copyright_ = f"{datetime.date.today().year} {holder}"
     shutil.copytree(template, dest, ignore=SKIP, dirs_exist_ok=True)
+    with open(TEMPLATE_LICENSE, encoding="utf-8") as fh:
+        notice = fh.read()
+    with open(os.path.join(dest, NOTICES), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(notice)
     init = os.path.join(dest, "__init__.py")
     manifest = os.path.join(dest, "blender_manifest.toml")
     for path, fn in ((init, lambda s: rewrite_init(s, addon_id, name, prefix)),
