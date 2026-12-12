@@ -309,7 +309,7 @@ The `exit_pre` handler list is new in Blender 5.1, so the block branches on it. 
 
 ## Common AI mistakes
 
-- **Calling Python functions in a driver expression without registering them.** Hits the security block. Either rewrite as math, or register via `bpy.app.driver_namespace`.
+- **Calling Python functions in a driver expression without registering them.** The driver raises `NameError` and is disabled. Register the function in `bpy.app.driver_namespace` (and remember a call is never a simple expression, so it also needs Python auto-execution), or rewrite it as math in the simple subset.
 - **Registering a driver function only in `register()`.** `driver_namespace` is reset on file load, so the driver dies with `NameError` on the first file the user opens and stays disabled. Re-register and reset `driver.is_valid` from a `@persistent` `load_post` handler.
 - **Forgetting `@persistent` on handlers.** The handler vanishes on the next file load and the user thinks the add-on broke.
 - **Doing real work inside `depsgraph_update_post`.** This handler fires on every depsgraph evaluation, which is many times per second during playback or interaction. Anything more than O(1) bookkeeping causes user-visible slowdown.
