@@ -118,7 +118,7 @@ A second, **opt-in** plugin in the same marketplace, `blender-live-session` ([`l
 The plugin launches the server with `uvx` from [projects.blender.org/lab/blender_mcp](https://projects.blender.org/lab/blender_mcp), pinned to a reviewed commit, and passes `--exclude-newer` so the server's dependencies resolve to the versions reviewed with that pin. A weekly CI job installs that exact command and checks that it answers `tools/list`. The server is GPL-licensed and is not copied into this repository. To use it:
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) so `uvx` is on `PATH`. The first launch fetches and builds the server.
-2. In **Blender 5.1 or newer** (the add-on's minimum, so 4.5 LTS has no live session), install the MCP add-on: zip `addon/blender_mcp_addon/` from the upstream repository and use **Edit → Preferences → Get Extensions → Install from Disk**. Start its server from the add-on preferences, or turn on auto-start. It listens on `localhost:9876`.
+2. In **Blender 5.1 or newer** (the add-on's minimum, so 4.5 LTS has no live session), install the MCP add-on at the same reviewed commit: zip [`addon/blender_mcp_addon/`](https://projects.blender.org/lab/blender_mcp/src/commit/dbbf836ad4b1025f14a2b3b504c43903f39e0b04/addon/blender_mcp_addon) from the upstream repository and use **Edit → Preferences → Get Extensions → Install from Disk**. Start its server from the add-on preferences, or turn on auto-start. It listens on `localhost:9876`.
 3. Install the plugin:
    - Claude Code: `/plugin install blender-live-session@blender-developer-tools`
    - Cursor: copy the `live-session/` folder of your `plugin-dist` clone to `~/.cursor/plugins/local/blender-live-session` and reload the window.
