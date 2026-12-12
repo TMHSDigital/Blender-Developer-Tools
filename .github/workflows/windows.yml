@@ -1,0 +1,69 @@
+# The local suite (tests/run_all.py: every Validate check, the unit tests and
+# the linter) on Windows. Every other job is ubuntu-latest, while the code has
+# Windows-only branches (taskkill in tests/smoke/run_example.py, path
+# normalisation in tools/bpy_lint.py, Git Bash discovery in tests/_shell.py)
+# that no CI job ran (#575). No Blender here: that stays on Linux.
+#
+# Non-gating on purpose: release-gate.sh waits for Validate, not this, so a
+# Windows-only break is reported without blocking a release.
+
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/**"
+      - "tools/**"
+      - "scripts/**"
+      - ".github/scripts/**"
+      - ".github/workflows/windows.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  pull_request:
+    paths:
+      - "tests/**"
+      - "tools/**"
+      - "scripts/**"
+      - ".github/scripts/**"
+      - ".github/workflows/windows.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.14"
+
+jobs:
+  suite:
+    name: Local suite on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out without line-ending conversion
+        shell: bash
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0   # the landing page dates "What's new" from git log
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        shell: bash
+        run: pip install "uv==${UV_VERSION}"
+
+      - name: tests/run_all.py
+        shell: bash
+        run: uv run --locked python tests/run_all.py

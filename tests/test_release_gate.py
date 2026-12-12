@@ -30,6 +30,7 @@ from _shell import BASH, SKIP_REASON  # noqa: E402
 #                run on the commit "old1"; other commits but $SHA have no run
 #   FAKE_PARENT  a second commit answered like $SHA (the parent of a bump commit)
 FAKE_GH = r"""#!/usr/bin/env bash
+[ -n "${FAKE_LOG:-}" ] && echo "$*" >> "$FAKE_LOG"
 case "$1 $2" in
   "run list")
     # FAKE_RUN_FLAKY: a file holding how many `run list` calls fail first
@@ -322,6 +323,15 @@ class ReleaseGate(unittest.TestCase):
         code, out = self.gate(cwd=d, SHA=head, FAKE_PARENT=parent, FAKE_FILES="docs/x.md")
         self.assertEqual(code, 0, out)
         self.assertNotIn("gating on its parent", out)
+
+    def test_changed_files_are_listed_once(self):
+        # #575: smoke_applies and content_smoke_applies each fetched the list.
+        log = Path(self.tmp.name) / "calls.log"
+        code, out = self.gate(FAKE_FILES="docs/a.md\\nREADME.md", FAKE_LOG=str(log))
+        self.assertEqual(code, 0, out)
+        listings = [c for c in log.read_text().splitlines()
+                    if c.startswith("api repos/o/r/commits/abc123") and "filename" in c]
+        self.assertEqual(len(listings), 1, listings)
 
     def test_red_validate_blocks(self):
         code, out = self.gate(FAKE_RUN="completed failure")

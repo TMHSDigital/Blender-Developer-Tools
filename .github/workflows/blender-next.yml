@@ -62,11 +62,15 @@ jobs:
       fail-fast: false
       matrix:
         build: ${{ fromJSON(needs.resolve.outputs.builds) }}
+    # This job runs a downloaded daily build, so it holds no write scope and
+    # keeps no credentials in the checkout; the reporter job below files the
+    # issue from its uploaded results (#575).
     permissions:
       contents: read
-      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install Blender runtime libraries
         run: |
@@ -114,18 +118,57 @@ jobs:
         continue-on-error: true
         run: python3 tests/smoke/summarize.py --status "$BDT_SMOKE_STATUS"
 
-      - name: Update the tracking issue
+      - name: Save the results for the reporter
+        if: always()
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           VERSION: ${{ matrix.build.version }}
           RISK: ${{ matrix.build.risk }}
           SERIES: ${{ matrix.build.series }}
           OUTCOME: ${{ steps.catalog.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/report"
+          cp "${BDT_SMOKE_STATUS:-/dev/null}" "$RUNNER_TEMP/report/status.jsonl" || : > "$RUNNER_TEMP/report/status.jsonl"
+          printf 'VERSION=%s\nRISK=%s\nSERIES=%s\nOUTCOME=%s\n' "$VERSION" "$RISK" "$SERIES" "${OUTCOME:-failure}" \
+            > "$RUNNER_TEMP/report/meta.env"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: next-${{ matrix.build.version }}-${{ matrix.build.risk }}
+          path: ${{ runner.temp }}/report
+          retention-days: 7
+
+  report:
+    # Files or closes the tracking issue per build from the smoke job's
+    # uploaded results. Runs no downloaded code, so it may hold issues: write.
+    name: Update the tracking issues
+    needs: smoke
+    if: always() && needs.smoke.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: next-*
+          path: ${{ runner.temp }}/results
+
+      - name: Update the tracking issue for each build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          failed=$(python3 - <<'PYEOF'
+          for dir in "$RUNNER_TEMP"/results/next-*/; do
+            [ -f "$dir/meta.env" ] || continue
+            # shellcheck disable=SC1091
+            . "$dir/meta.env"
+            BDT_SMOKE_STATUS="$dir/status.jsonl"
+            export BDT_SMOKE_STATUS
+            failed=$(python3 - <<'PYEOF'
           import json, os
           rows = [json.loads(l) for l in open(os.environ["BDT_SMOKE_STATUS"]) if l.strip()]
           bad = [r for r in rows if r.get("status") == "FAIL"]
@@ -133,23 +176,24 @@ jobs:
               kind = "falsifier" if r.get("falsifier") else "happy path"
               print(f"- `{r['name']}` ({kind}): {str(r.get('detail', ''))[:200]}")
           PYEOF
-          )
-          if [ -z "$failed" ] && [ "$OUTCOME" != "success" ]; then
-            failed="- the catalog run itself failed before recording a FAIL row; see the run log"
-          fi
-          title="Blender $SERIES compatibility (daily builds)"
-          num=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
-          if [ -n "$failed" ]; then
-            body="Daily build **$VERSION-$RISK**, run: $RUN_URL
+            )
+            if [ -z "$failed" ] && [ "$OUTCOME" != "success" ]; then
+              failed="- the catalog run itself failed before recording a FAIL row; see the run log"
+            fi
+            title="Blender $SERIES compatibility (daily builds)"
+            num=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+            if [ -n "$failed" ]; then
+              body="Daily build **$VERSION-$RISK**, run: $RUN_URL
 
           Failing catalog rows:
           $failed
 
           Non-gating; opened by blender-next.yml (#457). Fix the example or the skill when the change is intended upstream, or report it to Blender when it is a regression."
-            if [ -n "$num" ]; then gh issue comment "$num" --body "$body"
-            else gh issue create --title "$title" --body "$body" --label "ci,testing,priority: medium"; fi
-          elif [ -n "$num" ]; then
-            gh issue comment "$num" --body "Daily build **$VERSION-$RISK** is green again ($RUN_URL); closing."
-            gh issue close "$num"
-          fi
-          echo "catalog outcome: $OUTCOME"
+              if [ -n "$num" ]; then gh issue comment "$num" --body "$body"
+              else gh issue create --title "$title" --body "$body" --label "ci,testing,priority: medium"; fi
+            elif [ -n "$num" ]; then
+              gh issue comment "$num" --body "Daily build **$VERSION-$RISK** is green again ($RUN_URL); closing."
+              gh issue close "$num"
+            fi
+            echo "catalog outcome: $OUTCOME"
+          done
