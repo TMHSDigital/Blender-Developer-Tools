@@ -113,8 +113,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {DOCS / 'index.html'} missing; run scripts/site/build_site.py first",
               file=sys.stderr)
         return 2
-    pages = [DOCS / "index.html", DOCS / "404.html",
-             *sorted((DOCS / "gallery").glob("**/index.html"))]
+    # every built page: privacy/ and terms/ were never scanned (#575)
+    pages = sorted(DOCS.rglob("*.html"))
     base = site_base()
     cache: dict[Path, PageScan] = {}
     failures: list[str] = []

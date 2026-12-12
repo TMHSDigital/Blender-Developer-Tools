@@ -2,11 +2,16 @@
 
 Run: blender --background --python tests/smoke/run_smoke.py -- <outdir>
 
-Executes the snippets' / skills' headline examples and asserts CONTENT, not just
-"no exception". Exits non-zero on the FIRST failed assertion, naming the example.
-Self-contained: example code is copied here, NOT imported from skills/ or snippets/,
-so the test catches drift in the shipped content rather than masking it.
-The shipped templates are NOT copied: blender-smoke.yml runs them in place.
+Asserts Blender behaviours the pack's content depends on (EEVEE engine-id
+polarity, a non-black Cycles render, the slotted-actions branch, the save_pre
+argument type, the gallery still setup) and CONTENT, not just "no exception".
+Exits non-zero on the first failed assertion, naming it.
+
+The helpers below are frozen copies, so they witness Blender's behaviour, not
+the shipped files: a change to a snippet or skill cannot show up here. The
+shipped content runs in place in tests/smoke/run_content.py (snippets and
+tagged skill blocks) and blender-smoke.yml (templates); gallery_framing is
+imported, not copied, because the helper itself is under test (#575).
 """
 import bpy, sys, os, tempfile
 
