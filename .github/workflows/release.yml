@@ -68,97 +68,12 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Current version: $version"
 
-      - name: Determine bump type from commits
+      - name: Decide the release
         id: bump
-        run: |
-          last_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-          range="${last_tag:+$last_tag..}HEAD"
-
-          echo "Commits since last release:"
-          git log "$range" --format="%s"
-
-          # Release ONLY when a commit since the last tag is release-worthy:
-          # feat/fix subjects, `!` breaking subjects, or a `BREAKING CHANGE:` body
-          # footer. docs/chore/ci/refactor/test/style/build/perf land WITHOUT
-          # cutting a release; a mixed push (docs + a real fix) still releases.
-          # .github/scripts/bump-kind.sh owns the patterns (pages.yml shares it).
-          # [skip ci] (guarded on the job) remains an optional belt-and-suspenders override.
-          kind=$(git log "$range" --format='%B%x00' | bash .github/scripts/bump-kind.sh)
-          # 0 = plugin content changed, 1 = it did not, anything else = the
-          # script could not read the shipped-path list. Inside an `elif` the
-          # error would read as "no change" and skip the release silently (#535).
-          plugin_changed=1
-          if [ -n "$last_tag" ]; then
-            set +e
-            bash .github/scripts/plugin-content-changed.sh "$last_tag"
-            plugin_changed=$?
-            set -e
-            if [ "$plugin_changed" -gt 1 ]; then
-              echo "::error::plugin-content-changed.sh failed (exit $plugin_changed); cannot decide whether to release"
-              exit 1
-            fi
-          fi
-          bump="patch"
-          release="false"
-          if [ -z "$last_tag" ]; then
-            # Initial release: no prior tag -> cut the first release at the current VERSION.
-            release="true"
-          elif [ "$kind" != "none" ]; then
-            bump="$kind"; release="true"
-          elif [ "$plugin_changed" -eq 0 ]; then
-            # No feat/fix subject, but skills/rules/snippets/templates/claude
-            # changed: ship a patch so a docs: correction still reaches plugin
-            # users instead of waiting for the next feat/fix (#350).
-            echo "Plugin content changed since $last_tag with no feat/fix subject; releasing a patch"
-            bump="patch"; release="true"
-          fi
-
-          # Skill and rule names are what agents and docs cite: dropping one is
-          # breaking after 1.0 (ROADMAP "Stable (1.0)", #498). Before 1.0 a
-          # breaking marker would cut 1.0.0 by accident, so it only warns.
-          if [ -n "$last_tag" ] && [ "$release" = "true" ]; then
-            removed=$(python3 .github/scripts/removed_names.py "$last_tag")
-            if [ -n "$removed" ] && [ "$bump" != "major" ]; then
-              msg="skill/rule names removed since $last_tag without a breaking-change marker: $(echo "$removed" | paste -sd, -)"
-              if [ "$(cut -d. -f1 VERSION)" -ge 1 ]; then
-                echo "::error::$msg. Use feat!:/fix!: or a BREAKING CHANGE: footer"
-                exit 1
-              fi
-              echo "::warning::$msg (allowed before 1.0; from 1.0 this fails the release)"
-            fi
-          fi
-
-          echo "bump=$bump" >> "$GITHUB_OUTPUT"
-          echo "release=$release" >> "$GITHUB_OUTPUT"
-          if [ "$release" = "true" ]; then
-            echo "Release decision: RELEASE (bump=$bump)"
-          else
-            echo "Release decision: SKIP - no feat:/fix:/feat!: commit since ${last_tag:-<none>}; docs/chore/ci do not cut a release"
-          fi
-
-      - name: Compute new version
-        id: new
-        run: |
-          current="${{ steps.current.outputs.version }}"
-          bump="${{ steps.bump.outputs.bump }}"
-
-          # Initial release: VERSION already at 0.1.0 with no prior tag.
-          # If there is no last tag and the bump type would otherwise advance
-          # past 0.1.0, hold the version at 0.1.0 so the first release is
-          # cut at the value that's already in VERSION.
-          last_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-          if [ -z "$last_tag" ]; then
-            new_version="$current"
-          else
-            # Before 1.0 a breaking marker cuts a minor; 1.0.0 needs an explicit
-            # `Release-As: X.Y.Z` footer in the range (#593).
-            release_as=$(git log "$last_tag..HEAD" --format='%B' \
-              | sed -n 's/^Release-As: *\([^ ]*\) *$/\1/p' | head -n 1)
-            new_version=$(bash .github/scripts/next-version.sh "$current" "$bump" "$release_as")
-          fi
-
-          echo "version=$new_version" >> "$GITHUB_OUTPUT"
-          echo "New version: $new_version"
+        # The whole decision (bump level, whether to release, next version,
+        # removed-name guard) lives in release-decision.sh, tested against
+        # scratch repositories; stderr keeps the human log.
+        run: bash .github/scripts/release-decision.sh >> "$GITHUB_OUTPUT"
 
       - name: Check for a release to finish
         id: check
@@ -168,31 +83,10 @@ jobs:
         # dispatch on that bump commit. Then nothing is bumped again; the steps
         # below publish what is missing from the bumped tree (#547).
         env:
-          NEW_VERSION: ${{ steps.new.outputs.version }}
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
         run: |
           git fetch -q origin main --tags
-          version="$NEW_VERSION"
-          skip=false
-          ref=""
-          bump_re='^chore: bump version to ([0-9][0-9.]*) \[skip ci\]$'
-          main_subject=$(git log -1 --format=%s origin/main)
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            skip=true
-            ref="v$version"
-          elif [[ "$main_subject" =~ $bump_re ]] \
-              && ! git rev-parse -q --verify "refs/tags/v${BASH_REMATCH[1]}" >/dev/null; then
-            skip=true
-            version="${BASH_REMATCH[1]}"
-            ref=$(git rev-parse origin/main)
-          fi
-          {
-            echo "skip=$skip"
-            echo "version=$version"
-            echo "ref=$ref"
-          } >> "$GITHUB_OUTPUT"
-          if [ "$skip" = "true" ]; then
-            echo "v$version was already bumped ($ref); finishing its release"
-          fi
+          bash .github/scripts/release-resume.sh >> "$GITHUB_OUTPUT"
 
       - name: Check out the bumped tree (finishing a release)
         if: steps.check.outputs.skip == 'true' && steps.bump.outputs.release == 'true'
@@ -200,22 +94,13 @@ jobs:
           REF: ${{ steps.check.outputs.ref }}
           VERSION_TO_FINISH: ${{ steps.check.outputs.version }}
         run: |
-          git checkout -q "$REF"
-          if [ "$(tr -d '[:space:]' < VERSION)" != "$VERSION_TO_FINISH" ]; then
-            echo "::error::$REF has VERSION $(cat VERSION), not $VERSION_TO_FINISH; not publishing"
-            exit 1
-          fi
-          # From the bump commit's parent: the tag step also moves the floating
-          # v<major> and v<major>.<minor> tags onto HEAD, so a describe of HEAD
-          # (even excluding v<version>) finds one of them and the notes are empty.
-          prev=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-          python3 .github/scripts/release_notes.py ${prev:+--since "$prev"} \
-            --version "$VERSION_TO_FINISH" --notes "$RUNNER_TEMP/release-notes.md"
+          bash .github/scripts/resume-release-notes.sh "$REF" "$VERSION_TO_FINISH" \
+            "$RUNNER_TEMP/release-notes.md"
 
       - name: Update VERSION file
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
         env:
-          NEW_VERSION: ${{ steps.new.outputs.version }}
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
         run: |
           echo "$NEW_VERSION" > VERSION
 
@@ -223,7 +108,7 @@ jobs:
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
         uses: TMHSDigital/Developer-Tools-Directory/.github/actions/release-doc-sync@f10dd5e060ffcd30e44b950c09af970f96579ff8 # v1
         with:
-          plugin-version: ${{ steps.new.outputs.version }}
+          plugin-version: ${{ steps.bump.outputs.version }}
           previous-version: ${{ steps.current.outputs.version }}
           # A SHA, not a tag: this job holds contents:write and runs the
           # meta-repo's Python at this ref. f10dd5e0 is tag v1.20.0.
@@ -235,7 +120,7 @@ jobs:
         # and keep the same list for the GitHub release body.
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
         env:
-          NEW_VERSION: ${{ steps.new.outputs.version }}
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
         run: |
           last_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
           python3 .github/scripts/release_notes.py ${last_tag:+--since "$last_tag"} \
@@ -245,104 +130,21 @@ jobs:
       - name: Sync plugin manifest version
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
         env:
-          NEW_VERSION: ${{ steps.new.outputs.version }}
-        run: |
-          python3 - << 'PYEOF'
-          import os
-          import re
-
-          path = '.cursor-plugin/plugin.json'
-          text = open(path).read()
-          text = re.sub(
-              r'^(  "version": ")[^"]+(",)$',
-              rf'\g<1>{os.environ["NEW_VERSION"]}\g<2>',
-              text,
-              count=1,
-              flags=re.M,
-          )
-          open(path, 'w').write(text)
-
-          # Claude Code manifests: same version, rewritten via JSON.
-          import json
-          # live-session/ is the opt-in blender-live-session plugin (#483).
-          # .codex-plugin/ is the Codex manifest, which carries the site,
-          # privacy and terms URLs that plugin directories ask for (#511).
-          for path in ('.claude-plugin/plugin.json', '.claude-plugin/marketplace.json',
-                       '.codex-plugin/plugin.json',
-                       'live-session/.claude-plugin/plugin.json',
-                       'live-session/.cursor-plugin/plugin.json'):
-              data = json.load(open(path, encoding='utf-8'))
-              if 'version' in data:
-                  data['version'] = os.environ['NEW_VERSION']
-              for entry in data.get('plugins', []):
-                  entry['version'] = os.environ['NEW_VERSION']
-              with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-                  fh.write(json.dumps(data, indent=2) + '\n')
-          PYEOF
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
+        run: python3 .github/scripts/sync_manifest_version.py "$NEW_VERSION"
 
       - name: Commit version bump
         id: commit
         if: steps.check.outputs.skip == 'false' && steps.bump.outputs.release == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Another PR may have merged after this run checked out (#226). The
-          # queued run for the newer SHA scans the whole range since the last
-          # tag and releases everything, so stand down cleanly instead of
-          # failing with a non-fast-forward push.
-          git fetch -q origin main
-          if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]; then
-            echo "::notice::origin/main moved past $GITHUB_SHA; the newer release run will publish this range"
-            echo "stale=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Explicit paths only: the files this workflow owns, never `git add -A`.
-          git add -- VERSION CHANGELOG.md CLAUDE.md ROADMAP.md \
-            .cursor-plugin/plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json \
-            .codex-plugin/plugin.json \
-            live-session/.claude-plugin/plugin.json live-session/.cursor-plugin/plugin.json
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "::warning::files changed that the release commit does not own:"
-            git status --porcelain
-          fi
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -s -m "chore: bump version to ${{ steps.new.outputs.version }} [skip ci]"
-            if ! git push origin main; then
-              # Stand down only when main really moved. Any other rejection
-              # (ruleset, token, permissions, network) must fail loudly, or
-              # every release stalls behind a green run (#516).
-              git fetch -q origin main || true
-              if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD~1)" ]; then
-                echo "::notice::push rejected (main moved); the newer release run will publish this range"
-                echo "stale=true" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-              echo "::error::git push of the version bump failed and origin/main has not moved; check the token, rulesets and branch protection"
-              exit 1
-            fi
-          fi
+        env:
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
+        run: bash .github/scripts/commit-version-bump.sh "$NEW_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Create and push tag
         if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
-        run: |
-          new_version="${{ steps.check.outputs.version }}"
-          if git rev-parse -q --verify "refs/tags/v$new_version" >/dev/null; then
-            echo "Tag v$new_version already exists"
-            exit 0
-          fi
-          IFS='.' read -r major minor _patch <<< "$new_version"
-
-          git tag "v$new_version"
-          git tag -f "v$major"
-          git tag -f "v$major.$minor"
-
-          git push origin "v$new_version"
-          git push origin "v$major" --force
-          git push origin "v$major.$minor" --force
+        env:
+          NEW_VERSION: ${{ steps.check.outputs.version }}
+        run: bash .github/scripts/tag-release.sh "$NEW_VERSION"
 
       - name: Create GitHub Release
         if: steps.bump.outputs.release == 'true' && steps.commit.outputs.stale != 'true'
