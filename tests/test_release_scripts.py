@@ -67,7 +67,9 @@ class Base(unittest.TestCase):
         self.git("push", "-q", "-f", "origin", "main", "--tags")
 
     def run_script(self, name, *args):
-        env = dict(os.environ, PYTHON=sys.executable)
+        # CI runners have no git identity; release.yml sets the bot's before the bump.
+        env = dict(os.environ, PYTHON=sys.executable, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
         r = subprocess.run([BASH, f".github/scripts/{name}", *args], cwd=self.work, env=env,
                            capture_output=True, text=True)
         return r.returncode, r.stdout, r.stderr
