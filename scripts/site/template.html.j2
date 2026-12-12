@@ -125,7 +125,7 @@
       color: var(--dim); padding: 0 0.85rem; cursor: pointer; font-family: var(--font-mono);
       font-size: var(--fs-xs); transition: color 0.15s, border-color 0.15s; }
     .copy-btn:hover { color: var(--select); border-color: var(--select); }
-    .install-sponsor { margin-top: 1.25rem; line-height: 0; text-align: center; }
+    .install-sponsor { margin-top: 1.25rem; text-align: center; }
 
     /* ---- sections as Blender panels ---- */
     main { max-width: var(--maxw); margin: 0 auto; padding: 0 1.25rem 2rem; }
@@ -394,7 +394,7 @@
         <li><span>{{ step | safe }}</span></li>
         {% endfor %}
       </ol>
-      <div class="install-sponsor"><iframe src="https://github.com/sponsors/TMHSDigital/button" title="Sponsor TMHSDigital" height="32" width="114" style="border: 0; border-radius: 6px;" loading="lazy"></iframe></div>
+      <div class="install-sponsor"><a class="btn-ghost" href="https://github.com/sponsors/TMHSDigital">Sponsor TMHSDigital on GitHub &rarr;</a></div>
     </div>
   </section>
   {% endif %}
