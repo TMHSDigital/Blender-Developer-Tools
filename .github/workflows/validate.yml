@@ -519,8 +519,10 @@ jobs:
   tools-python-floor:
     # The shipped tools promise Python 3.9+ (hooks/hooks.json picks the first
     # interpreter >= 3.9; README, bpy_lint.py, new_addon.py). Everything else
-    # here runs 3.12, so this job keeps the floor honest (#640). The tests are
-    # stdlib only: no uv sync. Raise the version here and in hooks.json together.
+    # here runs 3.12, so this job keeps the floor honest (#640). setup-python
+    # has no 3.9 for the current Ubuntu image, so uv installs a managed 3.9 and
+    # puts it first on PATH. The tests are stdlib only. Raise the version here
+    # and in hooks.json together.
     name: Shipped tools on their oldest Python (3.9)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -528,10 +530,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: "3.9"
+          python-version: "3.12"  # only to install uv
+      - name: Install Python 3.9 with uv and put it first on PATH
+        run: |
+          pip install "uv==${UV_VERSION}"
+          uv venv --python 3.9 "$RUNNER_TEMP/py39"
+          echo "$RUNNER_TEMP/py39/bin" >> "$GITHUB_PATH"
       - name: bpy_lint, its hook, blender_matrix and new_addon tests on 3.9
         run: |
-          python --version
-          for t in test_bpy_lint test_bpy_lint_hook test_blender_matrix test_new_addon; do
-            python "tests/$t.py" -v
-          done
+          python -c "import sys; assert sys.version_info[:2] == (3, 9), sys.version"
+          python tests/test_bpy_lint.py -v
+          python tests/test_bpy_lint_hook.py -v
+          python tests/test_blender_matrix.py -v
+          python tests/test_new_addon.py -v
