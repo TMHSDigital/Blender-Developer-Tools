@@ -119,7 +119,11 @@ def main():
         # stands in for a register() that binds a property unregister() forgets
         setattr(bpy.types.Armature, LEAK_NAME, bpy.props.IntProperty())
     added = id_props() - before
-    missing = sorted(c.__name__ for c in classes if not c.is_registered)
+    # A class another package class inherits from is a shared base (the usual
+    # Panel base holding bl_space_type / bl_category) and is never registered
+    # itself; only leaf classes must be (#633).
+    bases = {b for c in classes for b in c.__mro__[1:] if b in classes}
+    missing = sorted(c.__name__ for c in classes if not c.is_registered and c not in bases)
     if missing:
         return fail(f"classes not registered by register(): {missing}", 3)
     if not classes and not added:
