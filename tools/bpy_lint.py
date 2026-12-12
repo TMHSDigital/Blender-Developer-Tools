@@ -109,10 +109,20 @@ class File:
         self.min_version = min_version
         self.lines = src.split("\n")
         self.tree = ast.parse(src)
+        # One walk per file, shared by every detector (#570: each used to walk
+        # the tree itself, about 25 walks per file).
+        self.nodes = list(ast.walk(self.tree))
         self.parents: dict[ast.AST, ast.AST] = {}
-        for node in ast.walk(self.tree):
+        for node in self.nodes:
             for child in ast.iter_child_nodes(node):
                 self.parents[child] = node
+        self._call_texts = None
+
+    def calls(self):
+        """(call node, its func as text) for every call, computed once."""
+        if self._call_texts is None:
+            self._call_texts = [(n, text(n.func)) for n in self.nodes if isinstance(n, ast.Call)]
+        return self._call_texts
 
     def at_least(self, major, minor) -> bool:
         return self.min_version is not None and tuple(self.min_version) >= (major, minor)
@@ -138,6 +148,14 @@ class File:
         names = self._version_names()
         return bool(names) and any(isinstance(n, ast.Name) and n.id in names for n in ast.walk(test))
 
+    def _branches(self, fn) -> bool:
+        """Whether a function has a version test anywhere, cached per function."""
+        cache = self.__dict__.setdefault("_branch_cache", {})
+        if fn not in cache:
+            cache[fn] = any(isinstance(n, (ast.If, ast.IfExp)) and self._tests_version(n.test)
+                            for n in ast.walk(fn))
+        return cache[fn]
+
     def version_gated(self, node) -> bool:
         """Inside an if / conditional expression that tests bpy.app.version (or a
         name bound to such a test, like IS_5X), or in a function that branches on
@@ -147,9 +165,7 @@ class File:
         for a in self.ancestors(node):
             if isinstance(a, (ast.If, ast.IfExp)) and self._tests_version(a.test):
                 return True
-            if isinstance(a, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
-                    isinstance(n, (ast.If, ast.IfExp)) and self._tests_version(n.test)
-                    for n in ast.walk(a)):
+            if isinstance(a, (ast.FunctionDef, ast.AsyncFunctionDef)) and self._branches(a):
                 return True
         return False
 
@@ -164,7 +180,7 @@ def text(node) -> str:
 # --- detectors: each yields (line, message) -----------------------------------
 
 def d_no_bgl(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.Import) and any(a.name.split(".")[0] == "bgl" for a in n.names):
             yield n.lineno, "imports bgl, which is gone in 5.x (the add-on fails to register); draw with gpu"
         elif isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[0] == "bgl":
@@ -174,7 +190,7 @@ def d_no_bgl(f: File):
 
 
 def d_vse_sequences(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.Attribute) and n.attr in ("sequences", "sequences_all"):
             parent = f.parents.get(n)
             # `se.strips if hasattr(se, "strips") else se.sequences` never
@@ -199,7 +215,7 @@ def _deliberate(f: File, node, name: str) -> bool:
         return True
     # A file that tests for the old name anywhere handles both versions on
     # purpose (vse-cut-list checks the 4.5 bridge under `if IS_5X: ... else:`).
-    for a in ast.walk(f.tree):
+    for a in f.nodes:
         if isinstance(a, ast.Call) and text(a.func) == "hasattr" and len(a.args) == 2 \
                 and isinstance(a.args[1], ast.Constant) and a.args[1].value == name:
             return True
@@ -216,7 +232,7 @@ def _is_sequence_editor(f: File, node) -> bool:
     if owner.endswith("sequence_editor"):
         return True
     if isinstance(node, ast.Name):
-        for a in ast.walk(f.tree):
+        for a in f.nodes:
             if (isinstance(a, ast.Assign) and any(isinstance(t, ast.Name) and t.id == node.id
                                                   for t in a.targets)
                     and text(a.value).endswith("sequence_editor")):
@@ -229,7 +245,7 @@ NORMALS = {"use_auto_smooth", "auto_smooth_angle", "calc_normals_split",
 
 
 def d_normals(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.Attribute) and n.attr in NORMALS:
             yield n.lineno, (f".{n.attr} was removed in 4.1 (AttributeError on 4.5 and 5.x); "
                              "use set_sharp_from_angle / corner_normals")
@@ -264,9 +280,9 @@ def _is_context_dict(node) -> bool:
 
 def d_context_copy(f: File):
     # Names bound to a dict or a context copy anywhere in the file (#590).
-    dict_names = {t.id for n in ast.walk(f.tree) if isinstance(n, ast.Assign)
+    dict_names = {t.id for n in f.nodes if isinstance(n, ast.Assign)
                   and _is_context_dict(n.value) for t in n.targets if isinstance(t, ast.Name)}
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not (isinstance(n, ast.Call) and n.args and _dotted(n.func).startswith("bpy.ops.")):
             continue
         first = n.args[0]
@@ -291,9 +307,9 @@ def _guard_text(stmt) -> str:
 
 def d_props_and_context(f: File):
     # `from bpy.props import FloatProperty [as FP]`: the bare names to match
-    imported = {a.asname or a.name for n in ast.walk(f.tree)
+    imported = {a.asname or a.name for n in f.nodes
                 if isinstance(n, ast.ImportFrom) and n.module == "bpy.props" for a in n.names}
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.ClassDef):
             for st in n.body:
                 if (isinstance(st, ast.Assign) and isinstance(st.value, ast.Call)
@@ -351,7 +367,7 @@ def _loop_element(loop: ast.For):
 
 
 def d_foreach(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not isinstance(n, ast.For):
             continue
         coll, var = _loop_element(n)
@@ -365,7 +381,7 @@ def d_foreach(f: File):
 
 
 def d_ops_in_loops(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         # an operator call is bpy.ops.<module>.<op>(...), not .get_rna_type() and co.
         if isinstance(n, ast.Call) and re.fullmatch(r"bpy\.ops\.\w+\.\w+", text(n.func)):
             if any(isinstance(a, (ast.For, ast.While, ast.comprehension, ast.ListComp,
@@ -375,7 +391,7 @@ def d_ops_in_loops(f: File):
 
 
 def d_bmesh_free(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.Call) and text(n.func) == "bmesh.new":
             scope = next((a for a in f.ancestors(n)
                           if isinstance(a, (ast.FunctionDef, ast.AsyncFunctionDef))), f.tree)
@@ -399,7 +415,7 @@ def d_bl_info_only(f: File):
 
 
 def d_action_fcurves(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if (isinstance(n, ast.Attribute) and n.attr in ("fcurves", "groups", "id_root")
                 and "action" in text(n.value).split(".")[-1].lower()):
             yield n.lineno, (f"Action.{n.attr} was removed in 5.0; reach F-curves through the "
@@ -424,7 +440,7 @@ OLD_PRINCIPLED = {
 
 
 def d_principled(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not (isinstance(n, ast.Subscript) and isinstance(n.value, ast.Attribute)
                 and n.value.attr == "inputs" and isinstance(n.slice, ast.Constant)):
             continue
@@ -458,7 +474,7 @@ SOCKET_KEY = re.compile(r"^(Socket|Input)_\d+$")
 
 
 def d_nodes_idprop(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not isinstance(n, ast.Assign):
             continue
         for t in n.targets:
@@ -473,7 +489,7 @@ def d_nodes_idprop(f: File):
 
 
 def d_eevee(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         # bpy-lint: ignore[branch-eevee-engine-id] the detector's own table of the two ids
         if (isinstance(n, ast.Constant) and n.value in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")  # engine-id-exempt: the linter's table of ids
                 and not f.version_gated(n)):
@@ -485,7 +501,7 @@ def d_eevee(f: File):
 
 
 def _calls(f: File, prefix: str):
-    return [n for n in ast.walk(f.tree) if isinstance(n, ast.Call) and text(n.func) == prefix]
+    return [n for n, t in f.calls() if t == prefix]
 
 
 def _kw(call: ast.Call, name: str):
@@ -530,7 +546,7 @@ GP_NAMES = ("grease_pencils", "grease_pencils_v3")
 def _probes(f: File, names) -> bool:
     """The file asks which name exists: hasattr/getattr(x, "name", ...) or
     `"name" in x` for any of names. Then it handles both versions on purpose."""
-    for a in ast.walk(f.tree):
+    for a in f.nodes:
         if isinstance(a, ast.Call) and text(a.func) in ("hasattr", "getattr") and len(a.args) >= 2 \
                 and isinstance(a.args[1], ast.Constant) and a.args[1].value in names:
             return True
@@ -542,7 +558,7 @@ def _probes(f: File, names) -> bool:
 
 def d_grease_pencil(f: File):
     probed = None
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not (isinstance(n, ast.Attribute) and n.attr in GP_NAMES
                 and text(n.value).split(".")[-1] == "data"):
             continue
@@ -572,7 +588,7 @@ def _registered_props(f: File) -> set[str]:
     """Names this file registers on a bpy.types class with bpy.props:
     `bpy.types.Scene.x = bpy.props.IntProperty()` or setattr(bpy.types.Scene, "x", ...)."""
     names = set()
-    for a in ast.walk(f.tree):
+    for a in f.nodes:
         if isinstance(a, ast.Assign) and _is_prop_call(a.value):
             for t in a.targets:
                 if isinstance(t, ast.Attribute) and "types." in text(t.value) + ".":
@@ -591,7 +607,7 @@ def d_registered_idprops(f: File):
     why = ("is a registered bpy.props property: on 5.x it is no longer an ID property, so "
            "obj[...] raises KeyError and keys()/get() miss it; use attribute access, "
            "property_unset or is_property_set")
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if f.version_gated(n):
             continue
         if (isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant)
@@ -618,7 +634,7 @@ def _evaluated_names(f: File) -> set[str]:
     names: set[str] = set()
     for _ in range(3):
         before = len(names)
-        for a in ast.walk(f.tree):
+        for a in f.nodes:
             if isinstance(a, ast.Assign) and _derives_from_eval(a.value, names):
                 for t in a.targets:
                     if isinstance(t, ast.Name):
@@ -639,7 +655,7 @@ def _derives_from_eval(node, names) -> bool:
 
 def d_eval_name_test(f: File):
     names = None
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not (isinstance(n, ast.Compare) and any(isinstance(o, (ast.Eq, ast.NotEq)) for o in n.ops)):
             continue
         sides = [n.left, *n.comparators]
@@ -677,10 +693,10 @@ def d_version_string(f: File):
     bound: set[str] = set()
     msg = ("bpy.app.version_string is display text (\"4.5.14 LTS\"), not a version to compare; "
            "branch on the bpy.app.version tuple")
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.Assign) and text(n.value).endswith("app.version_string"):
             bound.update(t.id for t in n.targets if isinstance(t, ast.Name))
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.Attribute) and n.attr == "version_string" \
                 and text(n.value).endswith("app") and _string_use(f, n):
             yield n.lineno, msg
@@ -690,7 +706,7 @@ def d_version_string(f: File):
 
 
 def d_gpu_builtin_prefix(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if (isinstance(n, ast.Call) and text(n.func).split(".")[-1] == "from_builtin" and n.args
                 and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)
                 and n.args[0].value[:3] in ("2D_", "3D_")):
@@ -700,7 +716,7 @@ def d_gpu_builtin_prefix(f: File):
 
 
 def d_blf_size_dpi(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if isinstance(n, ast.Call) and text(n.func) == "blf.size" and len(n.args) + len(n.keywords) >= 3:
             yield n.lineno, ("blf.size takes (font_id, size) since 4.0; the dpi argument raises "
                              "TypeError on 4.5 and 5.x")
@@ -708,7 +724,7 @@ def d_blf_size_dpi(f: File):
 
 def _names_bound_to(f: File, pred) -> set[str]:
     out = set()
-    for a in ast.walk(f.tree):
+    for a in f.nodes:
         if isinstance(a, ast.Assign) and pred(text(a.value)):
             out.update(t.id for t in a.targets if isinstance(t, ast.Name))
         elif isinstance(a, (ast.For, ast.comprehension)) and isinstance(a.target, ast.Name) \
@@ -723,7 +739,7 @@ def _is_group_text(t: str) -> bool:
 
 def d_node_group_sockets(f: File):
     groups = None
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "new"
                 and isinstance(n.func.value, ast.Attribute) and n.func.value.attr in ("inputs", "outputs")):
             continue
@@ -737,7 +753,7 @@ def d_node_group_sockets(f: File):
 
 
 def d_use_nodes(f: File):
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if (isinstance(n, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "use_nodes"
                                                for t in n.targets)
                 and isinstance(n.value, ast.Constant) and n.value.value is True
@@ -754,7 +770,7 @@ def _is_scene_text(t: str) -> bool:
 def d_compositor_node_tree(f: File):
     scenes = None
     probed = None
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not (isinstance(n, ast.Attribute) and n.attr == "node_tree"):
             continue
         if scenes is None:
@@ -769,7 +785,7 @@ def d_compositor_node_tree(f: File):
 
 def d_new_effect_end(f: File):
     probed = None
-    for n in ast.walk(f.tree):
+    for n in f.nodes:
         if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                 and n.func.attr == "new_effect"):
             continue
@@ -938,11 +954,17 @@ def _read(path):
         return fh.read(), encoding
 
 
+# Directories a walk never enters: environments, installed and built trees
+# (#570). A path named on the command line is still linted.
+SKIP_DIRS = {"venv", "env", "node_modules", "site-packages", "build", "dist"}
+
+
 def iter_files(paths):
     for p in paths:
         if os.path.isdir(p):
             for root, dirs, files in os.walk(p):
-                dirs[:] = sorted(d for d in dirs if not d.startswith((".", "__pycache__")))
+                dirs[:] = sorted(d for d in dirs
+                                 if not d.startswith((".", "__pycache__")) and d not in SKIP_DIRS)
                 for name in sorted(files):
                     if name.endswith((".py",) + MD_SUFFIXES):
                         yield os.path.join(root, name)

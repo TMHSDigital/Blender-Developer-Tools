@@ -297,6 +297,15 @@ class Cli(unittest.TestCase):
         self.assertIn("a.py:1: syntax", out)
         self.assertIn("b.py:1: no-bgl", out)
 
+    def test_environment_and_build_directories_are_skipped(self):
+        # #570: a `bpy_lint.py .` in an add-on project linted its venv.
+        with tempfile.TemporaryDirectory() as td:
+            for d in ("venv/lib", "node_modules/x", "dist", "addon"):
+                Path(td, d).mkdir(parents=True)
+                Path(td, d, "m.py").write_text("import bgl\n", encoding="utf-8")
+            files = sorted(Path(f).parent.name for f in bl.iter_files([td]))
+        self.assertEqual(files, ["addon"])
+
     def test_directories_are_walked_and_hidden_ones_skipped(self):
         code, out, _ = self.run_paths({
             "pkg/sub/deep.py": b"import bgl\n",
