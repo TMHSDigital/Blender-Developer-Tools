@@ -47,6 +47,18 @@ class FeedbackTest(unittest.TestCase):
         self.assertIsNone(hook.feedback({}))
         self.assertIsNone(hook.feedback(self.file("broken.py", "import bpy\ndef (:\n")))
 
+    def test_manifest_min_version_suppresses_version_branch_findings(self):
+        src = ("import bpy\n"
+               'bpy.context.scene.render.engine = "BLENDER_EEVEE"\n'
+               'gp = bpy.data.grease_pencils.new("x")\n')
+        payload = self.file("x.py", src)
+        plain = hook.feedback(payload)
+        self.assertIsNotNone(plain)
+        self.assertIn("branch-eevee-engine-id", plain)
+        (Path(self.tmp.name) / "blender_manifest.toml").write_text(
+            'blender_version_min = "5.0.0"\n', encoding="utf-8")
+        self.assertIsNone(hook.feedback(payload))
+
     def test_opt_out(self):
         payload = self.file("a.py", "import bpy\nimport bgl\n")
         with mock.patch.dict(os.environ, {"BDT_LINT_HOOK": "0"}):
