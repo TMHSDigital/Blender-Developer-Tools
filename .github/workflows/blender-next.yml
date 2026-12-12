@@ -30,7 +30,9 @@ jobs:
       - id: pick
         run: |
           set -euo pipefail
-          curl -fsSL -A "blender-developer-tools-ci" \
+          # --retry-all-errors: the Blender servers answer 403 now and then, and
+          # plain --retry skips 4xx (#548, #641)
+          curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 -A "blender-developer-tools-ci" \
             "https://builder.blender.org/download/daily/?format=json&v=1" -o daily.json
           python3 - <<'PYEOF'
           import json, os, re
@@ -88,8 +90,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/bl"
-          curl -fSL --retry 3 -A "blender-developer-tools-ci" -o "$RUNNER_TEMP/bl.tar.xz" "$URL"
-          expected=$(curl -fsSL --retry 3 -A "blender-developer-tools-ci" "$URL.sha256" | awk '{print $1}')
+          curl -fSL --retry 3 --retry-all-errors --retry-delay 10 -A "blender-developer-tools-ci" -o "$RUNNER_TEMP/bl.tar.xz" "$URL"
+          expected=$(curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 -A "blender-developer-tools-ci" "$URL.sha256" | awk '{print $1}')
           [ -n "$expected" ] || { echo "::error::no sha256 published for $URL"; exit 1; }
           echo "${expected}  $RUNNER_TEMP/bl.tar.xz" | sha256sum -c - \
             || { echo "::error::sha256 mismatch for $URL; refusing to extract"; exit 1; }
