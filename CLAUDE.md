@@ -8,9 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-The **Blender Developer Tools** repository is at **v0.162.0**. It packages skills, rules, snippets, starter templates, and runnable smoke-gated examples for Blender Python development with Cursor and Claude Code. Coverage targets **Blender 5.2 LTS** (current LTS) with **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable; **Blender 5.3**, the newest release, runs in the weekly smoke. The repo ships no MCP server of its own: an opt-in second plugin, `blender-live-session` (`live-session/`), registers the official Blender Lab server (see Live MCP vs Headless Harness). Content is consumed directly by the AI when working in Blender add-on or scripting projects.
+The **Blender Developer Tools** repository is at **v0.163.0**. It packages skills, rules, snippets, starter templates, and runnable smoke-gated examples for Blender Python development with Cursor and Claude Code. Coverage targets **Blender 5.2 LTS** (current LTS) with **Blender 4.5 LTS** fallback. **Blender 5.1** is prior stable; **Blender 5.3**, the newest release, runs in the weekly smoke. The repo ships no MCP server of its own: an opt-in second plugin, `blender-live-session` (`live-session/`), registers the official Blender Lab server (see Live MCP vs Headless Harness). Content is consumed directly by the AI when working in Blender add-on or scripting projects.
 
-**Version:** 0.162.0
+**Version:** 0.163.0
 **License:** CC-BY-NC-ND-4.0
 **Author:** TM Hospitality Strategies
 
@@ -67,7 +67,7 @@ VERSION                        - Source of truth for the repo version
 | compositor-nodes | 4.5 `scene.node_tree` vs 5.x `scene.compositing_node_group`, Glare node enum-to-menu-socket change, `use_compositing` |
 | uv-and-mesh-attributes | UV layers (`calc_uvs=True` no-op without a layer), lightmap channel `active` / `active_render`, re-fetch layers by name after `calc_tangents`, color-attribute domains, shape keys, four-influence skin weights |
 
-## Rules (16)
+## Rules (26)
 
 Every rule sets `alwaysApply: false`, so the Scope column below is the rule's
 actual load condition, not a description: a rule enters context only when a file
@@ -91,6 +91,16 @@ matching its `globs` does. Changing a glob changes when the rule fires.
 | principled-v2-socket-names | `*.py` | Principled BSDF inputs by 3.x name (`Emission`, `Specular`, `Clearcoat`, ...) or by index (renamed in 4.0) |
 | no-nodes-modifier-idprop-inputs | `*.py` | `mod["Socket_N"] = value` on a NODES modifier without a 5.2 branch (TypeError on 5.2; `mod.properties.inputs` does not exist before it) |
 | branch-eevee-engine-id | `*.py` | literal `'BLENDER_EEVEE_NEXT'` / `'BLENDER_EEVEE'` engine id without a 5.0 version branch |
+| no-idprop-access-for-registered-props | `*.py` | `scene["my_prop"]`, `.get()` or `in .keys()` on a `bpy.props` property the file registers (KeyError on 5.x; `keys()`/`get()` silently miss it) |
+| branch-grease-pencil-datablocks | `*.py` | `bpy.data.grease_pencils` / `grease_pencils_v3` without a version branch (legacy GPencil on 4.5; `_v3` gone in 5.x) |
+| no-name-test-for-evaluated-mesh | `*.py` | `==` / `!=` on an evaluated object's or mesh's `.name` (equal to the original's on 5.2) |
+| no-version-string-checks | `*.py` | `bpy.app.version_string` compared, sliced, parsed or given a string method |
+| no-prefixed-gpu-builtin-shaders | `*.py` | `gpu.shader.from_builtin('2D_...' / '3D_...')` (ValueError on 5.x) |
+| no-blf-size-dpi | `*.py` | `blf.size(font_id, size, dpi)` (TypeError since 4.0) |
+| no-node-group-socket-new | `*.py` | `.inputs.new` / `.outputs.new` on a node group (removed 4.0; `interface.new_socket`) |
+| branch-use-nodes | `*.py` | `use_nodes = True` without a `< (5, 0, 0)` branch (deprecated on 5.x, needed on 4.5) |
+| branch-compositor-node-tree | `*.py` | `scene.node_tree` without a version branch (`compositing_node_group` on 5.x) |
+| branch-new-effect-length | `*.py` | `new_effect(frame_end=)` / `(length=)` without a version branch |
 
 ## Templates (3)
 

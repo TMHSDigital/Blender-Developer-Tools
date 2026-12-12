@@ -26,7 +26,7 @@ The skins pipeline is stable across Blender 4.5 LTS, 5.1 and 5.2 LTS — the
 example runs identically on all three.
 
 ``--no-skins`` exports with ``export_skins=False`` and still asserts one
-skin on disk. That is the falsifier (``--same-axis`` in export-preset-axis).
+skin on disk. That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still: the authored scorpion in the

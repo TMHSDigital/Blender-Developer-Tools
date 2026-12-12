@@ -1,23 +1,41 @@
 #!/usr/bin/env bash
-# Print whether this run finishes an already-bumped release (#547).
+# Decide whether a release run is finishing a release that was already bumped
+# (#547), and print the decision as key=value lines for $GITHUB_OUTPUT:
 #
-#   NEW_VERSION=0.164.0 bash .github/scripts/release-resume.sh
+#   skip=true|false    true: this version's bump already landed; do not bump again
+#   version=X.Y.Z      the version to cut or finish
+#   ref=REF            what to check out to finish it (empty when skip=false)
 #
-# Run from the repository root after `git fetch origin main --tags`. stdout is
-# machine-readable and goes straight to $GITHUB_OUTPUT:
+#   bash .github/scripts/release-resume.sh NEW_VERSION
+#   NEW_VERSION=X.Y.Z bash .github/scripts/release-resume.sh
 #
-#   skip=true|false   true: do not bump again, publish what is missing
-#   version=X.Y.Z     the version being finished (from the tag or the bump)
-#   ref=<git ref>     the tag, or the bump commit on origin/main
+# Finishing applies when v<NEW_VERSION> is already tagged (a re-run after a
+# later step failed), or when origin/main's head is the release bot's
+# "chore: bump version to X [skip ci]" for an untagged X (a re-run before the
+# tag, or a dispatch on that bump commit). Fetches origin main and tags first
+# when an origin remote exists.
 #
-# A re-run after a later step failed finds the tag already cut, or main's head
-# is the bot's bump for a version that has no tag yet. A dispatch on that bump
-# commit lands here too. An ordinary push after a released bump has the tag
-# for the old version, not the new one, so it cuts a new release.
+#   bash .github/scripts/release-resume.sh --prev REF
+#
+# prints the previous release tag for the release at REF, read from REF's
+# parent: the tag step also moves the floating v<major> and v<major>.<minor>
+# tags onto REF, so describing REF itself would find one of them (26c2697d).
 set -euo pipefail
 
-version="${NEW_VERSION:?usage: NEW_VERSION=X.Y.Z release-resume.sh}"
+if [ "${1:-}" = "--prev" ]; then
+  git describe --tags --abbrev=0 "${2:?usage: release-resume.sh --prev REF}^" 2>/dev/null || true
+  exit 0
+fi
 
+new_version="${1:-${NEW_VERSION:-}}"
+if [ -z "$new_version" ]; then
+  echo "usage: release-resume.sh NEW_VERSION | --prev REF" >&2
+  exit 1
+fi
+if git remote get-url origin >/dev/null 2>&1; then
+  git fetch -q origin main --tags
+fi
+version="$new_version"
 skip=false
 ref=""
 bump_re='^chore: bump version to ([0-9][0-9.]*) \[skip ci\]$'

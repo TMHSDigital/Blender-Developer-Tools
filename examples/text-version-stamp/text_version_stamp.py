@@ -55,12 +55,14 @@ def eval_extents(obj, deps):
     deps.update()
     ev = obj.evaluated_get(deps)
     me = ev.to_mesh()
-    xs = [v.co.x for v in me.vertices]
-    zs = [v.co.z for v in me.vertices]
-    out = (len(me.vertices), len(me.polygons),
-           max(xs) - min(xs) if xs else 0.0,
-           max(zs) - min(zs) if zs else 0.0)
-    ev.to_mesh_clear()
+    try:
+        xs = [v.co.x for v in me.vertices]
+        zs = [v.co.z for v in me.vertices]
+        out = (len(me.vertices), len(me.polygons),
+               max(xs) - min(xs) if xs else 0.0,
+               max(zs) - min(zs) if zs else 0.0)
+    finally:
+        ev.to_mesh_clear()
     return out, me  # me is now DEAD — returned only to witness that
 
 
@@ -89,6 +91,7 @@ def check(obj):
     # version_string starts with the dotted version tuple on every supported
     # release ("5.1.2", "4.5.11 LTS") — a fact about Blender, not the stamp
     dotted = "%d.%d.%d" % bpy.app.version
+    # bpy-lint: ignore[no-version-string-checks] checks the string's format, not a version
     if not bpy.app.version_string.startswith(dotted):
         print(f"ERROR: version_string={bpy.app.version_string!r} does not start "
               f"with tuple {bpy.app.version}", file=sys.stderr)
@@ -220,9 +223,11 @@ def render_still(obj, path, engine):
     deps.update()
     ev = obj.evaluated_get(deps)
     me = ev.to_mesh()
-    width = max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices)
-    height = max(v.co.y for v in me.vertices) - min(v.co.y for v in me.vertices)
-    ev.to_mesh_clear()
+    try:
+        width = max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices)
+        height = max(v.co.y for v in me.vertices) - min(v.co.y for v in me.vertices)
+    finally:
+        ev.to_mesh_clear()
     s = 3.2 / width
     obj.scale = (s, s, s)
     obj.rotation_euler = (math.radians(90), 0.0, 0.0)

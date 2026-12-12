@@ -25,8 +25,7 @@ details (grooves) never touch the hull; proud details cost hull faces. That
 trade-off IS the collision-authoring lesson.
 
 ``--shrink-hull`` scales each hull's vertices by 0.5 and still runs the
-containment plane test, so render verts escape. That is the falsifier
-(``--same-axis`` in export-preset-axis).
+containment plane test, so render verts escape. That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:

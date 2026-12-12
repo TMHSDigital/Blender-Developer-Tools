@@ -2,7 +2,7 @@
 
 # Roadmap
 
-**Current:** v0.162.0
+**Current:** v0.163.0
 
 ## Next for agents
 
@@ -41,6 +41,8 @@ derives the actual version from conventional-commit types.
 | Live-session bridge (opt-in `blender-live-session` plugin, upstream Blender Lab MCP) | - | - | - | - | Shipped |
 | Rules for the headline 5.x breaks: `action.fcurves`, Principled v2 socket names, NodesModifier ID-property inputs, the EEVEE engine id | 25 | 16 | 3 | 31 | Shipped |
 | UV layers and mesh attributes skill (lightmap channel, tangents, color attributes, shape keys, skin weights) | 26 | 16 | 3 | 31 | Shipped |
+| Rules for the silent 5.x breaks: registered props read as ID properties, Grease Pencil datablocks, evaluated-mesh name tests, `version_string` checks | 26 | 20 | 3 | 31 | Shipped |
+| Rules for the raising 5.x breaks: `2D_`/`3D_` shader names, `blf.size` dpi, node group `inputs.new`, `use_nodes`, the compositor tree, `new_effect` end keyword | 26 | 26 | 3 | 31 | Shipped |
 | Stable (1.0) | — | — | — | — | Upcoming; criteria below |
 
 ## What "Stable (1.0)" means

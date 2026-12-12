@@ -61,6 +61,16 @@ TOPICS = {
     "principled-v2-socket-names": "Principled v2 socket names",
     "no-nodes-modifier-idprop-inputs": "NodesModifier inputs on 5.2",
     "branch-eevee-engine-id": "the EEVEE engine id",
+    "no-idprop-access-for-registered-props": "registered props read as ID properties",
+    "branch-grease-pencil-datablocks": "grease_pencils vs grease_pencils_v3",
+    "no-name-test-for-evaluated-mesh": "evaluated-mesh name tests",
+    "no-version-string-checks": "version_string checks",
+    "no-prefixed-gpu-builtin-shaders": "2D_/3D_ builtin shader names",
+    "no-blf-size-dpi": "blf.size dpi",
+    "no-node-group-socket-new": "node group inputs.new",
+    "branch-use-nodes": "use_nodes on 5.x",
+    "branch-compositor-node-tree": "the compositor node tree on 5.x",
+    "branch-new-effect-length": "new_effect frame_end vs length",
 }
 
 

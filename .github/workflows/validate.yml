@@ -376,9 +376,6 @@ jobs:
       - name: Check the rules exports (claude/, exports/AGENTS.md, Copilot instructions) are regenerated from rules/*.mdc
         run: python3 scripts/build_claude_rules.py --check
 
-      - name: build_claude_rules.py output carries every rule (#635)
-        run: python3 tests/test_build_claude_rules.py -v
-
       - name: Check examples/index.json and each skill's Runnable examples section are regenerated
         run: python3 scripts/build_examples_index.py --check
 
@@ -429,6 +426,15 @@ jobs:
 
       - name: Release gate fails closed (stubbed gh)
         run: python3 tests/test_release_gate.py -v
+
+      - name: build_claude_rules.py output carries every rule (#635; needs PyYAML from the dev group)
+        run: python3 tests/test_build_claude_rules.py -v
+
+      - name: release resume and Pages gate decide right on scratch histories (#634)
+        run: python3 tests/test_release_scripts.py -v
+
+      - name: release manifest sync changes only the version (#634)
+        run: python3 tests/test_sync_manifest_versions.py -v
 
       - name: Blender build resolver tests (stubbed curl)
         run: python3 tests/test_resolve_blender.py -v
@@ -499,6 +505,9 @@ jobs:
       - name: new_example.py scaffolds a check-only example that passes the gates (#572)
         run: python3 tests/test_new_example.py -v
 
+      - name: blender-next reporter reads results as data
+        run: python3 tests/test_next_build_report.py -v
+
       - name: Plugin lint hook reports bpy_lint findings after an edit (#609)
         run: python3 tests/test_bpy_lint_hook.py -v
 
@@ -523,5 +532,7 @@ jobs:
       - name: bpy_lint detectors match the rules (#534)
         run: python3 tests/test_bpy_lint.py -v
 
-      - name: Shipped snippets and templates pass bpy_lint
-        run: python3 tools/bpy_lint.py snippets templates
+      - name: Shipped skills, rules, snippets and templates pass bpy_lint (#568)
+        # .md / .mdc files are linted block by block; blocks that show the
+        # anti-pattern on purpose are marked (see tools/bpy_lint.py).
+        run: python3 tools/bpy_lint.py --format github skills rules claude snippets templates

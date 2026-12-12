@@ -1,0 +1,42 @@
+---
+description: Flag `blf.size(font_id, size, dpi)`. The dpi argument was removed in 4.0, so the three-argument call raises TypeError on 4.5 LTS and 5.x and the text overlay never draws. Call `blf.size(font_id, size)`. See the gpu-drawing-and-overlays skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# `blf.size` takes no dpi
+
+Before 4.0, `blf.size` took a third `dpi` argument. 4.0 removed it; the
+size is now in pixels at the interface scale. No version branch is needed:
+the two-argument form is the only one on every supported version.
+
+| Call | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `blf.size(0, 12, 72)` | `TypeError: blf.size() takes exactly 2 arguments (3 given)` | same |
+| `blf.size(0, 12)` | ok | ok |
+
+## What this rule flags
+
+- `blf.size(...)` called with three or more arguments
+
+## Wrong
+
+```python
+import blf
+
+blf.size(0, 12, 72)
+```
+
+## Right
+
+```python
+import blf
+
+blf.size(0, 12)
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/blf.html#blf.size

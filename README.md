@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>26 skills</strong> &nbsp;&bull;&nbsp; <strong>16 rules</strong> &nbsp;&bull;&nbsp; <strong>3 templates</strong> &nbsp;&bull;&nbsp; <strong>31 snippets</strong> &nbsp;&bull;&nbsp; <strong>69 examples</strong> &nbsp;&bull;&nbsp; <strong>80 showcase pieces</strong>
+  <strong>26 skills</strong> &nbsp;&bull;&nbsp; <strong>26 rules</strong> &nbsp;&bull;&nbsp; <strong>3 templates</strong> &nbsp;&bull;&nbsp; <strong>31 snippets</strong> &nbsp;&bull;&nbsp; <strong>69 examples</strong> &nbsp;&bull;&nbsp; <strong>80 showcase pieces</strong>
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@
 
 ## Overview
 
-This repository ships **26 skills, 16 rules, 3 templates, 31 snippets, 69 examples, and 80 showcase pieces** for Blender Python development targeting Blender 5.2 LTS (current LTS) with Blender 4.5 LTS fallback support. Blender 5.1 is prior stable; Blender 5.3, the newest release, runs in the weekly smoke.
+This repository ships **26 skills, 26 rules, 3 templates, 31 snippets, 69 examples, and 80 showcase pieces** for Blender Python development targeting Blender 5.2 LTS (current LTS) with Blender 4.5 LTS fallback support. Blender 5.1 is prior stable; Blender 5.3, the newest release, runs in the weekly smoke.
 
 The content is consumed by AI coding agents, installed as a plugin or read from a checkout. An optional second plugin registers the official [Blender Lab MCP server](https://www.blender.org/lab/mcp-server/) for live sessions (see [Live Blender session](#live-blender-session-mcp)); the server is referenced from upstream, not part of this repository, and nothing else depends on it. Cursor and Claude Code both install it as a plugin (see [Quick start](#quick-start)): Cursor loads the skills and applies `rules/*.mdc` wherever their scope globs match; Claude Code loads the skills and gets the rules through a generated `blender-rules` skill, since it does not read Cursor `.mdc` files. An agent picks a skill up when its description matches the task. Any agent that can read files in a workspace can use it the same way. There is no build step for the content — edit the Markdown and Python files directly.
 
@@ -61,7 +61,7 @@ The content is consumed by AI coding agents, installed as a plugin or read from 
 
 Neither agent needs a clone of `main`: both install the slim `plugin-dist` build. Clone the full repository only to [run the examples or contribute](#run-the-examples-or-contribute).
 
-- **Cursor** — install it as a local plugin from the slim `plugin-dist` branch, then run **Developer: Reload Window**. **Customize** lists the 26 skills and 16 rules; the rules apply by glob scope and the agent loads a skill when its description matches the task.
+- **Cursor** — install it as a local plugin from the slim `plugin-dist` branch, then run **Developer: Reload Window**. **Customize** lists the 26 skills and 26 rules; the rules apply by glob scope and the agent loads a skill when its description matches the task.
 
   ```bash
   git clone --branch plugin-dist --single-branch https://github.com/TMHSDigital/Blender-Developer-Tools.git ~/.cursor/plugins/local/blender-developer-tools
@@ -118,7 +118,7 @@ A second, **opt-in** plugin in the same marketplace, `blender-live-session` ([`l
 The plugin launches the server with `uvx` from [projects.blender.org/lab/blender_mcp](https://projects.blender.org/lab/blender_mcp), pinned to a reviewed commit, and passes `--exclude-newer` so the server's dependencies resolve to the versions reviewed with that pin. A weekly CI job installs that exact command and checks that it answers `tools/list`. The server is GPL-licensed and is not copied into this repository. To use it:
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) so `uvx` is on `PATH`. The first launch fetches and builds the server.
-2. In **Blender 5.1 or newer** (the add-on's minimum, so 4.5 LTS has no live session), install the MCP add-on: zip `addon/blender_mcp_addon/` from the upstream repository and use **Edit → Preferences → Get Extensions → Install from Disk**. Start its server from the add-on preferences, or turn on auto-start. It listens on `localhost:9876`.
+2. In **Blender 5.1 or newer** (the add-on's minimum, so 4.5 LTS has no live session), install the MCP add-on at the same reviewed commit: zip [`addon/blender_mcp_addon/`](https://projects.blender.org/lab/blender_mcp/src/commit/dbbf836ad4b1025f14a2b3b504c43903f39e0b04/addon/blender_mcp_addon) from the upstream repository and use **Edit → Preferences → Get Extensions → Install from Disk**. Start its server from the add-on preferences, or turn on auto-start. It listens on `localhost:9876`.
 3. Install the plugin:
    - Claude Code: `/plugin install blender-live-session@blender-developer-tools`
    - Cursor: copy the `live-session/` folder of your `plugin-dist` clone to `~/.cursor/plugins/local/blender-live-session` and reload the window.
@@ -219,7 +219,7 @@ Browse both, with filters, full-size renders and each script's README, in the **
 
 ```
 skills/<name>/SKILL.md   - 26 skill files, YAML frontmatter, one canonical pattern each
-rules/<name>.mdc         - 16 rule files, anti-pattern + correction
+rules/<name>.mdc         - 26 rule files, anti-pattern + correction
 templates/<name>/        - 3 template directories (extension-addon-template, headless-batch-script-template, ai-asset-pipeline-template)
 snippets/<name>.py       - 31 standalone Python snippets, 5 to 75 lines each
 examples/<name>/         - 69 example directories: script, README with exit codes and falsifier
@@ -229,7 +229,7 @@ claude/                  - generated Claude Code copies of the rules (blender-ru
 
 ## Using rules in Cursor
 
-With the Cursor plugin installed, the `.mdc` files in `rules/` apply automatically when Cursor opens a Blender Python project, scoped by the `globs` in each rule's frontmatter. The 16 rules are:
+With the Cursor plugin installed, the `.mdc` files in `rules/` apply automatically when Cursor opens a Blender Python project, scoped by the `globs` in each rule's frontmatter. The 26 rules are:
 
 - `prefer-data-over-ops-in-loops`: flags `bpy.ops.*` calls inside object iteration
 - `always-free-bmesh`: flags `bmesh.new()` without paired `bm.free()` in `try`/`finally`
@@ -247,6 +247,16 @@ With the Cursor plugin installed, the `.mdc` files in `rules/` apply automatical
 - `principled-v2-socket-names`: flags Principled BSDF inputs by 3.x name (`Emission`, `Specular`, `Clearcoat`, ...) or by index (renamed in 4.0)
 - `no-nodes-modifier-idprop-inputs`: flags `mod["Socket_N"] = value` on a Geometry Nodes modifier without a 5.2 version branch (the dict write raises on 5.2)
 - `branch-eevee-engine-id`: flags a literal `'BLENDER_EEVEE_NEXT'` / `'BLENDER_EEVEE'` engine id without a 5.0 version branch
+- `no-idprop-access-for-registered-props`: flags `scene["my_prop"]`, `.get("my_prop")` and `"my_prop" in x.keys()` for a `bpy.props` property the file registers (KeyError on 5.x; `keys()` and `get()` silently miss it)
+- `branch-grease-pencil-datablocks`: flags `bpy.data.grease_pencils` / `grease_pencils_v3` without a version branch (legacy GPencil on 4.5, v3 on 5.x; `_v3` is gone in 5.x)
+- `no-name-test-for-evaluated-mesh`: flags `==` / `!=` on the `.name` of an evaluated object or mesh (on 5.2 it keeps the original's name, so the test silently stops working)
+- `no-version-string-checks`: flags `bpy.app.version_string` compared, sliced, parsed or given a string method; branch on the `bpy.app.version` tuple
+- `no-prefixed-gpu-builtin-shaders`: flags `gpu.shader.from_builtin('2D_...')` / `('3D_...')` (ValueError on 5.x; use the unprefixed name)
+- `no-blf-size-dpi`: flags `blf.size(font_id, size, dpi)` (the dpi argument raises TypeError since 4.0)
+- `no-node-group-socket-new`: flags `.inputs.new` / `.outputs.new` on a node group (removed 4.0; use `interface.new_socket`)
+- `branch-use-nodes`: flags `use_nodes = True` without a 4.x branch (deprecated on 5.x, still needed on 4.5)
+- `branch-compositor-node-tree`: flags `scene.node_tree` without a version branch (`compositing_node_group` on 5.x)
+- `branch-new-effect-length`: flags `new_effect(frame_end=)` / `(length=)` without a version branch (each exists on one side of 5.0)
 
 Cursor: the plugin covers the rules (see [Quick start](#quick-start)); copying `rules/*.mdc` into a project's `.cursor/rules/` is only the per-project alternative without the plugin. Claude Code: the plugin ships the rules as the `blender-rules` skill.
 
@@ -255,11 +265,12 @@ Cursor: the plugin covers the rules (see [Quick start](#quick-start)); copying `
 `tools/bpy_lint.py` (stdlib only, shipped in the plugin) flags the pattern each rule names, with the owning skill:
 
 ```bash
-python tools/bpy_lint.py my_addon/            # path:line: rule: message [skill: ...]
-python tools/bpy_lint.py my_addon/ --json     # for agents and CI
+python tools/bpy_lint.py my_addon/                   # path:line: rule: message [skill: ...]
+python tools/bpy_lint.py my_addon/ --json            # for agents
+python tools/bpy_lint.py my_addon/ --format github   # ::error annotations in GitHub Actions
 ```
 
-Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bpy-lint: ignore[rule-name] <why>` on the line or the line above. The detectors are deliberately narrow: a clean run is not proof the code is right, so still run it on 4.5 LTS and 5.2 LTS.
+It reads `.py` files and the ```` ```python ```` blocks of `.md` / `.mdc` files, at their line in the file. A block that shows an anti-pattern on purpose is skipped under a heading that says "Wrong", when it carries a `# WRONG` comment, or with `<!-- bpy-lint: wrong -->` in the three lines above its fence. The extension template ships a copy as `tests/bpy_lint.py` and runs it in its CI. Version-branch rules read the add-on's `blender_version_min` from the nearest `blender_manifest.toml` (or `--min-blender X.Y`): on a 5.0+ add-on a bare `'BLENDER_EEVEE'`, `bpy.data.grease_pencils` or `new_effect(length=...)` is correct and is not reported. Exit 0 means no findings, 1 findings, 2 usage. Silence a reviewed hit with `# bpy-lint: ignore[rule-name] <why>` on the line or the line above. The detectors are deliberately narrow: a clean run is not proof the code is right, so still run it on 4.5 LTS and 5.2 LTS.
 
 ## Using the templates
 

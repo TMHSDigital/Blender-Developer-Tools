@@ -11,7 +11,7 @@ they DIFFER -- proving the keys drive playback. Exits non-zero on failure. This 
 the CI smoke gate runs on both builds.
 
 ``--no-keys`` skips inserting the rotation keys and still asserts they drive playback.
-That is the falsifier (``--same-axis`` in export-preset-axis). The EEVEE-id
+That is the falsifier. The EEVEE-id
 era check is untouched.
 
     blender --background --python turntable.py --                 # correctness check only

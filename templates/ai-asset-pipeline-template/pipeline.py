@@ -24,7 +24,7 @@
 # input is kept: parts are made single-user, unparented, applied and joined
 # into one object before the LOD chain, so nothing is dropped.
 # Exit codes follow templates/headless-batch-script-template/script.py:
-#   0 success, 2+ distinct failure modes, argparse usage also exits 2.
+#   0 success, 3 and up for distinct failure modes; 2 is argparse usage only.
 # --report PATH writes the run as JSON (measurements, files written, exit
 # code, and the error on a failure) so a job can gate on data, not on stdout.
 #
@@ -330,7 +330,7 @@ def box_collider(obj, name=None):
     finally:
         bm.free()
     collider = bpy.data.objects.new(name or f"{obj.name}_BoxCollider", mesh)
-    bpy.context.collection.objects.link(collider)
+    bpy.context.scene.collection.objects.link(collider)
     collider.matrix_world = obj.matrix_world.copy()
     return collider
 

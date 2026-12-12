@@ -24,6 +24,7 @@ def auto_smooth(mesh, degrees=30.0):
     return [tuple(cn.vector) for cn in mesh.corner_normals]
 
 
-obj = bpy.context.active_object
-if obj is not None and obj.type == "MESH":
-    normals = auto_smooth(obj.data)
+if __name__ == "__main__":
+    obj = bpy.context.active_object
+    if obj is not None and obj.type == "MESH":
+        normals = auto_smooth(obj.data)

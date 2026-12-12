@@ -67,6 +67,41 @@ CASES = {
         "bpy.ops.export_scene.gltf(filepath=p, axis_forward='-Z')\n",
         "bpy.ops.export_scene.gltf(filepath=p, export_yup=True)\n"
         "bpy.ops.export_scene.fbx(filepath=q, axis_forward='-Z', axis_up='Y')\n"),
+    "branch-grease-pencil-datablocks": (
+        "gp = bpy.data.grease_pencils.new('S')\nold = bpy.data.grease_pencils_v3\n",
+        "if bpy.app.version >= (5, 0, 0):\n    d = bpy.data.grease_pencils\n"
+        "else:\n    d = bpy.data.grease_pencils_v3\n"),
+    "no-idprop-access-for-registered-props": (
+        "bpy.types.Scene.n = bpy.props.IntProperty()\nx = scene['n']\n"
+        "if 'n' in scene.keys():\n    scene.get('n')\n",
+        "bpy.types.Scene.n = bpy.props.IntProperty()\nx = scene.n\n"
+        "scene.is_property_set('n')\nscene['other'] = 1\nmod.get('other')\n"),
+    "no-name-test-for-evaluated-mesh": (
+        "ev = obj.evaluated_get(dg)\nif ev.data.name != obj.data.name:\n    pass\n",
+        "ev = obj.evaluated_get(dg)\nif obj.data.name == 'Cube':\n    n = len(ev.data.vertices)\n"),
+    "no-version-string-checks": (
+        "if bpy.app.version_string >= '5.0':\n    pass\n"
+        "v = bpy.app.version_string\nmajor = v.split('.')[0]\n",
+        "if bpy.app.version >= (5, 0, 0):\n    pass\nprint(bpy.app.version_string)\n"
+        "label = f'Blender {bpy.app.version_string}'\n"),
+    "no-prefixed-gpu-builtin-shaders": ("s = gpu.shader.from_builtin('3D_UNIFORM_COLOR')\n",
+                                        "s = gpu.shader.from_builtin('UNIFORM_COLOR')\n"),
+    "no-blf-size-dpi": ("blf.size(0, 12, 72)\n", "blf.size(0, 12)\n"),
+    "no-node-group-socket-new": (
+        "g = bpy.data.node_groups.new('G', 'ShaderNodeTree')\ng.inputs.new('NodeSocketFloat', 'x')\n",
+        "g = bpy.data.node_groups.new('G', 'ShaderNodeTree')\n"
+        "g.interface.new_socket('x', in_out='INPUT', socket_type='NodeSocketFloat')\n"
+        "node.inputs.new('NodeSocketFloat', 'y')\n"),
+    "branch-use-nodes": ("mat.use_nodes = True\n",
+                         "IS_5X = bpy.app.version >= (5, 0, 0)\nif not IS_5X:\n    mat.use_nodes = True\n"),
+    "branch-compositor-node-tree": (
+        "tree = bpy.context.scene.node_tree\n",
+        "if bpy.app.version >= (5, 0, 0):\n    tree = scene.compositing_node_group\n"
+        "else:\n    tree = scene.node_tree\nnt = mat.node_tree\n"),
+    "branch-new-effect-length": (
+        "se.strips.new_effect(name='a', type='COLOR', channel=1, frame_start=1, frame_end=9)\n",
+        "if bpy.app.version >= (5, 0, 0):\n    se.strips.new_effect(name='a', type='COLOR', channel=1, "
+        "frame_start=1, length=8)\n"),
 }
 
 
@@ -262,6 +297,15 @@ class Cli(unittest.TestCase):
         self.assertIn("a.py:1: syntax", out)
         self.assertIn("b.py:1: no-bgl", out)
 
+    def test_environment_and_build_directories_are_skipped(self):
+        # #570: a `bpy_lint.py .` in an add-on project linted its venv.
+        with tempfile.TemporaryDirectory() as td:
+            for d in ("venv/lib", "node_modules/x", "dist", "addon"):
+                Path(td, d).mkdir(parents=True)
+                Path(td, d, "m.py").write_text("import bgl\n", encoding="utf-8")
+            files = sorted(Path(f).parent.name for f in bl.iter_files([td]))
+        self.assertEqual(files, ["addon"])
+
     def test_directories_are_walked_and_hidden_ones_skipped(self):
         code, out, _ = self.run_paths({
             "pkg/sub/deep.py": b"import bgl\n",
@@ -280,6 +324,68 @@ class Cli(unittest.TestCase):
         code, _, err = self.run_paths({"a.py": b"x = 1\n"}, "--rule", "not-a-rule")
         self.assertEqual(code, 2)
         self.assertIn("invalid choice", err)
+
+
+class Markdown568(unittest.TestCase):
+    DOC = ("# Skill\n\n```python\nimport bgl\n```\n\n"          # line 4: flagged
+           "## Wrong\n\n```python\nimport bgl\n```\n\n"           # skipped: heading
+           "## Notes\n\n<!-- bpy-lint: wrong -->\n```python\nimport bgl\n```\n\n"  # marker
+           "```python\n# WRONG: shown on purpose\nimport bgl\n```\n\n"           # comment
+           "1. item\n\n   ```python\n   x = 1\n   import bgl\n   ```\n")  # line 29: flagged
+
+    def test_blocks_are_linted_at_their_file_lines(self):
+        found = bl.lint_markdown("doc.md", self.DOC)
+        self.assertEqual([(f.line, f.rule) for f in found if f.rule == "no-bgl"],
+                         [(4, "no-bgl"), (29, "no-bgl")])
+        self.assertTrue(all(not f.fixable for f in found))
+
+    def test_directories_include_markdown_and_github_format(self):
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "SKILL.md").write_text(self.DOC, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = bl.main([td, "--format", "github"])
+        lines = [x for x in out.getvalue().splitlines() if x.startswith("::error")]
+        self.assertEqual(code, 1)
+        self.assertEqual(len(lines), 2, out.getvalue())
+        self.assertRegex(lines[0], r"^::error file=.*SKILL\.md,line=4,title=bpy_lint no-bgl::")
+
+
+class MinBlender571(unittest.TestCase):
+    SRC = ("scene.render.engine = 'BLENDER_EEVEE'\nold = 'BLENDER_EEVEE_NEXT'\n"
+           "gp = bpy.data.grease_pencils.new('S')\nv3 = bpy.data.grease_pencils_v3\n"
+           "se.strips.new_effect(name='a', type='COLOR', channel=1, frame_start=1, length=8)\n")
+
+    def hits(self, min_version):
+        return sorted((f.line, f.rule) for f in bl.lint_source("x.py", self.SRC, min_version=min_version))
+
+    def test_a_5x_floor_drops_only_what_is_right_on_5x(self):
+        unknown, five = self.hits(None), self.hits((5, 0))
+        self.assertEqual(len(unknown), 5, unknown)
+        # kept: the 4.x id and grease_pencils_v3 are wrong on 5.x
+        self.assertEqual(five, [(2, "branch-eevee-engine-id"), (4, "branch-grease-pencil-datablocks")])
+        self.assertEqual(self.hits((4, 5)), unknown)
+
+    def test_manifest_lookup_and_flag(self):
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td, "addon", "sub")
+            pkg.mkdir(parents=True)
+            (pkg.parent / "blender_manifest.toml").write_text(
+                'schema_version = "1.0.0"\nblender_version_min = "5.0.0"\n', encoding="utf-8")
+            f = pkg / "m.py"
+            f.write_text(self.SRC, encoding="utf-8")
+            self.assertEqual(bl.manifest_min_version(str(f)), (5, 0))
+            self.assertIsNone(bl.manifest_min_version(str(Path(td, "loose.py"))))
+
+            def run(*args):
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    bl.main([str(f), "--json", *args])
+                return len(json.loads(out.getvalue())), err.getvalue()
+            n, err = run()
+            self.assertEqual(n, 2)
+            self.assertIn("minimum Blender 5.0+", err)
+            self.assertEqual(run("--min-blender", "4.5")[0], 5)
 
 
 class Replacements621(unittest.TestCase):
@@ -343,6 +449,31 @@ class Replacements621(unittest.TestCase):
                 text = fh.read()
             self.assertIn("se.strips_all", text)
             self.assertIn("\r\n", text)
+
+
+class Cp1252Stdout(unittest.TestCase):
+    """#632: a redirected stdout on Windows is cp1252; output holding a
+    character outside it must not crash the tool."""
+
+    def run_tool(self, argv, cwd=None):
+        import subprocess
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        env.pop("PYTHONUTF8", None)
+        return subprocess.run([sys.executable, *argv], capture_output=True, env=env, cwd=cwd)
+
+    def test_diff_and_text_output_with_an_arrow(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td, "dir\u2192x")
+            d.mkdir()
+            f = d / "m.py"
+            f.write_text("se = scene.sequence_editor\nx = se.sequences  # \u2192\n", encoding="utf-8")
+            tool = str(REPO / "tools" / "bpy_lint.py")
+            r = self.run_tool([tool, str(f), "--diff"])
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(b"+x = se.strips", r.stdout)
+            r = self.run_tool([tool, str(d)])
+            self.assertEqual(r.returncode, 1, r.stderr)  # findings, not a crash
+            self.assertNotIn(b"Traceback", r.stderr)
 
 
 if __name__ == "__main__":
