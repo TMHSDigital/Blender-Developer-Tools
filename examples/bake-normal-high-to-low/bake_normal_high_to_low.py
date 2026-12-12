@@ -8,7 +8,7 @@ assert byte-identity across 4.5 / 5.1 / 5.2. The contract is statistical.
    from flat tangent-space ``(0.5, 0.5, 1.0)`` above a stated fraction and MAD.
 2. The same bake from an undisplaced source does not.
 3. ``--flat-source`` skips the ribs and rivets and still runs the *detail* gates, so the
-   assertion fails. That is the falsifier (``--same-axis`` in export-preset-axis).
+   assertion fails. That is the falsifier.
 4. The bake target is the material's active Image Texture node and, on 5.0 and
    later, it must also be selected. ``--unselect-target`` clears ``tex.select``
    after setup: 5.x returns ``{'CANCELLED'}`` ("No active and selected image

@@ -20,7 +20,7 @@ The same API works unchanged on Blender 4.5 LTS and 5.1 — no version gate is
 needed, which this example demonstrates by running identically on both.
 
 ``--zero-curl`` leaves every pose bone at rest and still asserts the tip
-deflects. That is the falsifier (``--same-axis`` in export-preset-axis).
+deflects. That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still:

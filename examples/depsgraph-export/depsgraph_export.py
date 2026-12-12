@@ -16,7 +16,7 @@ scene through wm.obj_export, and asserts:
 
 ``--unevaluated`` exports with ``apply_modifiers=False`` and still asserts
 the OBJ vertex count equals the depsgraph-evaluated meshes. That is the
-falsifier (``--same-axis`` in export-preset-axis). ``--obj`` is a path
+falsifier. ``--obj`` is a path
 selector, not a falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
@@ -359,8 +359,10 @@ def check(shell, obj_path, unevaluated=False):
     for ob in mesh_objects():
         ev = ob.evaluated_get(dg)
         em = ev.to_mesh()
-        n = len(em.vertices)
-        ev.to_mesh_clear()  # must be paired; releases the temporary mesh
+        try:
+            n = len(em.vertices)
+        finally:
+            ev.to_mesh_clear()  # must be paired; releases the temporary mesh
         base_total += len(ob.data.vertices)
         eval_total += n
         if ob == shell:
@@ -455,9 +457,11 @@ def render_still(shell, path, engine):
     for ob in mesh_objects():
         ev = ob.evaluated_get(dg)
         em = ev.to_mesh()
-        mw = ob.matrix_world
-        lows.append(min((mw @ v.co).z for v in em.vertices))
-        ev.to_mesh_clear()
+        try:
+            mw = ob.matrix_world
+            lows.append(min((mw @ v.co).z for v in em.vertices))
+        finally:
+            ev.to_mesh_clear()
     shell.location.z = -min(lows)
     bpy.context.view_layer.update()
     product = mesh_objects()
@@ -528,8 +532,10 @@ def render_still(shell, path, engine):
 
     ev = shell.evaluated_get(dg)
     em = ev.to_mesh()
-    shell_pts = [v.co.copy() for v in em.vertices]
-    ev.to_mesh_clear()
+    try:
+        shell_pts = [v.co.copy() for v in em.vertices]
+    finally:
+        ev.to_mesh_clear()
     stands = [
         stand("Stand.Product", shell.matrix_world, shell_pts, math.radians(-10)),
         stand("Stand.Cage", cage_shell.matrix_world,

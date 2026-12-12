@@ -9,7 +9,7 @@ for display, so both must agree). Asserts both against the closed-form
 profile. Exits non-zero on failure.
 
 ``--flat-expr`` drives Z scale with ``1.0`` and still asserts ``wave_scale``.
-That is the falsifier (``--same-axis`` in export-preset-axis).
+That is the falsifier.
 
 Two more contracts ride along:
 

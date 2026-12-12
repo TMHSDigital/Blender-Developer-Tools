@@ -12,7 +12,7 @@ with straight alpha and only pays ordinary quantization.
 AI-generated Blender code commonly trusts `Image.save()` to PNG for float
 RGBA scratch buffers (masks, ID mattes, AOVs). ``--opaque-alpha`` authors
 every pixel at alpha 1.0 and still asserts the float→PNG error floor.
-That is the falsifier (``--same-axis`` in export-preset-axis). Pass --output
+That is the falsifier. Pass --output
 to also render a staged still of two framed verification displays: left is
 the PNG-mangled reload, right is the EXR-clean reload.
 

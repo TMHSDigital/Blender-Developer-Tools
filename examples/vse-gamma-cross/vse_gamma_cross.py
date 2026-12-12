@@ -25,7 +25,7 @@ The blend math is identical on Blender 4.5 LTS and 5.1 (every sample matches
 to the quantization step).
 
 ``--swap-inputs`` wires GC as T2 -> T1 and still asserts T1 -> T2. That is
-the falsifier (``--same-axis`` in export-preset-axis).
+the falsifier.
 
 By default it runs only the correctness check (no gallery render) — the CI
 smoke check. Pass --output to also render a still: every frame of the cross
