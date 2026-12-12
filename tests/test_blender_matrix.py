@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -100,6 +101,31 @@ class MainTest(unittest.TestCase):
         self.assertEqual(rc, 3)
         self.assertEqual(rows[1]["status"], "not found")
 
+
+
+class TimeoutOutputTest(unittest.TestCase):
+    """#638: a timed-out run keeps what the child printed before the kill."""
+
+    def test_timeout_keeps_str_output(self):
+        def run(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, 1, output="printed then hung\n",
+                                            stderr="still here\n")
+        code, out = bm.run_script("blender", "s.py", [], timeout=1, run=run)
+        self.assertIsNone(code)
+        self.assertEqual(out, "printed then hung\nstill here\n")
+
+    def test_timeout_decodes_bytes_output(self):
+        def run(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, 1, output=b"printed then hung\n")
+        code, out = bm.run_script("blender", "s.py", [], timeout=1, run=run)
+        self.assertIsNone(code)
+        self.assertEqual(out, "printed then hung\n")
+
+    def test_timeout_without_output_still_empty(self):
+        def run(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, 1)
+        self.assertEqual(bm.run_script("blender", "s.py", [], timeout=1, run=run),
+                         (None, ""))
 
 
 class Cp1252Stdout(unittest.TestCase):

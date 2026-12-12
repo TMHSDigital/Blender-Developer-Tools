@@ -120,8 +120,13 @@ def run_script(path, script, args, timeout=RUN_TIMEOUT, run=subprocess.run):
     try:
         r = run(cmd, capture_output=True, text=True, timeout=timeout,
                 encoding="utf-8", errors="replace")
-    except subprocess.TimeoutExpired:
-        return None, ""
+    except subprocess.TimeoutExpired as exc:
+        parts = []
+        for stream in (exc.stdout, exc.stderr):
+            if isinstance(stream, bytes):
+                stream = stream.decode("utf-8", "replace")
+            parts.append(stream or "")
+        return None, "".join(parts)
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
