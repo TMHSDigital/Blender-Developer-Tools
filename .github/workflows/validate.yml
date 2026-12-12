@@ -376,9 +376,6 @@ jobs:
       - name: Check the rules exports (claude/, exports/AGENTS.md, Copilot instructions) are regenerated from rules/*.mdc
         run: python3 scripts/build_claude_rules.py --check
 
-      - name: build_claude_rules.py output carries every rule (#635)
-        run: python3 tests/test_build_claude_rules.py -v
-
       - name: Check examples/index.json and each skill's Runnable examples section are regenerated
         run: python3 scripts/build_examples_index.py --check
 
@@ -429,6 +426,9 @@ jobs:
 
       - name: Release gate fails closed (stubbed gh)
         run: python3 tests/test_release_gate.py -v
+
+      - name: build_claude_rules.py output carries every rule (#635; needs PyYAML from the dev group)
+        run: python3 tests/test_build_claude_rules.py -v
 
       - name: release resume and Pages gate decide right on scratch histories (#634)
         run: python3 tests/test_release_scripts.py -v
