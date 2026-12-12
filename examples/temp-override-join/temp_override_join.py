@@ -22,7 +22,7 @@ the single `Lantern` object an engine wants. The check asserts:
 
 ``--no-override`` calls ``object.join`` without ``temp_override``. If the
 operator raises, that is caught and the existing object-count check still
-runs. That is the falsifier (``--same-axis`` in export-preset-axis).
+runs. That is the falsifier.
 
 Before the join, the check also asserts why the override has to pass the
 selection explicitly: active and selected are independent. With the target

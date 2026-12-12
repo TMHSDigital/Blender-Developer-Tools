@@ -29,8 +29,7 @@ this example asserts what the supported versions actually expose:
                   the NODES modifier. The portable path is the data API.
 
 ``--mismatch-angle`` marks sharp at 20° and still audits against the 30°
-dihedral set, so the sharp-set match fails. That is the falsifier
-(``--same-axis`` in export-preset-axis).
+dihedral set, so the sharp-set match fails. That is the falsifier.
 
 By default it runs only the correctness check (no render) — the CI smoke
 check. Pass --output to also render a still: three fresh builds of the can

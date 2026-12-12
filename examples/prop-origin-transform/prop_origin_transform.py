@@ -8,7 +8,7 @@ to exactly (1,1,1), world bbox unchanged across the bake, and
 orbits — subject is a street utility pedestal with a flanged conduit elbow.
 
 ``--skip-mpi`` parents the accessory without MPI and still asserts the restore.
-That is the falsifier (``--same-axis`` in export-preset-axis).
+That is the falsifier.
 
 By default it runs only the correctness check (no render). Pass --output
 to also render a still:
