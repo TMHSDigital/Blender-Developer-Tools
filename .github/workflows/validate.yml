@@ -430,6 +430,9 @@ jobs:
       - name: Release gate fails closed (stubbed gh)
         run: python3 tests/test_release_gate.py -v
 
+      - name: release resume and Pages gate decide right on scratch histories (#634)
+        run: python3 tests/test_release_scripts.py -v
+
       - name: Blender build resolver tests (stubbed curl)
         run: python3 tests/test_resolve_blender.py -v
 
