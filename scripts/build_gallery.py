@@ -953,7 +953,10 @@ def build_index(data: dict, *, base: str, repo_root_url: str, site: str, css_v: 
     )
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    import argparse
+    # no options: parsing still turns --help into usage instead of a build (#576)
+    argparse.ArgumentParser(description=__doc__.strip().splitlines()[0]).parse_args(argv)
     data, examples = load_gallery_entries()
     data = dict(data)
     data["examples"] = examples

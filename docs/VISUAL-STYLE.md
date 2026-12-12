@@ -9,8 +9,9 @@ otherwise, and when it does, state the reason in one line in the example README.
 A stage deviation without a stated reason is a defect; a stage deviation with one
 is normal.
 
-The canonical contact-sheet calibration set lives in `CLAUDE.md` §&nbsp;Quality
-Gates for Example Runs. Do not restate its membership here.
+The contact-sheet calibration set lives in `scripts/gallery_refs.py`
+(`CONTACT_SET`), mirrored by the `CLAUDE.md` § Quality Gates bullet. Do not
+restate its membership here.
 
 ## The look in one sentence
 
@@ -213,8 +214,9 @@ gamed; a lineup of peers cannot.
 
 ### Reference bar
 
-The asset-quality reference set is pinned in `CLAUDE.md` § Quality Gates
-for Example Runs — canonical membership lives there, not here.
+The asset-quality reference set lives in `scripts/gallery_refs.py`
+(`ASSET_SET`), mirrored by the `CLAUDE.md` § Quality Gates bullet; do not
+restate its membership here.
 
 ### Asset sheet gate
 
@@ -248,7 +250,7 @@ model, and this gate removes the scene.
   Sanity floor: a 1280×720 hero should land in the tens of kilobytes. Anything
   over ~200 KB means the alpha channel survived and the encode went lossless.
 - After touching any example: `python scripts/build_gallery.py`, and update
-  the README gallery-row alt text if the composition changed.
+  the entry's `alt` in `examples/gallery.json` if the composition changed.
 
 ---
 
