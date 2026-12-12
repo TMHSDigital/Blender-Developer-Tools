@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Build a GitHub Pages site from plugin metadata and a Jinja2 template.
 
-Reads .cursor-plugin/plugin.json, site.json, skills/, rules/, and
-mcp-tools.json from a tool repository and renders a single-page site.
+Reads .cursor-plugin/plugin.json, site.json, skills/, rules/, the gallery
+JSON and CHANGELOG.md, and renders the landing, 404, privacy and terms pages.
+Vendored from the fleet site template; the template's MCP-server paths
+(mcp-tools.json, a package.json manifest) were removed as unreachable here
+(#578).
 """
 
 import argparse
@@ -450,35 +453,6 @@ def recent_additions(repo_root: Path, entries: list[dict], limit: int = 6) -> li
     return [dict(by_dir[d], added=date) for d, (_, date) in newest]
 
 
-def load_mcp_tools(repo_root: Path) -> list[dict]:
-    mcp_file = repo_root / "mcp-tools.json"
-    if not mcp_file.is_file():
-        return []
-    data = load_json(mcp_file)
-    if isinstance(data, list):
-        return data
-    return []
-
-
-# Tokens that should render upper-case when humanizing a package name into a
-# display name (e.g. "screencast-mcp" -> "Screencast MCP").
-_ACRONYMS = {"mcp", "api", "ai", "ui", "cfx", "cli", "sdk", "id", "os", "npm"}
-
-
-def _humanize_package_name(name: str) -> str:
-    """Turn an npm package name into a display name. ``@tmhs/screencast-mcp``
-    becomes ``Screencast MCP``."""
-    base = name.split("/")[-1] if name else ""
-    words = [w for w in base.replace("_", "-").split("-") if w]
-    return " ".join(w.upper() if w.lower() in _ACRONYMS else w.capitalize() for w in words)
-
-
-def _clean_repo_url(url: str) -> str:
-    url = re.sub(r"^git\+", "", url or "")
-    url = re.sub(r"\.git$", "", url)
-    return url
-
-
 def content_dirs(repo_root: Path, top: str) -> list[str]:
     """Shipped content directories under ``top`` (``examples/<name>``, ...),
     ignoring caches and private helpers."""
@@ -490,63 +464,20 @@ def content_dirs(repo_root: Path, top: str) -> list[str]:
 
 
 def load_plugin_meta(repo_root: Path, site: dict) -> dict:
-    """Return the plugin metadata the template needs.
+    """The plugin metadata the template needs, from .cursor-plugin/plugin.json.
 
-    Prefer ``.cursor-plugin/plugin.json`` when present (cursor plugins). When it
-    is absent (MCP server repos do not ship one) fall back to ``site.json`` plus
-    ``package.json`` for the display name, description, repository, version, and
-    license, so the shared template can build an MCP-server site without a
-    synthesized manifest."""
+    The fleet template also built MCP-server sites from package.json; this
+    repository always ships the Cursor manifest, so that path is gone (#578)."""
     plugin_path = repo_root / ".cursor-plugin" / "plugin.json"
-    if plugin_path.is_file():
-        meta = load_json(plugin_path)
-        # The manifest description is written for a plugin listing; site.json
-        # may carry a page-specific one for the meta/og description.
-        if site.get("description"):
-            meta = {**meta, "description": site["description"]}
-        return meta
-
-    pkg_path = repo_root / "package.json"
-    pkg = load_json(pkg_path) if pkg_path.is_file() else {}
-    if not pkg and not site:
-        print(
-            f"ERROR: {plugin_path} not found and no package.json/site.json to "
-            "fall back to",
-            file=sys.stderr,
-        )
+    if not plugin_path.is_file():
+        print(f"ERROR: {plugin_path} not found", file=sys.stderr)
         sys.exit(1)
-
-    links = site.get("links") or {}
-    repo = links.get("github", "")
-    if not repo:
-        repository = pkg.get("repository")
-        if isinstance(repository, dict):
-            repo = _clean_repo_url(repository.get("url", ""))
-        elif isinstance(repository, str):
-            repo = _clean_repo_url(repository)
-
-    display = (
-        site.get("title")
-        or site.get("displayName")
-        or _humanize_package_name(pkg.get("name", ""))
-        or "Tool"
-    )
-    return {
-        "displayName": display,
-        "description": site.get("description") or pkg.get("description", ""),
-        "repository": repo,
-        "version": pkg.get("version", "0.0.0"),
-        "license": pkg.get("license", "CC-BY-NC-ND-4.0"),
-        "logo": site.get("logo"),
-    }
-
-
-def group_by_category(items: list[dict]) -> dict[str, list[dict]]:
-    groups: dict[str, list[dict]] = {}
-    for item in items:
-        cat = item.get("category", "General") or "General"
-        groups.setdefault(cat, []).append(item)
-    return dict(sorted(groups.items()))
+    meta = load_json(plugin_path)
+    # The manifest description is written for a plugin listing; site.json
+    # may carry a page-specific one for the meta/og description.
+    if site.get("description"):
+        meta = {**meta, "description": site["description"]}
+    return meta
 
 
 def write_sitemap(repo_root: Path, out_dir: Path, canonical: str) -> None:
@@ -679,8 +610,6 @@ def main():
     examples = load_examples(repo_root)
     featured = pick_featured(examples)
     showcase = load_showcase(repo_root)
-    mcp_tools = load_mcp_tools(repo_root)
-    mcp_grouped = group_by_category(mcp_tools)
     changelog = parse_changelog(repo_root)
     for piece in showcase:
         piece["kind"] = "showcase"
@@ -742,9 +671,6 @@ def main():
             {"name": p.split("/")[-1], "path": p}
             for p in template_paths
         ],
-        "mcp_tools": mcp_tools,
-        "mcp_tool_count": len(mcp_tools),
-        "mcp_grouped": mcp_grouped,
         "changelog": changelog,
         "has_changelog": len(changelog) > 0,
         "latest_release": changelog[0] if changelog else None,
