@@ -433,6 +433,9 @@ jobs:
       - name: release resume and Pages gate decide right on scratch histories (#634)
         run: python3 tests/test_release_scripts.py -v
 
+      - name: release manifest sync changes only the version (#634)
+        run: python3 tests/test_sync_manifest_versions.py -v
+
       - name: Blender build resolver tests (stubbed curl)
         run: python3 tests/test_resolve_blender.py -v
 
