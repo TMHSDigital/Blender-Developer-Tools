@@ -150,5 +150,68 @@ class PagesGate(Base):
         self.assertIn("Plugin content changed", out)
 
 
+
+class CommitBump(Base):
+    def setUp(self):
+        super().setUp()
+        owned = ["VERSION", "CHANGELOG.md", "CLAUDE.md", "ROADMAP.md"] + subprocess.run(
+            [sys.executable, str(REPO / ".github/scripts/sync_manifest_versions.py"), "--list"],
+            capture_output=True, text=True, check=True).stdout.split()
+        for rel in owned:
+            self.commit("chore: seed", rel)
+        (self.work / "VERSION").write_text("0.1.0\n", encoding="utf-8")
+        self.git("commit", "-q", "-am", "chore: version")
+        self.push()
+
+    def bump(self):
+        (self.work / "VERSION").write_text("0.2.0\n", encoding="utf-8")
+        return self.run_script("commit-bump.sh", "0.2.0")
+
+    def origin_head(self):
+        return subprocess.run(["git", "--git-dir", str(self.origin), "log", "-1", "--format=%s", "main"],
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    def hook(self, body):
+        h = self.origin / "hooks" / "pre-receive"
+        h.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8", newline="\n")
+        h.chmod(0o755)
+
+    def test_commits_only_owned_files_and_pushes(self):
+        (self.work / "stray.txt").write_text("x\n", encoding="utf-8")
+        code, out, err = self.bump()
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.strip().splitlines()[-1], "stale=false")
+        self.assertEqual(self.origin_head(), BUMP.format("0.2.0"))
+        self.assertEqual(self.git("show", "--name-only", "--format=", "HEAD"), "VERSION")
+        warning = out[out.find("does not own"):]
+        self.assertIn("stray.txt", warning)
+        self.assertNotIn("VERSION", warning, "a staged file was reported as not owned")
+
+    def test_main_moved_before_the_commit_stands_down(self):
+        other = Path(self.tmp.name) / "other"
+        subprocess.run(["git", "clone", "-q", str(self.origin), str(other)], check=True)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                        "--allow-empty", "-m", "feat: newer"], cwd=other, check=True)
+        subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=other, check=True)
+        code, out, err = self.bump()
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.strip().splitlines()[-1], "stale=true")
+        self.assertEqual(self.origin_head(), "feat: newer")
+
+    def test_rejected_push_with_main_unmoved_fails(self):
+        self.hook("exit 1")
+        code, out, err = self.bump()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("origin/main has not moved", out + err)
+
+    def test_rejected_push_after_main_moved_stands_down(self):
+        root = self.git("rev-list", "--max-parents=0", "HEAD")
+        # The ref moves while the push is being refused.
+        self.hook(f"env -u GIT_QUARANTINE_PATH git update-ref refs/heads/main {root}\nexit 1")
+        code, out, err = self.bump()
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.strip().splitlines()[-1], "stale=true")
+
+
 if __name__ == "__main__":
     unittest.main()
