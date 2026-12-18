@@ -234,6 +234,10 @@ def check_file(path):
     failures = []
     seen = set()
 
+    # Constants the resolver/conditional passes judged or exempted. Any other
+    # EEVEE id constant (statement form, bound version, parameterised resolver,
+    # unconditional assignment) is an unjudged mapping and fails below.
+    judged_ids = set()
     # Functions first, so a ternary inside one is not also judged alone.
     covered_lines = set()
     for node in ast.walk(tree):
@@ -241,7 +245,12 @@ def check_file(path):
             for sub in ast.walk(node):
                 if hasattr(sub, "lineno"):
                     covered_lines.add(sub.lineno)
+                judged_ids.add(id(sub))
+            ids = [sub for sub in ast.walk(node)
+                   if isinstance(sub, ast.Constant) and sub.value in EEVEE_IDS]
             reason = _exempt_reason(lines, node.lineno)
+            if not reason and ids and all(_exempt_reason(lines, sub.lineno) for sub in ids):
+                reason = "all returns exempt"
             if reason:
                 exempted += 1
                 print(f"  exempt  {rel}:{node.lineno} {node.name}() - {reason}")
@@ -275,6 +284,7 @@ def check_file(path):
         if reason:
             exempted += 1
             print(f"  exempt  {rel}:{node.lineno} conditional - {reason}")
+            judged_ids.update(id(sub) for sub in ast.walk(node))
             continue
         try:
             got = {v: _evaluate(node, v) for v in PROBES}
@@ -282,6 +292,7 @@ def check_file(path):
             failures.append((rel, node.lineno, f"conditional not resolvable: {exc}"))
             continue
         checked += 1
+        judged_ids.update(id(sub) for sub in ast.walk(node))
         bad = {v: got[v] for v in PROBES if got[v] != canonical(v)}
         if bad:
             detail = " ".join(
@@ -297,9 +308,14 @@ def check_file(path):
         if _branch_id(node.body) is None and _branch_id(node.orelse) is None:
             continue
         for sub in ast.walk(node):
+            judged_ids.add(id(sub))
             if hasattr(sub, "lineno"):
                 covered_lines.add(sub.lineno)
+        ids = [sub for sub in ast.walk(node)
+               if isinstance(sub, ast.Constant) and sub.value in EEVEE_IDS]
         reason = _exempt_reason(lines, node.lineno)
+        if not reason and ids and all(_exempt_reason(lines, sub.lineno) for sub in ids):
+            reason = "all assignments exempt"
         if reason:
             exempted += 1
             print(f"  exempt  {rel}:{node.lineno} if/else - {reason}")
@@ -316,25 +332,30 @@ def check_file(path):
                               for v in bad)
             failures.append((rel, node.lineno, f"if/else {detail}"))
 
-    # Anything left is an id no version branch chooses: an unconditional
-    # `render.engine = 'BLENDER_EEVEE_NEXT'`, or a shape this gate cannot
-    # judge. Either way it fails, unless exempted on its line (#560).
-    docstrings = {id(n.value) for n in ast.walk(tree)
-                  if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    # Docstrings may name the ids freely; they are prose, not mappings.
+    docstring_ids = set()
     for node in ast.walk(tree):
-        if (isinstance(node, ast.Constant) and node.value in EEVEE_IDS
-                and node.lineno not in covered_lines and id(node) not in docstrings):
-            reason = _exempt_reason(lines, node.lineno)
-            if reason:
-                exempted += 1
-                print(f"  exempt  {rel}:{node.lineno} literal - {reason}")
-                covered_lines.add(node.lineno)
-                continue
-            failures.append((rel, node.lineno,
-                             f"'{node.value}' outside a version branch this gate can judge; "
-                             f"use a resolver or an if/else on bpy.app.version, or mark the "
-                             f"line '# {EXEMPT} <why>'"))
-            covered_lines.add(node.lineno)
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = node.body
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+                docstring_ids.add(id(body[0].value))
+
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Constant) and node.value in EEVEE_IDS):
+            continue
+        if id(node) in judged_ids or id(node) in docstring_ids:
+            continue
+        reason = _exempt_reason(lines, node.lineno)
+        if reason:
+            exempted += 1
+            print(f"  exempt  {rel}:{node.lineno} unjudged id - {reason}")
+            continue
+        failures.append((
+            rel, node.lineno,
+            f"unjudged engine id {node.value!r}: not a resolver or version conditional "
+            "this gate can evaluate (add a version branch or "
+            f"'# {EXEMPT} <reason>' on this line)",
+        ))
     return checked, exempted, failures
 
 
