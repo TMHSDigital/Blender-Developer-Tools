@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.163.2] - 2026-12-21
+
+### For agents and users
+
+**Fixes**
+
+- fix: new_addon rejects control characters in its text fields ([`879b94d`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/879b94d392b6ba63c5358851c37fe02663756e36))
+
+<details>
+<summary>Maintenance (2 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- ci: turn off Dependabot version updates ([`fed544f`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/fed544f66c76b7471ee3d100f9dfc844258ce249))
+- ci: bump actions/upload-pages-artifact to 5.0.1 ([`d2549d8`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/d2549d8353a498d3a01eb14eb0ed13a28c786d0d))
+
+</details>
+
+[Release v0.163.2](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.163.2)
+
 ## [0.163.1] - 2026-12-21
 
 ### For agents and users
