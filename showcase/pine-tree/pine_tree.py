@@ -712,7 +712,8 @@ def add_stone(B, x, y, r, h, yaw, jit, lift):
         B.face([verts[i] for i in q], STONE_IDX, jit[0], P_STONE)
     # bed the whole underside: the highest vertex of the flat bed sits
     # STONE_BED under the soil straight above it
-    bed = [v for v in verts if v.co.z < min(w.co.z for w in verts) + 1e-6]
+    base = min(w.co.z for w in verts)
+    bed = [v for v in verts if v.co.z < base + 1e-6]
     over = max(v.co.z - soil_height(v.co.x, v.co.y) for v in bed)
     for v in verts:
         v.co.z -= over + STONE_BED - lift
