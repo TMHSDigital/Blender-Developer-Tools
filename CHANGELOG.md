@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.164.0] - 2026-12-21
+
+### For agents and users
+
+**Features**
+
+- feat(examples): six new examples and six reworked pieces ([`9edefe6`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/9edefe6f939de3f8fe11b35d6dea919f91d620f5))
+
+<details>
+<summary>Maintenance (2 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- perf(showcase): compute the bed minimum once in the oak, stump and pine ([`81c7def`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/81c7def60911a4b4e466b8dbdb86a21c69a9959e))
+- test: three showcase falsifiers stop tripping the z-fight check (#647) ([`b0edf29`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/b0edf29a4af68addbf4ab2b9164cef03d5a8c23a))
+
+</details>
+
+[Release v0.164.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.164.0)
+
 ## [0.163.2] - 2026-12-21
 
 ### For agents and users
