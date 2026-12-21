@@ -477,7 +477,9 @@ def build_torch_mesh(
         # The plate is bolted to the stone face, a named bite into it. The
         # first build seated it on the backing slab, 4 mm behind the face of
         # the stones, so only its bolt heads showed.
-        seat_face = WALL_D - 0.004 if sink_plate else stone_face_y() - PLATE_BITE
+        # The sunk seat stays 1 mm off the stones' back plane (WALL_D -
+        # STONE_BITE), or hygiene (15) fails before the plate seat does.
+        seat_face = WALL_D - 0.003 if sink_plate else stone_face_y() - PLATE_BITE
         plate_y = seat_face + PLATE_T / 2.0
         # The arm root stays at the seated plate, so floating the plate
         # moves only the plate.
