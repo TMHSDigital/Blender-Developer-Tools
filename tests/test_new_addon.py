@@ -100,6 +100,18 @@ class UsageTest(unittest.TestCase):
             self.assertEqual(self.run_main("--id", "my_tool", "--name", "n", "--prefix", "MYT",
                                            "--dest", os.path.join(tmp, "full")), 2)
 
+    def test_control_characters_in_text_fields_exit_2(self):
+        # A newline in a TOML basic string is invalid, and in --name it also
+        # ends the `# <name>: ...` comment in __init__.py mid-line.
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = os.path.join(tmp, "x")
+            base = ["--id", "my_tool", "--prefix", "MYT", "--dest", dest]
+            for flag, value in (("--name", "My\nTool"), ("--tagline", "a\tb"),
+                                ("--maintainer", "A <a@b.c>\r"), ("--copyright", "2026\x00 A")):
+                name = [] if flag == "--name" else ["--name", "My Tool"]
+                self.assertEqual(self.run_main(*base, *name, flag, value), 2, flag)
+            self.assertFalse(os.path.exists(dest))
+
 
 class Cp1252Stdout(unittest.TestCase):
     """#632: a redirected stdout on Windows is cp1252; output holding a

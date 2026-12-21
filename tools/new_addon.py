@@ -162,6 +162,13 @@ def main(argv=None):
                 "starting with a letter")
     if not PREFIX_RE.match(args.prefix):
         p.error(f"--prefix {args.prefix!r}: use 2 to 6 uppercase letters")
+    # _toml_str escapes quotes and backslashes only: a control character would
+    # make the manifest invalid TOML, and a newline in --name would also end
+    # the `# <name>: ...` comment in __init__.py mid-line.
+    for flag, value in (("--name", args.name), ("--tagline", args.tagline),
+                        ("--maintainer", args.maintainer), ("--copyright", args.copyright)):
+        if value is not None and any(ord(c) < 32 or ord(c) == 127 for c in value):
+            p.error(f"{flag} {value!r}: control characters (newline, tab, ...) are not allowed")
     if os.path.exists(args.dest) and (not os.path.isdir(args.dest) or os.listdir(args.dest)):
         p.error(f"--dest {args.dest!r} already exists and is not an empty directory")
 
