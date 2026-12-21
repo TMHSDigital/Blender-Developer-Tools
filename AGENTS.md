@@ -45,7 +45,6 @@ Blender-Developer-Tools/
   docs/new-example-prompt.md     # canonical example-creation prompt
   .github/workflows/             # validate, blender-smoke, content-smoke, blender-next, mcp-server,
                                  # plugin-install, drift-check, release, pages, label-sync, stale
-  .github/dependabot.yml
   AGENTS.md, CLAUDE.md, README.md, ROADMAP.md, CHANGELOG.md
   CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md
   VERSION                        # source of truth for the repo version

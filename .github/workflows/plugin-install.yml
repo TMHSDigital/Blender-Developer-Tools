@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install the Claude Code CLI (pinned in .github/claude-cli/package.json)
-        # Dependabot's npm entry keeps the pin current (#614).
+        # Bumped by hand: the repo takes no automated update PRs (#614).
         run: |
           set -euo pipefail
           version=$(jq -r '.dependencies["@anthropic-ai/claude-code"]' .github/claude-cli/package.json)
