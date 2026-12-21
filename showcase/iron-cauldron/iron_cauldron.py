@@ -570,7 +570,9 @@ def build_cauldron_mesh(
             bail_pts.append((x, 0.0, ear_z + ear_x * math.sin(t)))
         add_pipe_curve(bm, bail_pts, BAIL_R, BAIL_PIPE, METAL_IDX)
         bail_peak = Vector(bail_pts[len(bail_pts) // 2])
-        hook_z = bail_peak.z + (0.08 if float_hook else 0.0)
+        # Lifted 6 cm, not 8: a higher ring crowds the chain until links of
+        # one orientation overlap in plane and hygiene (15) steals the fail.
+        hook_z = bail_peak.z + (0.06 if float_hook else 0.0)
         add_torus(
             bm,
             (0.0, 0.0, hook_z),
