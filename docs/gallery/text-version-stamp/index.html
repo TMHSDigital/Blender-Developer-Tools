@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Four renders from the examples gallery: a red low-poly hatchback, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/text-version-stamp-hero.webp" />
   <meta name="twitter:image:alt" content="The Blender version number in polished gold 3D characters on a chamfered two-tier dark stone plinth, with BLENDER inked on a brushed-steel nameplate across its face." />
@@ -48,7 +48,7 @@
     <p>The TextCurve data API — curves.new(type=&#x27;FONT&#x27;), live body text from bpy.app.version_string, extrude and bevel_depth solids, and evaluated-mesh conversion — so every render self-documents which Blender produced it.</p>
   </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../armature-bend/" aria-label="Previous example: armature-bend"><span aria-hidden="true">&larr;</span><span class="pager-label">armature-bend</span></a><span class="pager-pos hud">20 of 56 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../image-pixels-testcard/" aria-label="Next example: image-pixels-testcard"><span class="pager-label">image-pixels-testcard</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../armature-bend/" aria-label="Previous example: armature-bend"><span aria-hidden="true">&larr;</span><span class="pager-label">armature-bend</span></a><span class="pager-pos hud">20 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../image-pixels-testcard/" aria-label="Next example: image-pixels-testcard"><span class="pager-label">image-pixels-testcard</span><span aria-hidden="true">&rarr;</span></a></nav>
     <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: The Blender version number in polished gold 3D characters on a chamfered two-tier dark stone plinth, with BLENDER inked on a brushed-steel nameplate across its face.">
       <img src="../assets/text-version-stamp-hero.webp" alt="The Blender version number in polished gold 3D characters on a chamfered two-tier dark stone plinth, with BLENDER inked on a brushed-steel nameplate across its face." width="1280" height="720" fetchpriority="high" />
     </button>
@@ -101,6 +101,15 @@ blender --background --python text_version_stamp.py -- --output stamp.png --engi
       <div class="related-grid">
         <article class="card mini">
           <div class="card-media">
+            <img src="../assets/curve-tracery-window-hero-640.webp" srcset="../assets/curve-tracery-window-hero-640.webp 640w, ../assets/curve-tracery-window-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Sun shining through a gothic stained-glass window in a dark stone wall, throwing its blue, ruby and amber pattern across the flagstone floor." width="1280" height="720" loading="lazy" decoding="async" />
+          </div>
+          <div class="card-body">
+            <h3><a class="stretch" href="../curve-tracery-window/">Curve Tracery Window</a></h3>
+            <p>Splines nested in a 2D curve are filled as holes: gothic tracery cut from one Curve datablock and measured as a closed solid through the depsgraph.</p>
+          </div>
+        </article>
+        <article class="card mini">
+          <div class="card-media">
             <img src="../assets/swatch-grid-hero-640.webp" srcset="../assets/swatch-grid-hero-640.webp 640w, ../assets/swatch-grid-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Six material spheres in gunmetal collars on a two-tier walnut riser, each over an engraved brass plaque: gold, copper, red plastic behind; blue plastic, emissive, white rough in front." width="1280" height="720" loading="lazy" decoding="async" />
           </div>
           <div class="card-body">
@@ -117,18 +126,9 @@ blender --background --python text_version_stamp.py -- --output stamp.png --engi
             <p>The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object.</p>
           </div>
         </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/curve-bevel-arc-hero-640.webp" srcset="../assets/curve-bevel-arc-hero-640.webp 640w, ../assets/curve-bevel-arc-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A red horseshoe magnet made of one beveled Bezier curve on a dark floor, its filled end caps facing the camera as steel pole faces, iron filings arcing between them." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../curve-bevel-arc/">Curve Bevel Arc</a></h3>
-            <p>A beveled Bezier semicircle authored on bpy.types.Curve — splines.new(&#x27;BEZIER&#x27;), bezier_points, bevel_depth, use_fill_caps — so the curve renders as a solid tube without a prior mesh conversion.</p>
-          </div>
-        </article>
       </div>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../armature-bend/" aria-label="Previous example: armature-bend"><span aria-hidden="true">&larr;</span><span class="pager-label">armature-bend</span></a><span class="pager-pos hud">20 of 56 examples</span><a rel="next" href="../image-pixels-testcard/" aria-label="Next example: image-pixels-testcard"><span class="pager-label">image-pixels-testcard</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../armature-bend/" aria-label="Previous example: armature-bend"><span aria-hidden="true">&larr;</span><span class="pager-label">armature-bend</span></a><span class="pager-pos hud">20 of 61 examples</span><a rel="next" href="../image-pixels-testcard/" aria-label="Next example: image-pixels-testcard"><span class="pager-label">image-pixels-testcard</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>

@@ -89,7 +89,7 @@ MINI_SIZES = "(min-width: 560px) 340px, 100vw"
 
 # Social card for the gallery index, shared with the landing page (site.json).
 OG_CARD_SIZE = (1200, 630)
-OG_CARD_ALT = ("Four renders from the examples gallery: a red low-poly hatchback, a soccer "
+OG_CARD_ALT = ("Four renders from the examples gallery: a small teal car, a soccer "
                "ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals "
                "labelled linked and unlinked")
 

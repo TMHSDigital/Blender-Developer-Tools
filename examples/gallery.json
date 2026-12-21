@@ -577,8 +577,8 @@
     {
       "name": "car-mirror-symmetry",
       "dir": "examples/car-mirror-symmetry",
-      "teaches": "A stylized hatchback lofted as one half (52 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph. Wheels, lamps, grille, door mirrors and handles mirror about object origins parked on the symmetry plane; the grille is authored as a half and welded on it.",
-      "alt": "A smooth candy-red hatchback in front three-quarter view with tinted glass, a chrome sill, five-spoke alloy wheels, and matched headlamps and mirrors either side of one centered grille.",
+      "teaches": "A 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph. Wheels, lamps, grille and bumpers mirror about object origins parked on the symmetry plane; grille and bumpers are authored as halves and welded on it.",
+      "alt": "A small teal 1960s-style car with a cream roof in front three-quarter view: round fluted headlamps, a three-bar grille, chrome bumper with overriders, and whitewall tires.",
       "witnessesFix": "Mirror is a modifier, not applied data: the original keeps the authored half while the evaluated mesh is the welded, watertight, exactly symmetric whole.",
       "hero": "docs/gallery/assets/car-mirror-symmetry-hero.webp",
       "preview": "examples/car-mirror-symmetry/preview.webp",
@@ -588,7 +588,7 @@
       ],
       "featured_rank": 1,
       "assetSelect": {
-        "include": "^(CarBody|Wheel(Front|Rear)|Headlamp|Taillamp|Grille|DoorMirror|DoorHandle(Front|Rear))$"
+        "include": "^(CarBody|Wheel(Front|Rear)|Headlamp|Indicator|Taillamp|Grille(Mouth|Top|Low)?|Bumper(Front|Rear)|Overrider|DoorMirror|DoorHandle)$"
       }
     },
     {
@@ -724,9 +724,9 @@
     {
       "name": "gn-zone-iterate",
       "dir": "examples/gn-zone-iterate",
-      "teaches": "Repeat Zone and For Each Element only iterate after pair_with_output. Evaluated cube counts follow 8 times (1+N) and 8 times P, not tree structure.",
-      "alt": "Four chamfered blocks graded amber to red, evenly spaced on a walnut plinth by a Repeat zone, beside six teal-to-mint blocks threaded on a steel spindle by a For Each zone.",
-      "witnessesFix": "Repeat 32/24 verts/faces with X-centers at k*1.2; For Each 48/36 with Z-centers at i*0.6+0.21. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.",
+      "teaches": "Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms.",
+      "alt": "A wooden toy train: a red engine pulling four wagons in orange, yellow, green and blue along a beech track, in front of a rainbow ring stacker.",
+      "witnessesFix": "Repeat evaluates to W*(1+N) verts with X-centers at k*1.2; For Each to R*P verts with Z-centers at i*0.36 and ring radii on the taper to 6.3e-8. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.",
       "hero": "docs/gallery/assets/gn-zone-iterate-hero.webp",
       "preview": "examples/gn-zone-iterate/preview.webp",
       "tags": [
@@ -748,9 +748,9 @@
     {
       "name": "bake-normal-high-to-low",
       "dir": "examples/bake-normal-high-to-low",
-      "teaches": "A collapse-decimated hatch plate receiving a Cycles cage-baked tangent normal map from a ribbed high-poly source",
-      "alt": "Left to right: a lilac baked normal-map card, the 3200-tri ribbed bronze source plate, and the 900-tri decimated plate wearing the map, each captioned on the floor.",
-      "witnessesFix": "Statistical gates not byte-identity: detail frac 0.7211 / MAD 0.09356 vs flat 0.0000 / 0.00277; --flat-source exits 5; type=NORMAL not bake_type; RNA identical on 4.5.11, 5.1.2, 5.2.1",
+      "teaches": "A 900-tri collapse-decimated plate receiving a Cycles cage-baked tangent normal map from a 131,072-tri carved rosette",
+      "alt": "Left to right: a lilac baked normal-map card, the carved plaster rosette it came from at 131072 tris, and a 900-tri plate wearing the map, showing the same leaves and beads.",
+      "witnessesFix": "Statistical gates not byte-identity: detail frac 0.7498 / MAD 0.20536 vs flat 0.0000 / 0.00277; --flat-source exits 5; type=NORMAL not bake_type; measured identically on 4.5.14 and 5.2.1",
       "hero": "docs/gallery/assets/bake-normal-high-to-low-hero.webp",
       "preview": "examples/bake-normal-high-to-low/preview.webp",
       "tags": [
@@ -786,9 +786,9 @@
     {
       "name": "lattice-deform",
       "dir": "examples/lattice-deform",
-      "teaches": "A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with two top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).",
-      "alt": "Two checker-glazed columns on a walnut plinth, each in a steel-rod cage: the left upright in its rest cage, the right sheared and tapered where two orange cage corners have been pulled out.",
-      "witnessesFix": "Linear lattice deform is exact trilinear interpolation: all 602 evaluated verts land on the closed-form blend of the eight co_deform corners (max error 5.6e-7 through a translated, non-uniformly scaled lattice), the undeformed lattice is the identity, and --bspline (the default interpolation) misses by 0.2145 and exits 4.",
+      "teaches": "A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with the four top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).",
+      "alt": "Two walnut longcase clocks on a dark plinth, each in a thin steel cage: the left one upright, the right one leaning and flared where four amber cage corners were pulled out.",
+      "witnessesFix": "Linear lattice deform is exact trilinear interpolation: all 4316 evaluated verts of a longcase clock land on the closed-form blend of the eight co_deform corners (max error 4.9e-7 through a translated, non-uniformly scaled lattice), the undeformed lattice is the identity, and --bspline (the default interpolation) misses by 0.1283 and exits 4.",
       "hero": "docs/gallery/assets/lattice-deform-hero.webp",
       "preview": "examples/lattice-deform/preview.webp",
       "tags": [
@@ -814,14 +814,90 @@
     {
       "name": "boolean-exact-volume",
       "dir": "examples/boolean-exact-volume",
-      "teaches": "The Boolean modifier on the EXACT solver: union, difference and intersection of a cube and a slab whose top face is coplanar with the cube's, read back through the depsgraph and measured by the divergence theorem.",
-      "alt": "Three results on a walnut plinth behind brass UNION, DIFFERENCE and INTERSECT plaques: a teal union, a bronze cube notched under amber ghost glass, and an orange cube inside frosted glass.",
-      "witnessesFix": "EXACT booleans are closed-form even on coplanar faces: through translated, 18°-turned operands the union, difference and intersection measure 9, 7 and 1 m³ (8.999999 / 6.999999 / 1.000000, float32) and are closed 2-manifolds with no loose geometry; the floating-point solver ('FAST' on 4.5, 'FLOAT' on 5.x) gives a 7.708 m³ union and --float-solver exits 3.",
+      "teaches": "The Boolean modifier on the EXACT solver: a half-lap dovetail joint whose two rails share a coplanar top face, united, cut and intersected, read back through the depsgraph and measured by the divergence theorem.",
+      "alt": "A dovetail joint in walnut and maple on a dark slab, shown three ways behind brass plaques: UNION joined, DIFFERENCE with the empty socket, INTERSECT with the loose tail in a wire outline.",
+      "witnessesFix": "EXACT booleans are closed-form even on coplanar faces: through translated, turned operands the union, difference and intersection measure 7.776, 5.50128 and 1.02672 m³ and are closed 2-manifolds with no loose geometry; the floating-point solver ('FAST' on 4.5, 'FLOAT' on 5.x) loses the whole cross rail (6.528) and --float-solver exits 3.",
       "hero": "docs/gallery/assets/boolean-exact-volume-hero.webp",
       "preview": "examples/boolean-exact-volume/preview.webp",
       "tags": [
         "mesh",
         "modifiers",
+        "depsgraph"
+      ]
+    },
+    {
+      "name": "gn-phyllotaxis-sunflower",
+      "dir": "examples/gn-phyllotaxis-sunflower",
+      "teaches": "One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances.",
+      "alt": "A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals.",
+      "witnessesFix": "Every instance lands on r = C*sqrt(n + 1/2), theta = n * 137.5 degrees (worst error 2.05e-4), the closest pair is 1.546 C apart and neighbour index gaps are 34, 55 and 89; --rational-turn (135 degrees) collapses the spacing to 0.136 C and exits 5; --degrees exits 4.",
+      "hero": "docs/gallery/assets/gn-phyllotaxis-sunflower-hero.webp",
+      "preview": "examples/gn-phyllotaxis-sunflower/preview.webp",
+      "tags": [
+        "geometry-nodes",
+        "instancing",
+        "depsgraph"
+      ]
+    },
+    {
+      "name": "cloth-drape-table",
+      "dir": "examples/cloth-drape-table",
+      "teaches": "A headless Cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest.",
+      "alt": "A cream linen tablecloth with indigo stripes hanging in natural folds from a round pedestal table, set with a teal jug and a bowl of lemons.",
+      "witnessesFix": "Stepped frame by frame the cloth rests 0.008 m above the top with corners hanging 0.458 m, mean strain 0.0028 and under 1 mm of motion; --jump sets only the last frame and the cloth lands 4.8 m below the table with no error raised (exit 3); --short-cache freezes it mid-fall (exit 4).",
+      "hero": "docs/gallery/assets/cloth-drape-table-hero.webp",
+      "preview": "examples/cloth-drape-table/preview.webp",
+      "tags": [
+        "animation",
+        "mesh",
+        "modifiers",
+        "depsgraph"
+      ]
+    },
+    {
+      "name": "true-displacement-moon",
+      "dir": "examples/true-displacement-moon",
+      "teaches": "Material.displacement_method decides whether a height field moves the surface or only shades it; the default is BUMP. Measured from rendered silhouettes.",
+      "alt": "Two cratered moons on small stands labelled BUMP and DISPLACEMENT: the same relief on both, but only the right one has a broken, uneven outline.",
+      "witnessesFix": "With the default BUMP the rendered outline stays a circle to 0.00000 R while DISPLACEMENT roughens it, and a constant height of 0.10 grows the radius by 0.0999; --default-method exits 4, and the Displacement node's default Midlevel of 0.5 shrinks that sphere by 0.40 (--midlevel exits 5).",
+      "hero": "docs/gallery/assets/true-displacement-moon-hero.webp",
+      "preview": "examples/true-displacement-moon/preview.webp",
+      "tags": [
+        "materials",
+        "rendering",
+        "mesh"
+      ]
+    },
+    {
+      "name": "ik-excavator-reach",
+      "dir": "examples/ik-excavator-reach",
+      "teaches": "A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.",
+      "alt": "A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket's teeth resting on the floor.",
+      "witnessesFix": "The stick's tip lands within 2.5e-7 m and the elbow within 1e-6 m of the law of cosines on three targets, and an unreachable one is missed by exactly 1.2621 m; the default chain_count of 0 pulls in the root bone (--whole-chain exits 4) and a pole target without pole_angle folds the arm out of its plane (--no-pole-angle exits 4).",
+      "hero": "docs/gallery/assets/ik-excavator-reach-hero.webp",
+      "preview": "examples/ik-excavator-reach/preview.webp",
+      "tags": [
+        "armature",
+        "constraints",
+        "animation",
+        "depsgraph"
+      ],
+      "assetSelect": {
+        "include": "^(Undercarriage|House|Boom|Stick|Bucket|BucketLink|Hose.*)$"
+      }
+    },
+    {
+      "name": "curve-tracery-window",
+      "dir": "examples/curve-tracery-window",
+      "teaches": "Splines nested in a 2D curve are filled as holes: gothic tracery cut from one Curve datablock and measured as a closed solid through the depsgraph.",
+      "alt": "Sun shining through a gothic stained-glass window in a dark stone wall, throwing its blue, ruby and amber pattern across the flagstone floor.",
+      "witnessesFix": "The evaluated tracery is a closed solid with six through openings, 0.252571 m³ against the same figure from Green's theorem over its arcs, and 0.085 m bars where the circles touch; extrude is a half depth, so --full-extrude doubles the volume (exit 5), and '3D' dimensions fill nothing (--three-d exits 3).",
+      "hero": "docs/gallery/assets/curve-tracery-window-hero.webp",
+      "preview": "examples/curve-tracery-window/preview.webp",
+      "tags": [
+        "curves",
+        "mesh",
+        "materials",
         "depsgraph"
       ]
     }

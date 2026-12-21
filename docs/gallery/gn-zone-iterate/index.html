@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GN Zone Iterate (gn-zone-iterate) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="Repeat Zone and For Each Element only iterate after pair_with_output. Evaluated cube counts follow 8 times (1+N) and 8 times P, not tree structure." />
+  <meta name="description" content="Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-zone-iterate/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-zone-iterate/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
@@ -12,17 +12,17 @@
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="GN Zone Iterate (gn-zone-iterate) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="Repeat Zone and For Each Element only iterate after pair_with_output. Evaluated cube counts follow 8 times (1+N) and 8 times P, not tree structure." />
+  <meta property="og:description" content="Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Four renders from the examples gallery: a red low-poly hatchback, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/gn-zone-iterate-hero.webp" />
-  <meta name="twitter:image:alt" content="Four chamfered blocks graded amber to red, evenly spaced on a walnut plinth by a Repeat zone, beside six teal-to-mint blocks threaded on a steel spindle by a For Each zone." />
+  <meta name="twitter:image:alt" content="A wooden toy train: a red engine pulling four wagons in orange, yellow, green and blue along a beech track, in front of a rainbow ring stacker." />
   <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="GN Zone Iterate (gn-zone-iterate) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="Repeat Zone and For Each Element only iterate after pair_with_output. Evaluated cube counts follow 8 times (1+N) and 8 times P, not tree structure." />
+  <meta name="twitter:description" content="Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms." />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
@@ -45,15 +45,15 @@
     <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">gn-zone-iterate</li></ol></nav>
     <h1>GN Zone Iterate</h1>
     <p class="slug">examples/gn-zone-iterate/</p>
-    <p>Repeat Zone and For Each Element only iterate after pair_with_output. Evaluated cube counts follow 8 times (1+N) and 8 times P, not tree structure.</p>
+    <p>Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms.</p>
   </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../usd-export-evaluation-mode/" aria-label="Previous example: usd-export-evaluation-mode"><span aria-hidden="true">&larr;</span><span class="pager-label">usd-export-evaluation-mode</span></a><span class="pager-pos hud">49 of 56 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../gn-sim-fountain/" aria-label="Next example: gn-sim-fountain"><span class="pager-label">gn-sim-fountain</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: Four chamfered blocks graded amber to red, evenly spaced on a walnut plinth by a Repeat zone, beside six teal-to-mint blocks threaded on a steel spindle by a For Each zone.">
-      <img src="../assets/gn-zone-iterate-hero.webp" alt="Four chamfered blocks graded amber to red, evenly spaced on a walnut plinth by a Repeat zone, beside six teal-to-mint blocks threaded on a steel spindle by a For Each zone." width="1280" height="720" fetchpriority="high" />
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../usd-export-evaluation-mode/" aria-label="Previous example: usd-export-evaluation-mode"><span aria-hidden="true">&larr;</span><span class="pager-label">usd-export-evaluation-mode</span></a><span class="pager-pos hud">49 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../gn-sim-fountain/" aria-label="Next example: gn-sim-fountain"><span class="pager-label">gn-sim-fountain</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A wooden toy train: a red engine pulling four wagons in orange, yellow, green and blue along a beech track, in front of a rainbow ring stacker.">
+      <img src="../assets/gn-zone-iterate-hero.webp" alt="A wooden toy train: a red engine pulling four wagons in orange, yellow, green and blue along a beech track, in front of a rainbow ring stacker." width="1280" height="720" fetchpriority="high" />
     </button>
     <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> Repeat 32/24 verts/faces with X-centers at k*1.2; For Each 48/36 with Z-centers at i*0.6+0.21. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.</div>
+    <div class="callout"><span class="tag">witnesses</span> Repeat evaluates to W*(1+N) verts with X-centers at k*1.2; For Each to R*P verts with Z-centers at i*0.36 and ring radii on the taper to 6.3e-8. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.</div>
     <p class="taglist"><span class="tag">tags</span> <a href="../#tag=geometry-nodes">geometry-nodes</a></p>
     <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS</p>
     <div class="runline">
@@ -67,22 +67,22 @@
     </div>
     <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
     <section class="detail-section md">
-<p>A Repeat Zone row and a For Each Element tower that witness <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/geometry-nodes-python/SKILL.md"><code>geometry-nodes-python</code></a> zone pairing — not tree structure.</p>
-<p><code>pair_with_output</code> is load-bearing. Unpaired Repeat Input has no Geometry sockets; unpaired For Each evaluates empty (<code>Cannot evaluate node group</code> on 4.5). For Each&#x27;s main <code>Geometry</code> output is the input mesh passthrough; generated cubes live on <code>Generation_0</code>.</p>
-<p>Closed forms (cube = 8 verts / 6 faces):</p>
-<ul><li>Repeat: join one translated cube per iteration. verts = <code>8 × (1 + N)</code> with N=3 → 32. X-centers at <code>k × 1.2</code> for k = 0..3.</li><li>For Each: one cube per POINT, Z-offset by <code>Index × 0.6</code>. verts = <code>8 × P</code> with P=6 → 48. Z-centers at <code>i × 0.6 + 0.21</code>.</li></ul>
-<p><strong>Count alone is not enough.</strong> Joining N+1 cubes at the origin hits 32 verts with a single X-center (<code>--no-offset</code>). The center axis is the second witness.</p>
+<p>A Repeat Zone toy train and a For Each Element ring stacker that witness <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/geometry-nodes-python/SKILL.md"><code>geometry-nodes-python</code></a> zone pairing — not tree structure.</p>
+<p><code>pair_with_output</code> is load-bearing. Unpaired Repeat Input has no Geometry sockets; unpaired For Each evaluates empty (<code>Cannot evaluate node group</code> on 4.5). For Each&#x27;s main <code>Geometry</code> output is the input mesh passthrough; generated rings live on <code>Generation_0</code>.</p>
+<p>Closed forms, with W and R the wagon&#x27;s and the ring&#x27;s own vertex counts (3,552 and 2,016), read through Object Info:</p>
+<ul><li>Repeat: join one translated wagon per iteration. verts = <code>W × (1 + N)</code> with N=3 → 14,208. X-centers at <code>k × 1.2</code> for k = 0..3.</li><li>For Each: one ring per POINT, Z-offset by <code>Index × 0.36</code> and scaled in XY by <code>1 − Index × 0.105</code>. verts = <code>R × P</code> with P=6 → 12,096. Z-centers at <code>i × 0.36</code>, and each ring&#x27;s outer radius on that taper (measured to 6.3e-8).</li></ul>
+<p><strong>Count alone is not enough.</strong> Joining N+1 wagons at the origin hits the vert count with a single X-center (<code>--no-offset</code>). The center axis is the second witness.</p>
 <p>Same on 4.5 LTS and 5.x (zones are 4.3+). No skip.</p>
 <p><strong>What failure each check would catch:</strong></p>
-<ul><li>exit 3 — Repeat pairing broken or iterations wrong (<code>--unpair-repeat</code> → 0/0; <code>--repeat-iterations 1</code> → 16/12)</li><li>exit 4 — Repeat count matches but cubes collapsed (<code>--no-offset</code>)</li><li>exit 5 — For Each pairing broken, element count wrong, or main-socket passthrough (<code>--unpair-foreach</code> → 0/0; <code>--foreach-count 3</code> → 24/18; <code>--foreach-main</code> → 6/0)</li><li>exit 6 — For Each count matches but Z-centers do not</li></ul>
+<ul><li>exit 3 — Repeat pairing broken or iterations wrong (<code>--unpair-repeat</code> → 0/0; <code>--repeat-iterations 1</code> → half the wagons)</li><li>exit 4 — Repeat count matches but wagons collapsed (<code>--no-offset</code>)</li><li>exit 5 — For Each pairing broken, element count wrong, or main-socket passthrough (<code>--unpair-foreach</code> → 0/0; <code>--foreach-count 3</code> → half the rings; <code>--foreach-main</code> → 6/0)</li><li>exit 6 — For Each count matches but Z-centers or ring radii do not</li></ul>
 <h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
 <pre tabindex="0"><code>blender --background --python gn_zone_iterate.py --
 blender --background --python gn_zone_iterate.py -- --output zones.png</code></pre>
 <p>The <code>--output</code> render path measures framing via <code>examples/gallery_framing.py</code> (exit 10 on violation).</p>
-<p><strong>Staging.</strong> Everything presentational runs after <code>check()</code> has passed on the raw evaluated zones. Each zone&#x27;s blocks are graded along the axis the zone iterates on, using Object-space coordinates (amber to red along X for the four Repeat blocks, deep teal to mint along Z for the six For Each blocks), so the colour steps count the iterations. A render-only Bevel modifier after the GN modifier chamfers the cubes into machined blocks. The Repeat row sits on a walnut plinth; the For Each tower is threaded on a steel spindle over a round walnut base, so its 0.18 m gaps read as spacing on a rod rather than floating cubes.</p>
+<p><strong>Staging.</strong> Everything presentational runs after <code>check()</code> has passed on the raw evaluated zones. The lacquer steps its colour once per iteration, using Object-space coordinates along the axis the zone iterates on, so the colours count the iterations: four wagons along X, six rings along Z. The engine, the track, and the stacker&#x27;s base, peg and ball are render-only.</p>
 <h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
 <p>Per-script sequential checks. <code>9</code> is a valid check code; there is no rule against it. <code>10</code> is the shared framing helper.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Repeat evaluated vert/face count off closed form</td></tr><tr><td>4</td><td>Repeat X-centers off closed form</td></tr><tr><td>5</td><td>For Each evaluated vert/face count off closed form</td></tr><tr><td>6</td><td>For Each Z-centers off closed form</td></tr><tr><td>7</td><td>Carrier mesh was rewritten (checked first)</td></tr><tr><td>10</td><td>Gallery framing violation</td></tr><tr><td>12</td><td><code>--output</code> produced no file</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Repeat evaluated vert/face count off closed form</td></tr><tr><td>4</td><td>Repeat X-centers off closed form</td></tr><tr><td>5</td><td>For Each evaluated vert/face count off closed form</td></tr><tr><td>6</td><td>For Each Z-centers or ring radii off closed form</td></tr><tr><td>7</td><td>Carrier mesh was rewritten (checked first)</td></tr><tr><td>10</td><td>Gallery framing violation</td></tr><tr><td>12</td><td><code>--output</code> produced no file</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>. Its catalog falsifiers are <code>--unpair-repeat</code> (expects exit 3), <code>--no-offset</code> (expects exit 4), <code>--unpair-foreach</code> and <code>--foreach-main</code> (each expects exit 5).</p>
     </section>
     <section class="detail-section src" id="source">
@@ -124,11 +124,11 @@ blender --background --python gn_zone_iterate.py -- --output zones.png</code></p
         </article>
       </div>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../usd-export-evaluation-mode/" aria-label="Previous example: usd-export-evaluation-mode"><span aria-hidden="true">&larr;</span><span class="pager-label">usd-export-evaluation-mode</span></a><span class="pager-pos hud">49 of 56 examples</span><a rel="next" href="../gn-sim-fountain/" aria-label="Next example: gn-sim-fountain"><span class="pager-label">gn-sim-fountain</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../usd-export-evaluation-mode/" aria-label="Previous example: usd-export-evaluation-mode"><span aria-hidden="true">&larr;</span><span class="pager-label">usd-export-evaluation-mode</span></a><span class="pager-pos hud">49 of 61 examples</span><a rel="next" href="../gn-sim-fountain/" aria-label="Next example: gn-sim-fountain"><span class="pager-label">gn-sim-fountain</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/gn-zone-iterate-hero.webp" alt="Four chamfered blocks graded amber to red, evenly spaced on a walnut plinth by a Repeat zone, beside six teal-to-mint blocks threaded on a steel spindle by a For Each zone." />
+    <img src="../assets/gn-zone-iterate-hero.webp" alt="A wooden toy train: a red engine pulling four wagons in orange, yellow, green and blue along a beech track, in front of a rainbow ring stacker." />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">

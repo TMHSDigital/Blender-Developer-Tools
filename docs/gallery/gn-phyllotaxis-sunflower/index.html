@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GN Phyllotaxis Sunflower (gn-phyllotaxis-sunflower) — Examples — Blender Developer Tools</title>
+  <meta name="description" content="One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances." />
+  <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-phyllotaxis-sunflower/" />
+  <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-phyllotaxis-sunflower/" />
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#1a1b1e" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="GN Phyllotaxis Sunflower (gn-phyllotaxis-sunflower) — Examples — Blender Developer Tools" />
+  <meta property="og:description" content="One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances." />
+  <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/gn-phyllotaxis-sunflower-hero.webp" />
+  <meta name="twitter:image:alt" content="A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals." />
+  <meta property="og:site_name" content="Blender Developer Tools" />
+  <meta name="twitter:title" content="GN Phyllotaxis Sunflower (gn-phyllotaxis-sunflower) — Examples — Blender Developer Tools" />
+  <meta name="twitter:description" content="One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances." />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+      </nav>
+    </div>
+  </header>
+  <header class="hero">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">gn-phyllotaxis-sunflower</li></ol></nav>
+    <h1>GN Phyllotaxis Sunflower</h1>
+    <p class="slug">examples/gn-phyllotaxis-sunflower/</p>
+    <p>One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances.</p>
+  </header>
+  <main id="main">
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../boolean-exact-volume/" aria-label="Previous example: boolean-exact-volume"><span aria-hidden="true">&larr;</span><span class="pager-label">boolean-exact-volume</span></a><span class="pager-pos hud">57 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../cloth-drape-table/" aria-label="Next example: cloth-drape-table"><span class="pager-label">cloth-drape-table</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals.">
+      <img src="../assets/gn-phyllotaxis-sunflower-hero.webp" alt="A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals." width="1280" height="720" fetchpriority="high" />
+    </button>
+    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
+    <div class="callout"><span class="tag">witnesses</span> Every instance lands on r = C*sqrt(n + 1/2), theta = n * 137.5 degrees (worst error 2.05e-4), the closest pair is 1.546 C apart and neighbour index gaps are 34, 55 and 89; --rational-turn (135 degrees) collapses the spacing to 0.136 C and exits 5; --degrees exits 4.</div>
+    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=geometry-nodes">geometry-nodes</a> <a href="../#tag=instancing">instancing</a> <a href="../#tag=depsgraph">depsgraph</a></p>
+    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS</p>
+    <div class="runline">
+      <pre id="runCmd" tabindex="0">blender --background --python examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py --</pre>
+      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    </div>
+    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 3</p>
+    <div class="runline falsify">
+      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py -- --drop-rays</pre>
+      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
+    </div>
+    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
+    <section class="detail-section md">
+<p>One Geometry Nodes tree grows a whole sunflower head: 987 disc florets, 55 rays and 34 bracts, 1,076 instances on a single spiral. Skills: <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/geometry-nodes-python/SKILL.md"><code>geometry-nodes-python</code></a>, <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a>.</p>
+<p><strong>What it witnesses:</strong> a field-driven scatter against its closed form. Vogel&#x27;s model puts floret <em>n</em> at r = C·√(n + ½), θ = n·137.5077…°. The tree evaluates that from the Index field, and the check reads every instance back from <code>depsgraph.object_instances</code>, keyed by <code>persistent_id[0]</code> rather than by iteration order. Instances never appear in <code>scene.objects</code>.</p>
+<ul><li>All 1,076 instances exist, and each sits on the closed form (measured worst error 2.05e-4, tolerance 5e-4). The tolerance comes from float32: θ reaches 2,580 rad, where neighbouring values are 2.4e-4 apart.</li><li>The packing is even: the closest pair of disc florets is 1.546 C apart, floor 1.45 C.</li><li>The visible spirals are Fibonacci: an outer floret&#x27;s nearest neighbours are 34, 55 and 89 places away in the index, as on the real plant.</li></ul>
+<p><strong>The traps it exposes:</strong> Sine and Cosine in the Math node take radians. <code>--degrees</code> feeds them degrees and still gives a plausible scatter, 1.88 off the closed form. <code>--rational-turn</code> uses 135°, three eighths of a circle: every position is &quot;right&quot;, but the florets line up on eight spokes and the closest pair falls to 0.136 C.</p>
+<p>The still is the evaluated tree itself, picking from eight small authored meshes: buds, seeds, open florets, five ray shapes and a bract. The stem, leaves, receptacle and stand are render-only.</p>
+<h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
+<pre tabindex="0"><code># Cheap correctness check (no render) — the CI check:
+blender --background --python gn_phyllotaxis_sunflower.py --
+
+# Falsifiers:
+blender --background --python gn_phyllotaxis_sunflower.py -- --drop-rays   # must exit 3
+blender --background --python gn_phyllotaxis_sunflower.py -- --degrees   # must exit 4
+blender --background --python gn_phyllotaxis_sunflower.py -- --rational-turn   # must exit 5
+
+# Also render a still:
+blender --background --python gn_phyllotaxis_sunflower.py -- --output sunflower.png</code></pre>
+<h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Instance count off DISC + RAYS + BRACTS (<code>--drop-rays</code>)</td></tr><tr><td>4</td><td>An instance off the closed-form spiral (<code>--degrees</code>)</td></tr><tr><td>5</td><td>Florets closer than the packing floor (<code>--rational-turn</code>)</td></tr><tr><td>6</td><td>A spiral family that is not a Fibonacci number</td></tr><tr><td>7</td><td><code>--output</code> produced no file</td></tr><tr><td>10</td><td><code>--output</code> framing violation (Layer 1 fill / margin gate, <code>gallery_framing</code>)</td></tr></tbody></table></div>
+<p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>.</p>
+    </section>
+    <section class="detail-section src" id="source">
+      <h2>Source</h2>
+      <div class="src-meta">
+        <code>examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py</code>
+        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py">View the script on GitHub &rarr;</a>
+      </div>
+    </section>
+    <section class="detail-section" id="related" aria-labelledby="related-h">
+      <h2 id="related-h">Related</h2>
+      <div class="related-grid">
+        <article class="card mini">
+          <div class="card-media">
+            <img src="../assets/gn-instance-grid-hero-640.webp" srcset="../assets/gn-instance-grid-hero-640.webp 640w, ../assets/gn-instance-grid-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." width="1280" height="720" loading="lazy" decoding="async" />
+          </div>
+          <div class="card-body">
+            <h3><a class="stretch" href="../gn-instance-grid/">GN Instance Grid</a></h3>
+            <p>A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry.</p>
+          </div>
+        </article>
+        <article class="card mini">
+          <div class="card-media">
+            <img src="../assets/gn-sdf-remesh-hero-640.webp" srcset="../assets/gn-sdf-remesh-hero-640.webp 640w, ../assets/gn-sdf-remesh-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Two amphora vases on walnut bats: left, a kit of overlapping clay primitives under their own ring-topology cage; right, the same kit SDF-remeshed into one fused cobalt-glazed shell." width="1280" height="720" loading="lazy" decoding="async" />
+          </div>
+          <div class="card-body">
+            <h3><a class="stretch" href="../gn-sdf-remesh/">GN SDF Remesh</a></h3>
+            <p>A Geometry Nodes SDF remesh (MeshToSDFGrid → GridToMesh at the SDF zero-level), with a Set Material node carrying the material through the remesh.</p>
+          </div>
+        </article>
+        <article class="card mini">
+          <div class="card-media">
+            <img src="../assets/depsgraph-export-hero-640.webp" srcset="../assets/depsgraph-export-hero-640.webp 640w, ../assets/depsgraph-export-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor." width="1280" height="720" loading="lazy" decoding="async" />
+          </div>
+          <div class="card-body">
+            <h3><a class="stretch" href="../depsgraph-export/">Depsgraph Export</a></h3>
+            <p>The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../boolean-exact-volume/" aria-label="Previous example: boolean-exact-volume"><span aria-hidden="true">&larr;</span><span class="pager-label">boolean-exact-volume</span></a><span class="pager-pos hud">57 of 61 examples</span><a rel="next" href="../cloth-drape-table/" aria-label="Next example: cloth-drape-table"><span class="pager-label">cloth-drape-table</span><span aria-hidden="true">&rarr;</span></a></nav>
+  </main>
+  <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
+    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/gn-phyllotaxis-sunflower-hero.webp" alt="A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals." />
+  </dialog>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <a href="../../">Blender Developer Tools</a>
+      <span>CC-BY-NC-ND-4.0 AND MIT</span>
+      <span>generated from <code>examples/gallery.json</code></span>
+      <span class="ok">exit 0</span>
+      <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
+    </div>
+  </footer>
+  <p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
+  <script>
+    (function () {
+      var hdr = document.querySelector('.site-header');
+      var btn = hdr && hdr.querySelector('.site-menu-btn');
+      if (!btn) return;
+      function set(open, refocus) {
+        hdr.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (!open && refocus) btn.focus();
+      }
+      btn.addEventListener('click', function () { set(!hdr.classList.contains('open'), false); });
+      hdr.querySelectorAll('.site-nav a').forEach(function (a) {
+        a.addEventListener('click', function () { set(false, false); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && hdr.classList.contains('open')) set(false, true);
+      });
+      document.addEventListener('click', function (e) {
+        if (hdr.classList.contains('open') && !hdr.contains(e.target)) set(false, false);
+      });
+    })();
+
+    (function () {
+      var hero = document.getElementById('heroZoom');
+      var box = document.getElementById('lightbox');
+      if (hero && box) {
+        // <dialog>.showModal() traps focus, closes on Escape, and returns
+        // focus to the hero button on close. The dialog fills the viewport,
+        // so a click whose target is the dialog itself is a backdrop click.
+        var full = box.querySelector('img');
+        var nativeBtn = document.getElementById('lightboxNative');
+        function setNative(on) {
+          box.classList.toggle('native', on);
+          nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
+        }
+        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+        document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
+        full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
+        nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
+      }
+
+      var srStatus = document.getElementById('srStatus');
+      function announce(msg) {
+        srStatus.textContent = '';
+        setTimeout(function () { srStatus.textContent = msg; }, 50);
+      }
+
+      // Back to the gallery with the filters the reader left it with, and
+      // page through that filtered order when there is one (both written by
+      // the gallery index into sessionStorage; absent, the static links stay).
+      var here = location.pathname.replace(/[/]$/, '').split('/').pop();
+      try {
+        var savedHash = sessionStorage.getItem('bdt-gallery-hash');
+        var crumb = document.getElementById('crumbGallery');
+        if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
+        var at = order ? order.indexOf(here) : -1;
+        if (at !== -1) {
+          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
+            function slot(name, rel) {
+              if (!name) return document.createElement('span');
+              var a = document.createElement('a');
+              a.rel = rel; a.href = '../' + name + '/';
+              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
+              a.innerHTML = rel === 'prev'
+                ? '<span aria-hidden="true">&larr;</span> ' + name
+                : name + ' <span aria-hidden="true">&rarr;</span>';
+              return a;
+            }
+            var pos = nav.querySelector('.pager-pos');
+            var keys = pos.querySelector('.pager-keys');
+            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
+            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
+            if (keys) pos.appendChild(keys);
+            nav.setAttribute('aria-label', 'Your filtered gallery');
+          });
+        }
+      } catch (e) {}
+
+      // Clipboard API first; execCommand for non-secure origins (file://,
+      // plain-http previews) where navigator.clipboard is undefined.
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) { resolve(); } else { reject(); }
+        });
+      }
+      function wireCopy(btn, getText) {
+        btn.addEventListener('click', function () {
+          copyText(getText()).then(function () {
+            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
+          }, function () {
+            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
+          }).then(function () {
+            setTimeout(function () {
+              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
+            }, 1600);
+          });
+        });
+      }
+      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
+        var copy = document.getElementById(ids[0]);
+        if (copy) {
+          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
+        }
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
+        var wrap = block;
+        if (block.tagName === 'PRE') {
+          wrap = document.createElement('div');
+          block.parentNode.insertBefore(wrap, block);
+          wrap.appendChild(block);
+        }
+        wrap.classList.add('codewrap');
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
+        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
+        btn.setAttribute('aria-label', 'Copy code');
+        wireCopy(btn, function () { return src.textContent; });
+        wrap.appendChild(btn);
+      });
+
+      // Left/right arrows page between entries, but only when nothing has
+      // focus and nothing is selected: a focused control, a scrolled code
+      // block, or a text selection keeps its own arrow keys. A click inside a
+      // code block does not always move focus (or a selection), so also keep
+      // the arrows when the last click landed in one that scrolls sideways
+      // (#398).
+      var lastPointer = null;
+      document.addEventListener('pointerdown', function (e) { lastPointer = e.target; }, true);
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+        if (box && box.open) return;
+        var scroller = lastPointer && lastPointer.closest
+          && lastPointer.closest('pre, .code-lines, .codewrap');
+        if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && ae !== document.documentElement) return;
+        var sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed) return;
+        var rel = e.key === 'ArrowLeft' ? 'prev' : e.key === 'ArrowRight' ? 'next' : '';
+        if (!rel) return;
+        var a = document.querySelector('.pager a[rel="' + rel + '"]');
+        if (a) { location.href = a.href; }
+      });
+    })();
+
+  </script>
+</body>
+</html>

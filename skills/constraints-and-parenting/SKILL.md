@@ -205,6 +205,7 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 Each example runs headless, asserts the contract, and exits non-zero when it breaks. Run one with `blender --background --python <script> --`; pass a falsifier flag to watch the check fail.
 
 - [`damped-track-aim`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/damped-track-aim): Aim constraints via the data API — Object.constraints.new('DAMPED_TRACK') with target and TRACK_Z, not bpy.ops.object.constraint_add in a headless loop. Falsify: `--mute` (exit 9).
+- [`ik-excavator-reach`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/ik-excavator-reach): A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them. Falsify: `--no-ik` (exit 3).
 - [`parent-inverse-orrery`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/parent-inverse-orrery): Data-API parenting for a brass orrery — the keep-world idiom (child.parent = pivot; child.matrix_parent_inverse = pivot.matrix_world.inverted()) carrying arms. Falsify: `--skip-mpi` (exit 6).
 - [`socket-attach-points`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/socket-attach-points): A survey drone whose named SKT_ empties are the spawn contract: modules parented with an identity local transform seat exactly on their mount pads. Falsify: `--skip-mpi` (exit 3).
 

@@ -174,7 +174,7 @@ Witness: [`examples/bake-normal-high-to-low/`](https://github.com/TMHSDigital/Bl
 
 Each example runs headless, asserts the contract, and exits non-zero when it breaks. Run one with `blender --background --python <script> --`; pass a falsifier flag to watch the check fail.
 
-- [`bake-normal-high-to-low`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/bake-normal-high-to-low): A collapse-decimated hatch plate receiving a Cycles cage-baked tangent normal map from a ribbed high-poly source Falsify: `--flat-source` (exit 5).
+- [`bake-normal-high-to-low`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/bake-normal-high-to-low): A 900-tri collapse-decimated plate receiving a Cycles cage-baked tangent normal map from a 131,072-tri carved rosette Falsify: `--flat-source` (exit 5).
 
 ### Snippets
 

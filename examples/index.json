@@ -84,6 +84,53 @@
     }
   },
   {
+    "name": "asset-library-publish",
+    "path": "examples/asset-library-publish/",
+    "script": "examples/asset-library-publish/asset_library_publish.py",
+    "skills": [
+      "headless-batch-scripting"
+    ],
+    "render": false,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/asset-library-publish/asset_library_publish.py",
+    "summary": "Publish objects as an asset library with catalogs, headless, then read the library back.",
+    "falsifiers": [
+      {
+        "args": [
+          "--skip-mark"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--stray-uuid"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--no-version"
+        ],
+        "expect_exit": 5
+      },
+      {
+        "args": [
+          "--mark-late"
+        ],
+        "expect_exit": 6
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "The library does not list exactly the published objects (`--skip-mark`)",
+      "4": "An asset's `catalog_id` is not on its path in the catalog file (`--stray-uuid`)",
+      "5": "The catalog file is malformed (`--no-version`)",
+      "6": "Asset metadata did not survive (`--mark-late`)"
+    }
+  },
+  {
     "name": "attribute-domain-shear",
     "path": "examples/attribute-domain-shear/",
     "script": "examples/attribute-domain-shear/attribute_domain_shear.py",
@@ -126,7 +173,7 @@
     "render": true,
     "min_version": "4.5",
     "run": "blender --background --python examples/bake-normal-high-to-low/bake_normal_high_to_low.py",
-    "summary": "A collapse-decimated hatch plate receiving a Cycles cage-baked tangent normal map from a ribbed high-poly source",
+    "summary": "A 900-tri collapse-decimated plate receiving a Cycles cage-baked tangent normal map from a 131,072-tri carved rosette",
     "falsifiers": [
       {
         "args": [
@@ -226,7 +273,7 @@
     "render": true,
     "min_version": "4.5",
     "run": "blender --background --python examples/car-mirror-symmetry/car_mirror_symmetry.py",
-    "summary": "A stylized hatchback lofted as one half (52 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph.",
+    "summary": "A 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph.",
     "falsifiers": [
       {
         "args": [
@@ -240,7 +287,7 @@
       "1": "Uncaught exception (FATAL wrapper)",
       "2": "argparse / usage",
       "3": "Body datablock is not the authored half",
-      "4": "Authored centerline vert count ≠ 28",
+      "4": "Authored centerline vert count ≠ `2 × stations` (102)",
       "5": "Evaluated verts ≠ `2n − c` (`--no-mirror` lands here)",
       "6": "Evaluated on-plane verts ≠ centerline; also `--output` produced no file",
       "7": "Evaluated Euler characteristic ≠ 2",
@@ -255,6 +302,62 @@
       "16": "Mirrored-part evaluated mesh stayed on one side",
       "17": "Mirror partner deviation above tolerance",
       "18": "Evaluated bbox not symmetric about X"
+    }
+  },
+  {
+    "name": "cloth-drape-table",
+    "path": "examples/cloth-drape-table/",
+    "script": "examples/cloth-drape-table/cloth_drape_table.py",
+    "skills": [
+      "headless-batch-scripting",
+      "depsgraph-and-evaluated-data"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/cloth-drape-table/cloth_drape_table.py",
+    "summary": "A headless Cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest.",
+    "falsifiers": [
+      {
+        "args": [
+          "--jump"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--no-collision"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--short-cache"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--rubber"
+        ],
+        "expect_exit": 5
+      },
+      {
+        "args": [
+          "--short"
+        ],
+        "expect_exit": 6
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "The table does not hold the cloth (`--jump`, `--no-collision`)",
+      "4": "The corners do not hang far enough (`--short-cache`)",
+      "5": "Mean edge strain above the limit (`--rubber`)",
+      "6": "Still moving in the last frame (`--short`)",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
     }
   },
   {
@@ -472,6 +575,57 @@
       "11": "Asset-quality floor violation (`gallery_asset_quality`, render path)",
       "12": "X span off closed form",
       "13": "`--output` produced no file"
+    }
+  },
+  {
+    "name": "curve-tracery-window",
+    "path": "examples/curve-tracery-window/",
+    "script": "examples/curve-tracery-window/curve_tracery_window.py",
+    "skills": [
+      "curves-and-text",
+      "depsgraph-and-evaluated-data",
+      "procedural-materials-and-shaders"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/curve-tracery-window/curve_tracery_window.py",
+    "summary": "Splines nested in a 2D curve are filled as holes: gothic tracery cut from one Curve datablock and measured as a closed solid through the depsgraph.",
+    "falsifiers": [
+      {
+        "args": [
+          "--three-d"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--drop-dagger"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--full-extrude"
+        ],
+        "expect_exit": 5
+      },
+      {
+        "args": [
+          "--small-rose"
+        ],
+        "expect_exit": 6
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "Not a closed solid (`--three-d`)",
+      "4": "Wrong number of openings go through (`--drop-dagger`)",
+      "5": "Volume off the closed form (`--full-extrude`)",
+      "6": "A bar off its designed width (`--small-rose`)",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
     }
   },
   {
@@ -1044,6 +1198,50 @@
     }
   },
   {
+    "name": "gn-phyllotaxis-sunflower",
+    "path": "examples/gn-phyllotaxis-sunflower/",
+    "script": "examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py",
+    "skills": [
+      "geometry-nodes-python",
+      "depsgraph-and-evaluated-data"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py",
+    "summary": "One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances.",
+    "falsifiers": [
+      {
+        "args": [
+          "--drop-rays"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--degrees"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--rational-turn"
+        ],
+        "expect_exit": 5
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "Instance count off DISC + RAYS + BRACTS (`--drop-rays`)",
+      "4": "An instance off the closed-form spiral (`--degrees`)",
+      "5": "Florets closer than the packing floor (`--rational-turn`)",
+      "6": "A spiral family that is not a Fibonacci number",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
+    }
+  },
+  {
     "name": "gn-sdf-remesh",
     "path": "examples/gn-sdf-remesh/",
     "script": "examples/gn-sdf-remesh/gn_sdf_remesh.py",
@@ -1206,7 +1404,7 @@
       "3": "Repeat evaluated vert/face count off closed form",
       "4": "Repeat X-centers off closed form",
       "5": "For Each evaluated vert/face count off closed form",
-      "6": "For Each Z-centers off closed form",
+      "6": "For Each Z-centers or ring radii off closed form",
       "7": "Carrier mesh was rewritten (checked first)",
       "10": "Gallery framing violation",
       "12": "`--output` produced no file"
@@ -1327,6 +1525,50 @@
     }
   },
   {
+    "name": "ik-excavator-reach",
+    "path": "examples/ik-excavator-reach/",
+    "script": "examples/ik-excavator-reach/ik_excavator_reach.py",
+    "skills": [
+      "constraints-and-parenting",
+      "depsgraph-and-evaluated-data"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/ik-excavator-reach/ik_excavator_reach.py",
+    "summary": "A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.",
+    "falsifiers": [
+      {
+        "args": [
+          "--no-ik"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--whole-chain"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--no-pole-angle"
+        ],
+        "expect_exit": 4
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "The stick's tip misses its target (`--no-ik`)",
+      "4": "The elbow is off the law of cosines (`--whole-chain`, `--no-pole-angle`)",
+      "5": "An unreachable target is not missed by the closed-form distance",
+      "6": "Solving moved the rest bones",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
+    }
+  },
+  {
     "name": "image-pixels-testcard",
     "path": "examples/image-pixels-testcard/",
     "script": "examples/image-pixels-testcard/image_pixels_testcard.py",
@@ -1372,7 +1614,7 @@
     "render": true,
     "min_version": "4.5",
     "run": "blender --background --python examples/lattice-deform/lattice_deform.py",
-    "summary": "A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with two top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).",
+    "summary": "A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes.",
     "falsifiers": [
       {
         "args": [
@@ -2272,6 +2514,42 @@
       "10": "Gallery framing violation (`--output` only; `gallery_framing`)",
       "11": "Asset-quality floor violation (`--output` only; shared helper)",
       "12": "`--output` produced no file"
+    }
+  },
+  {
+    "name": "true-displacement-moon",
+    "path": "examples/true-displacement-moon/",
+    "script": "examples/true-displacement-moon/true_displacement_moon.py",
+    "skills": [
+      "procedural-materials-and-shaders"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/true-displacement-moon/true_displacement_moon.py",
+    "summary": "Material.displacement_method decides whether a height field moves the surface or only shades it; the default is BUMP.",
+    "falsifiers": [
+      {
+        "args": [
+          "--default-method"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--midlevel"
+        ],
+        "expect_exit": 5
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "`'BUMP'` moved the outline",
+      "4": "`'DISPLACEMENT'` left the outline a circle (`--default-method`)",
+      "5": "A constant height grew the radius by the wrong amount (`--midlevel`)",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
     }
   },
   {

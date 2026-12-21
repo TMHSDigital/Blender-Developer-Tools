@@ -4,10 +4,10 @@ Witnesses transferring high-poly surface detail onto a collapse-decimated LOD
 via Cycles cage bake. Pixel buffers are stochastic: this example does **not**
 assert byte-identity across 4.5 / 5.1 / 5.2. The contract is statistical.
 
-1. A bake from a ribbed hatch plate produces a map whose pixels deviate
+1. A bake from a carved ceiling rosette produces a map whose pixels deviate
    from flat tangent-space ``(0.5, 0.5, 1.0)`` above a stated fraction and MAD.
 2. The same bake from an undisplaced source does not.
-3. ``--flat-source`` skips the ribs and rivets and still runs the *detail* gates, so the
+3. ``--flat-source`` skips the carving and still runs the *detail* gates, so the
    assertion fails. That is the falsifier.
 4. The bake target is the material's active Image Texture node and, on 5.0 and
    later, it must also be selected. ``--unselect-target`` clears ``tex.select``
@@ -33,12 +33,13 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
 sys.dont_write_bytecode = True
 import gallery_framing
 
-BAKE_RES = 256
+BAKE_RES = 1024
 CAGE_EXTRUSION = 0.20
 MARGIN = 16
 THRESH = 0.04
@@ -47,11 +48,10 @@ DETAIL_MAD_MIN = 0.05
 FLAT_FRAC_MAX = 0.05
 FLAT_MAD_MAX = 0.03
 MONO_FRAC_GAP = 0.30
-GRID_SEGS = 40
-HATCH_SIZE = 1.15
-THICKNESS = 0.12
-RIB_AMP = 0.10
-RIVET_AMP = 0.05
+GRID_SEGS = 40        # the plate the LOD is decimated from
+CARVE_SEGS = 256      # the sculpt-density source: 131072 tris
+PLATE_SIZE = 1.15     # half width
+THICKNESS = 0.16
 TARGET_TRIS = 900
 FLAT_RGB = (0.5, 0.5, 1.0)
 
@@ -73,20 +73,20 @@ def duplicate_object(obj, name):
     return dup
 
 
-def make_hatch(name):
+def make_plate(name, segs=GRID_SEGS):
     bm = bmesh.new()
     try:
         bmesh.ops.create_grid(
-            bm, x_segments=GRID_SEGS, y_segments=GRID_SEGS, size=HATCH_SIZE
+            bm, x_segments=segs, y_segments=segs, size=PLATE_SIZE
         )
         uv = bm.loops.layers.uv.new("UVMap")
-        span = 2.0 * HATCH_SIZE
+        span = 2.0 * PLATE_SIZE
         for face in bm.faces:
             face.smooth = True
             for loop in face.loops:
                 loop[uv].uv = (
-                    (loop.vert.co.x + HATCH_SIZE) / span,
-                    (loop.vert.co.y + HATCH_SIZE) / span,
+                    (loop.vert.co.x + PLATE_SIZE) / span,
+                    (loop.vert.co.y + PLATE_SIZE) / span,
                 )
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
@@ -97,27 +97,62 @@ def make_hatch(name):
     return obj
 
 
-def displace_hatch(obj):
+def petals(r, theta, count, phase, r0, r1, width, height):
+    """One whorl of carved leaves: rounded across, arched along, with a
+    midrib and side veins cut in. Returns a height field, 0 outside."""
+    pitch = 2.0 * math.pi / count
+    dtheta = (theta - phase + pitch / 2) % pitch - pitch / 2
+    t = np.clip((r - r0) / (r1 - r0), 0.0, 1.0)
+    half = width * pitch / 2 * np.sin(math.pi * t ** 0.62) ** 0.75 + 1e-6
+    u = np.clip(np.abs(dtheta) / half, 0.0, 1.0)
+    body = np.sqrt(1.0 - u ** 2.4)
+    arch = 0.45 + 0.55 * np.sin(math.pi * np.clip(t * 0.92 + 0.06, 0, 1)) ** 0.7
+    midrib = 0.24 * np.exp(-((u * half * r) / 0.011) ** 2)
+    veins = 0.07 * np.cos((t * 9.0 - u * 1.8) * 2.0 * math.pi) * np.clip(1 - u, 0, 1) * (u > 0.08)
+    inside = (r > r0) & (r < r1) & (u < 1.0)
+    return np.where(inside, height * (body * arch - (midrib + veins) * body), 0.0)
+
+
+def dome(d2, radius, height):
+    return height * np.sqrt(np.clip(1.0 - d2 / radius ** 2, 0.0, 1.0))
+
+
+def carve_rosette(obj):
+    """Displace the plate into a carved rosette: two whorls of eight leaves
+    round a boss, a beaded ring, corner leaves and a moulded frame."""
     me = obj.data
-    n = len(me.vertices)
-    buf = [0.0] * (n * 3)
-    me.vertices.foreach_get("co", buf)
-    for i in range(n):
-        x, y, z = buf[i * 3], buf[i * 3 + 1], buf[i * 3 + 2]
-        rad = math.sqrt(x * x + y * y)
-        theta = math.atan2(y, x)
-        falloff = max(0.0, 1.0 - rad / HATCH_SIZE)
-        rib = RIB_AMP * math.cos(6.0 * theta) * falloff
-        rivet = 0.0
-        for k in range(8):
-            ang = k * math.pi / 4.0
-            px = 0.70 * HATCH_SIZE * math.cos(ang)
-            py = 0.70 * HATCH_SIZE * math.sin(ang)
-            d2 = (x - px) ** 2 + (y - py) ** 2
-            rivet += RIVET_AMP * math.exp(-d2 / 0.010)
-        rim = 0.025 * math.exp(-((rad - 0.92 * HATCH_SIZE) ** 2) / 0.008)
-        buf[i * 3 + 2] = z + rib + rivet + rim
-    me.vertices.foreach_set("co", buf)
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    x, y = (co[:, k].astype(np.float64) / PLATE_SIZE for k in (0, 1))   # -1..1
+    r, theta = np.hypot(x, y), np.arctan2(y, x)
+
+    h = petals(r, theta, 8, math.pi / 8, 0.20, 0.735, 0.96, 0.075)
+    h = np.maximum(h, petals(r, theta, 8, 0.0, 0.10, 0.52, 0.92, 0.120))
+    boss = dome(r ** 2, 0.150, 0.150)
+    seeds = 0.012 * np.cos(theta * 12.0) * np.sin(np.clip(r / 0.15, 0, 1) * math.pi)
+    h = np.maximum(h, np.where(r < 0.150, boss + seeds, 0.0))
+    # bead-and-fillet ring
+    n = 40
+    a = (theta + math.pi / n) % (2 * math.pi / n) - math.pi / n
+    h = np.maximum(h, dome((r * np.cos(a) - 0.80) ** 2 + (r * np.sin(a)) ** 2, 0.050, 0.055))
+    for ring in (0.740, 0.862):
+        h = np.maximum(h, dome((r - ring) ** 2, 0.017, 0.028))
+    # a small fan of leaves in each corner, growing out of the corner
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cx, cy = 0.875 - x * sx, 0.875 - y * sy
+            rc, tc = np.hypot(cx, cy), np.arctan2(cy, cx)
+            fan = petals(rc, tc, 16, math.pi / 4, 0.045, 0.235, 0.94, 0.050)
+            fan = np.where((cx > -0.01) & (cy > -0.01) & (r > 0.885), fan, 0.0)
+            h = np.maximum(h, np.maximum(fan, dome(rc ** 2, 0.050, 0.050)))
+    # moulded frame: a cyma step up to a flat border
+    edge = np.maximum(np.abs(x), np.abs(y))
+    s = np.clip((edge - 0.895) / 0.045, 0.0, 1.0)
+    h = np.maximum(h, 0.075 * s * s * (3 - 2 * s))
+    h -= 0.030 * np.exp(-((edge - 0.975) / 0.008) ** 2)
+    co[:, 2] += h
+    me.vertices.foreach_set("co", co.ravel())
     me.update()
 
 
@@ -204,20 +239,10 @@ def bake_normal(high, low):
 
 
 def map_stats(image, thresh=THRESH):
-    width, height = image.size
-    n = width * height
-    buf = [0.0] * (n * 4)
+    buf = np.empty(len(image.pixels), dtype=np.float32)
     image.pixels.foreach_get(buf)
-    deviant = 0
-    mad_acc = 0.0
-    fr, fg, fb = FLAT_RGB
-    for i in range(n):
-        r, g, b = buf[i * 4], buf[i * 4 + 1], buf[i * 4 + 2]
-        d = math.sqrt((r - fr) ** 2 + (g - fg) ** 2 + (b - fb) ** 2)
-        mad_acc += d
-        if d > thresh:
-            deviant += 1
-    return deviant / n, mad_acc / n
+    d = np.linalg.norm(buf.reshape(-1, 4)[:, :3] - np.array(FLAT_RGB), axis=1)
+    return float((d > thresh).mean()), float(d.mean())
 
 
 def paint_principled(mat, color, metallic, roughness):
@@ -228,29 +253,28 @@ def paint_principled(mat, color, metallic, roughness):
     return bsdf
 
 
-BRONZE = (0.62, 0.36, 0.16, 1.0)
-
-
-def bronze(mat):
-    """Cast bronze: metallic, with a noise-mottled roughness so the relief
-    catches broken highlights instead of one smeared sheen. Render only."""
+def plaster(mat):
+    """Cast plaster, warm and nearly matte: shading alone draws the relief, so
+    source and LOD compare like for like. A faint stain breaks the flat tone.
+    Render only."""
     nt = mat.node_tree
-    bsdf = paint_principled(mat, BRONZE, 1.0, 0.34)
+    bsdf = paint_principled(mat, (0.60, 0.50, 0.385, 1.0), 0.0, 0.58)
     noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 18.0
-    noise.inputs["Detail"].default_value = 6.0
-    rmap = nt.nodes.new("ShaderNodeMapRange")
-    rmap.inputs["To Min"].default_value = 0.24
-    rmap.inputs["To Max"].default_value = 0.48
-    nt.links.new(noise.outputs["Fac"], rmap.inputs["Value"])
-    nt.links.new(rmap.outputs["Result"], bsdf.inputs["Roughness"])
+    noise.inputs["Scale"].default_value = 2.4
+    noise.inputs["Detail"].default_value = 7.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.30, 0.68
+    ramp.color_ramp.elements[0].color = (0.50, 0.395, 0.285, 1.0)
+    ramp.color_ramp.elements[1].color = (0.66, 0.565, 0.445, 1.0)
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     return bsdf
 
 
 def wire_normal_map(mat, tex):
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
-    bsdf = bronze(mat)
+    bsdf = plaster(mat)
     nrm = nodes.new("ShaderNodeNormalMap")
     nrm.space = "TANGENT"
     links.new(tex.outputs["Color"], nrm.inputs["Color"])
@@ -264,7 +288,7 @@ def new_image(name, size=BAKE_RES):
 
 
 def check(flat_source, unselect_target=False):
-    base = make_hatch("BakeBase")
+    base = make_plate("BakeBase")
     if not base.data.uv_layers:
         return fail("base mesh has no UV layer", 3), None, None, None, None
 
@@ -274,9 +298,9 @@ def check(flat_source, unselect_target=False):
     if not low.data.uv_layers:
         return fail("decimated LOD lost its UV layer", 3), None, None, None, None
 
-    high_detail = duplicate_object(base, "BakeHigh")
+    high_detail = make_plate("BakeHigh", CARVE_SEGS)
     if not flat_source:
-        displace_hatch(high_detail)
+        carve_rosette(high_detail)
 
     img_detail, mat, tex = setup_bake_target(low, "BakeNrmDetail")
     if img_detail is None:
@@ -407,6 +431,28 @@ def make_map_card(image, name="BakeCard"):
     return ob
 
 
+def add_skirt(ob, mat_index):
+    """Give a display plate its thickness: the border extruded straight back.
+    Not a Solidify modifier, which offsets along vertex normals and pushes a
+    deeply carved surface through itself. Render only."""
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(ob.data)
+        border = [e for e in bm.edges if e.is_boundary]
+        ext = bmesh.ops.extrude_edge_only(bm, edges=border)["geom"]
+        for v in ext:
+            if isinstance(v, bmesh.types.BMVert):
+                v.co.z = -THICKNESS
+        for f in ext:
+            if isinstance(f, bmesh.types.BMFace):
+                f.material_index = mat_index
+                f.smooth = False
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(ob.data)
+    finally:
+        bm.free()
+
+
 PLINTH_H = 0.10
 PLINTH_SEAT = 0.035
 PLINTH_PAD = 0.08
@@ -428,8 +474,9 @@ def seat_on_plinth(ob, name):
         pts = [ev.matrix_world @ v.co for v in me.vertices]
     finally:
         ev.to_mesh_clear()
-    ob.location.z += (PLINTH_H - PLINTH_SEAT) - min(p.z for p in pts)
-    base = [p for p in pts if p.z < min(q.z for q in pts) + 0.15]
+    lowest = min(p.z for p in pts)
+    ob.location.z += (PLINTH_H - PLINTH_SEAT) - lowest
+    base = [p for p in pts if p.z < lowest + 0.15]
     x0 = min(p.x for p in base) - PLINTH_PAD
     x1 = max(p.x for p in base) + PLINTH_PAD
     y0 = min(p.y for p in base) - PLINTH_PAD
@@ -481,7 +528,7 @@ def make_label(text, loc, name):
 def render_still(high, low, mat, tex, path, engine):
     """Left to right: the baked tangent map, the high-poly source it was baked
     from, and the decimated LOD wearing it. The source and the LOD share one
-    bronze, so the only difference between them is geometry versus map."""
+    plaster, so the only difference between them is geometry versus map."""
     scene = bpy.context.scene
     for ob in list(scene.objects):
         if ob.type == "MESH" and ob not in (low, high):
@@ -491,24 +538,21 @@ def render_still(high, low, mat, tex, path, engine):
     low_tris = evaluated_triangle_count(low)
 
     wire_normal_map(mat, tex)
-    # The solidify rim is the plate's edge, not baked surface: give it plain
-    # bronze. Wearing the map, it sampled the UV border and rendered ragged.
-    rim = bpy.data.materials.new("BronzeRim")
+    # The skirt is the plate's edge, not baked surface: give it plain
+    # plaster. Wearing the map, it sampled the UV border and rendered ragged.
+    rim = bpy.data.materials.new("PlasterRim")
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         rim.use_nodes = True
-    bronze(rim)
+    plaster(rim)
     low.data.materials.append(rim)
-    src = bpy.data.materials.new("BronzeSource")
+    src = bpy.data.materials.new("PlasterSource")
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         src.use_nodes = True
-    bronze(src)
+    plaster(src)
     high.data.materials.clear()
     high.data.materials.append(src)
     for ob, x in ((high, 0.35), (low, 3.05)):
-        solid = ob.modifiers.new("SolidifyDisplay", "SOLIDIFY")
-        solid.thickness = THICKNESS
-        solid.offset = 1.0
-        solid.material_offset_rim = 1 if ob is low else 0
+        add_skirt(ob, 1 if ob is low else 0)
         ob.rotation_euler.x = math.radians(72.0)
         ob.location = (x, 0.0, 1.05)
     card = make_map_card(tex.image)
@@ -572,10 +616,10 @@ def render_still(high, low, mat, tex, path, engine):
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.lens = 50.0
     cam = bpy.data.objects.new("Cam", cam_data)
-    cam.location = (0.42, -12.2, 3.4)
+    cam.location = (0.42, -12.1, 2.9)
     scene.collection.objects.link(cam)
     aim = bpy.data.objects.new("Aim", None)
-    aim.location = (0.42, 0.0, 0.78)
+    aim.location = (0.42, 0.0, 0.92)
     scene.collection.objects.link(aim)
     con = cam.constraints.new("TRACK_TO")
     con.target = aim
