@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Four renders from the examples gallery: a red low-poly hatchback, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/armature-bend-hero.webp" />
   <meta name="twitter:image:alt" content="Three ribbed bellows hoses with brass collars on steel foot flanges, banded teal to amber to coral, standing straight, half curled and fully curled by an armature." />
@@ -48,7 +48,7 @@
     <p>Rigging end to end in the data API — edit_bones chain construction, name-bound vertex groups with smoothstep blend zones, posing, and depsgraph evaluation — bending a ribbed bellows hose through rest, half, and full curl.</p>
   </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../grease-pencil-rosette/" aria-label="Previous example: grease-pencil-rosette"><span aria-hidden="true">&larr;</span><span class="pager-label">grease-pencil-rosette</span></a><span class="pager-pos hud">19 of 56 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../text-version-stamp/" aria-label="Next example: text-version-stamp"><span class="pager-label">text-version-stamp</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../grease-pencil-rosette/" aria-label="Previous example: grease-pencil-rosette"><span aria-hidden="true">&larr;</span><span class="pager-label">grease-pencil-rosette</span></a><span class="pager-pos hud">19 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../text-version-stamp/" aria-label="Next example: text-version-stamp"><span class="pager-label">text-version-stamp</span><span aria-hidden="true">&rarr;</span></a></nav>
     <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: Three ribbed bellows hoses with brass collars on steel foot flanges, banded teal to amber to coral, standing straight, half curled and fully curled by an armature.">
       <img src="../assets/armature-bend-hero.webp" alt="Three ribbed bellows hoses with brass collars on steel foot flanges, banded teal to amber to coral, standing straight, half curled and fully curled by an armature." width="1280" height="720" fetchpriority="high" />
     </button>
@@ -99,6 +99,15 @@ blender --background --python armature_bend.py -- --output bend.png --engine cyc
       <div class="related-grid">
         <article class="card mini">
           <div class="card-media">
+            <img src="../assets/ik-excavator-reach-hero-640.webp" srcset="../assets/ik-excavator-reach-hero-640.webp 640w, ../assets/ik-excavator-reach-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s teeth resting on the floor." width="1280" height="720" loading="lazy" decoding="async" />
+          </div>
+          <div class="card-body">
+            <h3><a class="stretch" href="../ik-excavator-reach/">Ik Excavator Reach</a></h3>
+            <p>A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.</p>
+          </div>
+        </article>
+        <article class="card mini">
+          <div class="card-media">
             <img src="../assets/depsgraph-export-hero-640.webp" srcset="../assets/depsgraph-export-hero-640.webp 640w, ../assets/depsgraph-export-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor." width="1280" height="720" loading="lazy" decoding="async" />
           </div>
           <div class="card-body">
@@ -115,18 +124,9 @@ blender --background --python armature_bend.py -- --output bend.png --engine cyc
             <p>The TextCurve data API — curves.new(type=&#x27;FONT&#x27;), live body text from bpy.app.version_string, extrude and bevel_depth solids, and evaluated-mesh conversion — so every render self-documents which Blender produced it.</p>
           </div>
         </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/lod-decimate-chain-hero-640.webp" srcset="../assets/lod-decimate-chain-hero-640.webp 640w, ../assets/lod-decimate-chain-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Three identical cream-and-red retro rockets with brass trim and a porthole, each covered in a dark triangle wireframe that grows coarser left to right, labelled 4784, 2392 and 860 tris." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../lod-decimate-chain/">LOD Decimate Chain</a></h3>
-            <p>A retro rocket at LOD0/1/2 via the Decimate modifier evaluated through the depsgraph, with a wireframe of each evaluated mesh. The check proves the reduction is non-destructive, the triangle count hits ratio x base within bounds, and silhouette-critical dimensions survive.</p>
-          </div>
-        </article>
       </div>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../grease-pencil-rosette/" aria-label="Previous example: grease-pencil-rosette"><span aria-hidden="true">&larr;</span><span class="pager-label">grease-pencil-rosette</span></a><span class="pager-pos hud">19 of 56 examples</span><a rel="next" href="../text-version-stamp/" aria-label="Next example: text-version-stamp"><span class="pager-label">text-version-stamp</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../grease-pencil-rosette/" aria-label="Previous example: grease-pencil-rosette"><span aria-hidden="true">&larr;</span><span class="pager-label">grease-pencil-rosette</span></a><span class="pager-pos hud">19 of 61 examples</span><a rel="next" href="../text-version-stamp/" aria-label="Next example: text-version-stamp"><span class="pager-label">text-version-stamp</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>

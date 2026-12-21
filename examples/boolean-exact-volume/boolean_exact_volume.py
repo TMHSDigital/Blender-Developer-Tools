@@ -1,16 +1,17 @@
 """EXACT Boolean volumes are closed-form and manifold, even on coplanar faces — a runnable example.
 
 Witnesses the Boolean modifier contract with ``solver = 'EXACT'``. Operand A
-is a 2 m cube and operand B a 2 x 1 x 1 m slab that overlaps A by a 1 m cube
-and whose top face lies in A's top plane: the coplanar case. Both operands
+is a timber rail and operand B a cross rail with a flared tail, together a
+half-lap dovetail joint. B's top face lies in A's top plane: the coplanar
+case. Both operands
 sit in object matrices that are translated and turned about Z, so the
 modifier has to bring B into A's space. For each of UNION, DIFFERENCE and
 INTERSECT the evaluated mesh (``evaluated_get`` + ``to_mesh`` /
 ``to_mesh_clear``) is measured in world space:
 
 - 3: its signed volume, by the divergence theorem over its own triangles,
-  matches the closed form (V(A) + V(B) - V(A n B) = 9, V(A) - V(A n B) = 7,
-  V(A n B) = 1 cubic metres) to 1e-6 relative; positive volume also means
+  matches the closed form (V(A) + V(B) - V(A n B) = 7.776, V(A) - V(A n B) =
+  5.50128, V(A n B) = 1.02672 cubic metres) to 1e-6 relative; positive volume also means
   the normals point outward;
 - 4: it is a closed 2-manifold: every edge borders exactly two faces, and
   there are no loose verts or edges;
@@ -20,7 +21,7 @@ INTERSECT the evaluated mesh (``evaluated_get`` + ``to_mesh`` /
 ``--float-solver`` runs the same three operations on the floating-point
 solver (``'FLOAT'`` on Blender 5.x, ``'FAST'`` on 4.5 LTS, the same solver
 under its older name). On the coplanar top face it returns a wrong union
-(7.708 m^3 against 9, measured identically on 4.5.11, 5.1.2 and 5.2.1), so
+(6.528 m^3 against 7.776, measured identically on 4.5.14 and 5.2.1), so
 check 3 fails with the measured error. That is the falsifier, and the documented failure case
 the EXACT solver exists to handle.
 
@@ -39,28 +40,34 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.p
 sys.dont_write_bytecode = True  # keep examples/__pycache__ out of the repo tree
 import gallery_framing
 
-# Operands in their shared local frame (metres). B's top face (z = 2) is
-# coplanar with A's top face; the overlap A n B is [1,2] x [0.5,1.5] x [1,2].
-A_LO, A_HI = (0.0, 0.0, 0.0), (2.0, 2.0, 2.0)
-B_LO, B_HI = (1.0, 0.5, 1.0), (3.0, 1.5, 2.0)
+# Operands in their shared local frame (decimetres in the still's scale): a
+# half-lap dovetail joint. A is a rail running along Y. B is a cross rail whose
+# upper half ends in a flared tail let into A, so B's top face (z = TOP) is
+# coplanar with A's: the case the floating-point solver gets wrong. Both are
+# prisms, so every volume is a polygon area times a height.
+TOP = 1.2
+A_X, A_Y = (0.0, 1.6), (-1.7, 1.7)
+LAP = 0.6                 # the tail's underside; B fills z LAP..TOP
+TAIL_X = 0.22             # the tail's blind end inside the rail
+TAIL_TIP, TAIL_NECK = 0.78, 0.46   # half-widths at the end and at A's face
+B_HALF, B_END = 0.80, 2.9          # cross rail half-width and outer end
+A_POLY = ((A_X[0], A_Y[0]), (A_X[1], A_Y[0]), (A_X[1], A_Y[1]), (A_X[0], A_Y[1]))
+TAIL_POLY = ((TAIL_X, -TAIL_TIP), (A_X[1], -TAIL_NECK), (A_X[1], TAIL_NECK), (TAIL_X, TAIL_TIP))
+B_POLY = (TAIL_POLY[0], TAIL_POLY[1], (A_X[1], -B_HALF), (B_END, -B_HALF),
+          (B_END, B_HALF), (A_X[1], B_HALF), TAIL_POLY[2], TAIL_POLY[3])
 OPS = ('UNION', 'DIFFERENCE', 'INTERSECT')
-SPACING = 4.6           # world X between the three operation sets
-TURN = math.radians(-18.0)  # every set's frame turns about Z
+SPACING = 4.15           # world X between the three operation sets
+TURN = math.radians(-34.0)  # every set's frame turns about Z
 
 
-def box_volume(lo, hi):
-    return (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2])
+def poly_area(poly):
+    """Shoelace area of a counter-clockwise polygon."""
+    return 0.5 * sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]))
 
 
-def overlap(lo1, hi1, lo2, hi2):
-    lo = tuple(max(lo1[k], lo2[k]) for k in range(3))
-    hi = tuple(min(hi1[k], hi2[k]) for k in range(3))
-    return lo, hi
-
-
-V_A = box_volume(A_LO, A_HI)
-V_B = box_volume(B_LO, B_HI)
-V_AB = box_volume(*overlap(A_LO, A_HI, B_LO, B_HI))
+V_A = poly_area(A_POLY) * TOP
+V_B = poly_area(B_POLY) * (TOP - LAP)
+V_AB = poly_area(TAIL_POLY) * (TOP - LAP)   # the tail is all of B that lies inside A
 EXPECTED = {'UNION': V_A + V_B - V_AB, 'DIFFERENCE': V_A - V_AB, 'INTERSECT': V_AB}
 REL_TOL = 1e-6
 MIN_CHANGE = 0.5        # m^3; check 5's floor against V(A)
@@ -71,23 +78,33 @@ def fast_solver_id():
     return 'FLOAT' if bpy.app.version >= (5, 0, 0) else 'FAST'
 
 
-def box_mesh(name, lo, hi):
+def prism_mesh(name, poly, z0, z1):
+    """A closed prism over a counter-clockwise polygon."""
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     try:
-        res = bmesh.ops.create_cube(bm, size=1.0)
-        for vert in res["verts"]:
-            vert.co = Vector(tuple(lo[k] + (vert.co[k] + 0.5) * (hi[k] - lo[k]) for k in range(3)))
+        lo = [bm.verts.new((x, y, z0)) for x, y in poly]
+        hi = [bm.verts.new((x, y, z1)) for x, y in poly]
+        bm.faces.new(lo[::-1])
+        bm.faces.new(hi)
+        for i in range(len(poly)):
+            j = (i + 1) % len(poly)
+            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
         bm.to_mesh(me)
     finally:
         bm.free()
     return me
 
 
+def box_mesh(name, lo, hi):
+    return prism_mesh(name, ((lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])),
+                      lo[2], hi[2])
+
+
 def frame(i):
     """World matrix of operation set i: translated along X, turned about Z,
-    with the operands' local frame centred on A's footprint."""
-    centre = Matrix.Translation((-(A_HI[0] - A_LO[0]) / 2 - 0.5, -(A_HI[1] - A_LO[1]) / 2, 0.0))
+    with the operands' local frame centred on the joint."""
+    centre = Matrix.Translation((-1.45, 0.0, 0.0))
     return (Matrix.Translation(((i - 1) * SPACING, 0.0, 0.0))
             @ Matrix.Rotation(TURN, 4, 'Z') @ centre)
 
@@ -99,8 +116,8 @@ def build_scene(float_solver=False):
     results = {}
     cutters = {}
     for i, op in enumerate(OPS):
-        a = bpy.data.objects.new(f"{op.title()}Result", box_mesh(f"{op.title()}Result", A_LO, A_HI))
-        b = bpy.data.objects.new(f"{op.title()}Cutter", box_mesh(f"{op.title()}Cutter", B_LO, B_HI))
+        a = bpy.data.objects.new(f"{op.title()}Result", prism_mesh(f"{op.title()}Result", A_POLY, 0.0, TOP))
+        b = bpy.data.objects.new(f"{op.title()}Cutter", prism_mesh(f"{op.title()}Cutter", B_POLY, LAP, TOP))
         a.matrix_world = frame(i)
         b.matrix_world = frame(i)
         b.hide_render = True
@@ -213,64 +230,46 @@ def principled(name, base, rough, metal=0.0, coat=0.0, coat_rough=0.1, rough_var
     return mat
 
 
-def ghost_glass(name, tint):
-    """Frosted, faintly tinted glass for an operand volume the result lost."""
-    mat = bpy.data.materials.new(name)
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        mat.use_nodes = True
-    b = mat.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*tint, 1.0)
-    b.inputs["Roughness"].default_value = 0.22
-    b.inputs["IOR"].default_value = 1.45
-    b.inputs["Transmission Weight"].default_value = 1.0
-    return mat
-
-
-def walnut_material():
-    """Walnut with grain running along the plinth (world X): distorted wave
-    bands mixed between two walnut tones, a soft blotch layer, a light bump,
-    and a satin coat that does not mirror the scene."""
-    mat = bpy.data.materials.new("Walnut")
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        mat.use_nodes = True
+def timber(name, dark, light, along, rough=0.42):
+    """Planed hardwood: long stretched figure plus fine pores, running along
+    local axis ``along``. A and B get different axes, so the still shows which
+    operand every surviving face came from."""
+    mat = principled(name, light, rough, coat=0.15, coat_rough=0.25)
     nt = mat.node_tree
     b = nt.nodes["Principled BSDF"]
     coord = nt.nodes.new("ShaderNodeTexCoord")
-    mapn = nt.nodes.new("ShaderNodeMapping")
-    mapn.inputs["Scale"].default_value = (0.35, 2.4, 1.0)
-    nt.links.new(coord.outputs["Object"], mapn.inputs["Vector"])
-    wave = nt.nodes.new("ShaderNodeTexWave")
-    wave.wave_type = 'BANDS'
-    wave.bands_direction = 'Y'
-    wave.inputs["Scale"].default_value = 2.2
-    wave.inputs["Distortion"].default_value = 7.0
-    wave.inputs["Detail"].default_value = 3.0
-    wave.inputs["Detail Scale"].default_value = 1.4
-    nt.links.new(mapn.outputs["Vector"], wave.inputs["Vector"])
+
+    def noise(scale, squeeze, detail, dist=0.0):
+        m = nt.nodes.new("ShaderNodeMapping")
+        m.inputs["Scale"].default_value = tuple(squeeze if k == along else 1.0 for k in range(3))
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        n.inputs["Distortion"].default_value = dist
+        nt.links.new(coord.outputs["Object"], m.inputs["Vector"])
+        nt.links.new(m.outputs["Vector"], n.inputs["Vector"])
+        return n.outputs["Fac"]
+
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.25
-    ramp.color_ramp.elements[0].color = (0.085, 0.040, 0.020, 1.0)
-    ramp.color_ramp.elements[1].position = 0.85
-    ramp.color_ramp.elements[1].color = (0.19, 0.095, 0.045, 1.0)
-    nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
-    blot = nt.nodes.new("ShaderNodeTexNoise")
-    blot.inputs["Scale"].default_value = 1.6
-    blot.inputs["Detail"].default_value = 3.0
-    nt.links.new(coord.outputs["Object"], blot.inputs["Vector"])
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = 'RGBA'
-    mix.blend_type = 'MULTIPLY'
-    mix.inputs["Factor"].default_value = 0.35
-    nt.links.new(ramp.outputs["Color"], mix.inputs["A"])
-    nt.links.new(blot.outputs["Color"], mix.inputs["B"])
-    nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+    e = ramp.color_ramp.elements
+    e[0].position, e[0].color = 0.32, (*dark, 1.0)
+    e[1].position, e[1].color = 0.68, (*light, 1.0)
+    nt.links.new(noise(4.2, 0.10, 5.0, 0.5), ramp.inputs["Fac"])
+    pores = noise(34.0, 0.035, 3.0)
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.36, 0.58
+    mr.inputs["To Min"].default_value = 0.66
+    nt.links.new(pores, mr.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeVectorMath")
+    mul.operation = 'SCALE'
+    nt.links.new(ramp.outputs["Color"], mul.inputs[0])
+    nt.links.new(mr.outputs["Result"], mul.inputs["Scale"])
+    nt.links.new(mul.outputs["Vector"], b.inputs["Base Color"])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.04
-    nt.links.new(wave.outputs["Fac"], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.01
+    nt.links.new(pores, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
-    b.inputs["Roughness"].default_value = 0.48
-    b.inputs["Coat Weight"].default_value = 0.2
-    b.inputs["Coat Roughness"].default_value = 0.32
     return mat
 
 
@@ -295,48 +294,31 @@ def tube_mesh(name, segments, radius, sides=10):
     return me
 
 
-def box_edges(lo, hi, mw):
-    c = {(i, j, k): mw @ Vector((hi[0] if i else lo[0], hi[1] if j else lo[1], hi[2] if k else lo[2]))
-         for i in (0, 1) for j in (0, 1) for k in (0, 1)}
-    edges = []
-    for i in (0, 1):
-        for j in (0, 1):
-            edges.append((c[(i, j, 0)], c[(i, j, 1)]))
-            edges.append((c[(i, 0, j)], c[(i, 1, j)]))
-            edges.append((c[(0, i, j)], c[(1, i, j)]))
-    return edges
+def prism_edges(poly, z0, z1, mw):
+    lo = [mw @ Vector((x, y, z0)) for x, y in poly]
+    hi = [mw @ Vector((x, y, z1)) for x, y in poly]
+    n = len(poly)
+    return [e for i in range(n) for e in ((lo[i], lo[(i + 1) % n]), (hi[i], hi[(i + 1) % n]),
+                                          (lo[i], hi[i]))]
 
 
-def grown(lo, hi, pad):
-    return tuple(v - pad for v in lo), tuple(v + pad for v in hi)
-
-
-# Which operand volumes each result no longer contains: those are drawn as
-# frosted ghosts so the eye can see what the solver removed.
-GHOSTS = {'UNION': (), 'DIFFERENCE': ('B',), 'INTERSECT': ('A', 'B')}
-# Outline rods: B everywhere (the coplanar cutter); A only where A is a ghost.
-OUTLINES = {'UNION': ('B',), 'DIFFERENCE': ('B',), 'INTERSECT': ('A', 'B')}
+# Outline rods for the operand the result no longer contains, so the eye can
+# see what the solver removed.
+OUTLINES = {'UNION': ('TAIL',), 'DIFFERENCE': ('B',), 'INTERSECT': ('A',)}
 LABELS = {'UNION': "UNION", 'DIFFERENCE': "DIFFERENCE", 'INTERSECT': "INTERSECT"}
 
 
 def render_still(results, cutters, path, engine):
     scene = bpy.context.scene
-    finishes = {
-        # glazed ceramic, machined bronze, glazed ceramic: three readable hues
-        'UNION': principled("UnionGlaze", (0.05, 0.29, 0.32), 0.32, coat=0.6, coat_rough=0.08,
-                            rough_var=0.06),
-        'DIFFERENCE': principled("DifferenceBronze", (0.78, 0.52, 0.27), 0.30, metal=1.0,
-                                 rough_var=0.07),
-        'INTERSECT': principled("IntersectGlaze", (0.90, 0.31, 0.05), 0.32, coat=0.6,
-                                coat_rough=0.08, rough_var=0.06),
-    }
-    steel = principled("OperandASteel", (0.70, 0.72, 0.75), 0.24, metal=1.0)
-    amber = principled("OperandBAmber", (0.95, 0.47, 0.10), 0.30, metal=0.6)
-    ghost = {'A': ghost_glass("GhostA", (0.86, 0.90, 0.95)),
-             'B': ghost_glass("GhostB", (1.0, 0.80, 0.55))}
-    brass = principled("PlaqueBrass", (0.84, 0.62, 0.32), 0.40, metal=1.0, rough_var=0.05)
+    # A in walnut along Y, B in maple along X. The solver keeps each operand's
+    # material on the faces it contributed (material_mode TRANSFER, below), so
+    # the socket walls cut by B show B's maple.
+    walnut = timber("RailWalnut", (0.060, 0.024, 0.011), (0.27, 0.118, 0.048), 1)
+    maple = timber("CrossRailMaple", (0.44, 0.245, 0.105), (0.72, 0.47, 0.235), 0)
+    amber = principled("OperandAmber", (0.95, 0.47, 0.10), 0.30, metal=0.6)
+    brass = principled("PlaqueBrass", (0.80, 0.56, 0.27), 0.52, metal=1.0, rough_var=0.05)
     ink = principled("PlaqueInk", (0.012, 0.010, 0.008), 0.6)
-    walnut = walnut_material()
+    slate = principled("PlinthSlate", (0.030, 0.031, 0.034), 0.42, rough_var=0.08)
 
     parts = []
 
@@ -349,42 +331,44 @@ def render_still(results, cutters, path, engine):
         parts.append(ob)
         return ob
 
-    # Display copies: the checked results, frozen, with a 12 mm machined
-    # chamfer. The modifier objects themselves (already measured) are hidden
-    # from the render, so the chamfer never touches the volume check.
+    # Display copies: the checked results, frozen, with a fine planed arris.
+    # The modifier objects themselves (already measured) are hidden from the
+    # render, so the chamfer never touches the volume check.
+    for op in OPS:
+        results[op].data.materials.append(walnut)
+        cutters[op].data.materials.append(maple)
+        # The default 'INDEX' maps every face onto A's slots; TRANSFER brings
+        # the cutter's own material along with the faces it contributed.
+        results[op].modifiers["Boolean"].material_mode = 'TRANSFER'
+    bpy.context.view_layer.update()
     deps = bpy.context.evaluated_depsgraph_get()
     for i, op in enumerate(OPS):
         res = results[op]
         shown = bpy.data.meshes.new_from_object(res.evaluated_get(deps))
-        # the boolean output carries the operands' (empty) material slots;
-        # start clean so every face takes the finish below
-        shown.materials.clear()
-        shown.polygons.foreach_set("material_index", [0] * len(shown.polygons))
-        ob = add(f"{op.title()}Shown", shown, finishes[op], res.matrix_world.copy())
-        bev = ob.modifiers.new("MachinedChamfer", 'BEVEL')
-        bev.width = 0.012
+        ob = bpy.data.objects.new(f"{op.title()}Shown", shown)
+        ob.matrix_world = res.matrix_world.copy()
+        scene.collection.objects.link(ob)
+        parts.append(ob)
+        bev = ob.modifiers.new("PlanedArris", 'BEVEL')
+        bev.width = 0.022
         bev.segments = 3
         bev.limit_method = 'ANGLE'
         bev.harden_normals = True
         res.hide_render = True
         mw = frame(i)
-        boxes = {'A': (A_LO, A_HI), 'B': (B_LO, B_HI)}
-        for key in GHOSTS[op]:
-            # grown 2 / 4 mm so no ghost face is coplanar with the result or
-            # with the other ghost (their top faces share z = 2)
-            lo, hi = grown(*boxes[key], 0.002 if key == 'A' else 0.004)
-            add(f"{op.title()}Ghost{key}", box_mesh(f"{op.title()}Ghost{key}", lo, hi),
-                ghost[key], mw)
         for key in OUTLINES[op]:
-            lo, hi = grown(*boxes[key], 0.006 if key == 'A' else 0.010)
-            add(f"{op.title()}Outline{key}",
-                tube_mesh(f"{op.title()}Outline{key}", box_edges(lo, hi, mw),
-                          0.009 if key == 'A' else 0.011),
-                steel if key == 'A' else amber)
+            if key == 'TAIL':   # the union swallows the tail: scribe it on the coplanar top
+                edges = [(mw @ Vector((*p, TOP)), mw @ Vector((*q, TOP)))
+                         for p, q in zip(B_POLY, B_POLY[1:] + B_POLY[:1])]
+            elif key == 'A':
+                edges = prism_edges(A_POLY, 0.0, TOP, mw)
+            else:
+                edges = prism_edges(B_POLY, LAP, TOP, mw)
+            add(f"{op.title()}Outline{key}", tube_mesh(f"{op.title()}Outline{key}", edges, 0.016), amber)
 
-    half_x, half_y, top, depth = SPACING + 2.0, 2.75, -0.004, 0.22
+    half_x, half_y, top, depth = SPACING + 2.15, 2.75, -0.004, 0.22
     plinth = add("Plinth", box_mesh("Plinth", (-half_x, -half_y, top - depth),
-                                    (half_x, half_y, top)), walnut)
+                                    (half_x, half_y, top)), slate)
     bev = plinth.modifiers.new("Chamfer", 'BEVEL')
     bev.width = 0.035
     bev.segments = 3
@@ -443,7 +427,7 @@ def render_still(results, cutters, path, engine):
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.021, 0.025, 1.0)
     scene.world = world
 
-    centre = Vector((0.0, -0.4, 0.9))
+    centre = Vector((0.0, -0.25, 0.35))
 
     def light(name, loc, energy, size, col, aim):
         ld = bpy.data.lights.new(name, 'AREA')
@@ -464,7 +448,7 @@ def render_still(results, cutters, path, engine):
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.lens = 50.0
     cam = bpy.data.objects.new("Cam", cam_data)
-    cam.location = (3.0, -21.3, 10.8)
+    cam.location = (0.9, -18.6, 12.2)
     scene.collection.objects.link(cam)
     aim = bpy.data.objects.new("Aim", None)
     aim.location = centre

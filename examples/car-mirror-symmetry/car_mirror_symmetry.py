@@ -1,4 +1,4 @@
-"""A stylized hatchback built as one half and completed by the Mirror modifier
+"""A 1960s-style city car built as one half and completed by the Mirror modifier
 — a runnable example.
 
 Witnesses the Mirror + depsgraph contract from depsgraph-and-evaluated-data:
@@ -7,7 +7,7 @@ carries the mirrored whole. Closed forms: evaluated vertex count is exactly
 2n - c (c = welded centerline verts), every evaluated vertex has an exact
 partner at negated X, the merge threshold actually welds (no doubled
 centerline), the evaluated shell is watertight with Euler characteristic 2,
-and every separate part (wheels, lamps, grille, mirrors, handles) mirrors about
+and every separate part (wheels, lamps, bumpers, grille, mirrors, handles) mirrors about
 an object origin sitting ON the symmetry plane. Failure is dramatically
 visible: a car with one side missing.
 
@@ -32,21 +32,23 @@ from mathutils.bvhtree import BVHTree
 # (p12). Station Ys are placed, not sampled: every panel edge the design
 # needs (arch openings, cowl, B-pillar, roof end, hatch base) is a station.
 RING = 13
-AXLES = (-1.22, 1.22)          # front / rear axle Y
-TIRE_R = 0.33                  # axle height == tire radius: wheels rest on z=0
-ARCH_R = 0.40                  # wheel-arch opening radius about the axle
-Y_NOSE, Y_TAIL = -1.95, 1.90
-Y_COWL, Y_ROOF0 = -0.60, 0.02  # windshield base / top
-Y_ROOF1, Y_HATCH = 1.30, 1.78  # roof end / hatch-glass base
-Y_BPILLAR = (0.18, 0.30)
-Y_CPILLAR = 1.05
+# Proportions of a small 1960s city car: 3.3 m long, 1.5 m wide, 1.4 m tall.
+AXLES = (-1.08, 1.05)          # front / rear axle Y
+TIRE_R = 0.29                  # axle height == tire radius: wheels rest on z=0
+ARCH_R = 0.345                 # wheel-arch opening radius about the axle
+Y_NOSE, Y_TAIL = -1.66, 1.62
+Y_COWL, Y_ROOF0 = -0.62, -0.20 # windshield base / top
+Y_ROOF1 = round(AXLES[1] - ARCH_R * math.cos(math.pi * 5 / 12), 4)   # on an arch station
+Y_HATCH = 1.47                 # hatch-glass base
+Y_BPILLAR = (0.24, 0.31)
+Y_CPILLAR = round(AXLES[1] - ARCH_R * math.cos(math.pi * 3 / 12), 4)
 
 
 def _stations():
-    ys = {Y_NOSE, -1.93, -1.89, -1.83, -1.71,               # rounded nose
-          -0.70, Y_COWL, -0.44, -0.28, -0.13, Y_ROOF0,       # windshield
-          Y_BPILLAR[0], Y_BPILLAR[1], 0.50, 0.70, Y_CPILLAR,
-          Y_ROOF1, 1.74, Y_HATCH, 1.83, 1.87, Y_TAIL}        # hatch + tail
+    ys = {Y_NOSE, -1.65, -1.62, -1.57, -1.51,                # rounded nose
+          Y_COWL, -0.52, -0.42, -0.31, Y_ROOF0,              # windshield
+          -0.08, 0.08, Y_BPILLAR[0], Y_BPILLAR[1], 0.44, 0.56,
+          Y_HATCH, 1.53, 1.58, 1.61, Y_TAIL}                 # hatch + tail
     for a in AXLES:                                          # arch openings
         ys.add(round(a - ARCH_R - 0.03, 4))
         ys.add(round(a + ARCH_R + 0.03, 4))
@@ -56,27 +58,27 @@ def _stations():
 
 
 STATION_Y = _stations()
-N_ST = len(STATION_Y)                            # 52
-N_BODY = N_ST * RING                             # 676
-F_BODY = (N_ST - 1) * (RING - 1) + 2             # 612 quads + 2 caps
+N_ST = len(STATION_Y)                            # 51
+N_BODY = N_ST * RING                             # N_ST * 13
+F_BODY = (N_ST - 1) * (RING - 1) + 2             # quads + 2 caps
 E_BODY = (N_ST * (RING - 1)                      # ring edges
           + (N_ST - 1) * RING                    # longitudinal edges
           + 2)                                   # cap closing edges
-CENTERLINE = N_ST * 2                            # p0 + p12 per station: 104
+CENTERLINE = N_ST * 2                            # p0 + p12 per station
 
-WHEEL_SEG = 30                 # 5 spokes x 6 segments
-WHEEL_RINGS = [                # (x, radius): tire bead -> tread -> rim -> hub cap
-    (0.600, 0.200), (0.605, 0.285), (0.625, 0.322), (0.660, 0.330),
-    (0.840, 0.330), (0.865, 0.322), (0.882, 0.290), (0.886, 0.238),
-    (0.880, 0.224), (0.868, 0.206), (0.868, 0.086), (0.874, 0.064),
-    (0.882, 0.040),
+WHEEL_SEG = 40
+WHEEL_RINGS = [                # (x, radius): tire bead -> tread -> whitewall -> steel rim -> hub cap
+    (0.550, 0.170), (0.553, 0.250), (0.566, 0.281), (0.590, 0.290),
+    (0.688, 0.290), (0.710, 0.281), (0.722, 0.256), (0.727, 0.236),
+    (0.727, 0.212), (0.722, 0.196), (0.728, 0.190), (0.726, 0.182),
+    (0.700, 0.170), (0.692, 0.128), (0.700, 0.118), (0.722, 0.108),
+    (0.738, 0.080), (0.746, 0.044), (0.748, 0.016),
 ]
-DISH_RINGS = (9, 10)           # rings whose gap verts recess to form spokes
-DISH_GAP_X = 0.820
-N_WHEEL = len(WHEEL_RINGS) * WHEEL_SEG           # 390
+WHEEL_BANDS = ["Tire"] * 7 + ["Whitewall"] + ["Tire"] + ["Chrome"] * 2 + ["Rim"] * 3 + ["Chrome"] * 4
+N_WHEEL = len(WHEEL_RINGS) * WHEEL_SEG           # 760
 F_WHEEL = (len(WHEEL_RINGS) - 1) * WHEEL_SEG + 1 # strips + hubcap ngon
 
-POD_P = 16                     # profile points per pod ring (lamps, grille, mirror)
+POD_P = 32                     # profile points per pod ring (lamps, grille, mirror)
 
 MERGE_THRESHOLD = 1.0e-3
 TOL_SYMM = 2.0e-5    # evaluated partner deviation (float32 storage; mirror copies exact)
@@ -84,7 +86,7 @@ TOL_BBOX = 1.0e-5    # |min.x + max.x| on the evaluated body
 TOL_PLANE = 1.0e-6   # |x| this small counts as on the symmetry plane
 
 MATERIALS = ("Paint", "Glass", "Trim", "Chrome", "Tire", "Rim",
-             "Headlamp", "Taillamp")
+             "Headlamp", "Taillamp", "RoofPaint", "Whitewall", "Amber")
 
 
 # --- profile functions (all closed-form in y) ------------------------------
@@ -120,34 +122,35 @@ def cabin(y):
 
 def half_ring(y):
     """One 13-point half cross-section at y, bottom centerline -> roof centerline."""
-    rn = min(_round((y - Y_NOSE) / 0.24), _round((Y_TAIL - y) / 0.16))
-    f = 0.70 + 0.30 * rn                     # plan-view corner rounding
-    br = 0.06 * (1.0 - rn)                   # bottom tucks up at the ends
-    td = 0.035 * (1.0 - rn)                  # top rolls down at the ends
-    flare = max(math.exp(-((y - a) / 0.42) ** 2) for a in AXLES)
-    w = (0.84 + 0.04 * flare) * f            # half width, flared over wheels
-    zbelt = _interp(y, [(-1.95, 0.74), (-1.60, 0.80), (-1.22, 0.84),
-                        (-0.60, 0.915), (0.50, 0.945), (1.30, 0.955),
-                        (1.90, 0.935)]) - td
-    ztop = (_interp(y, [(-1.95, 0.80), (-1.60, 0.86), (-1.00, 0.91),
-                        (-0.60, 0.965)]) if y < 0.5 else
-            _interp(y, [(1.30, 1.02), (1.78, 1.01), (1.90, 0.975)])) - td
-    zroof = _interp(y, [(-0.60, 1.32), (0.02, 1.34), (0.60, 1.36),
-                        (1.30, 1.33)])
-    crease = zbelt - 0.15
+    front, rear = _round((y - Y_NOSE) / 0.60), _round((Y_TAIL - y) / 0.42)
+    rn = min(front, rear)
+    f = 0.52 + 0.48 * rn                     # plan-view corner rounding
+    br = 0.07 * (1.0 - rn)                   # bottom tucks up at the ends
+    td = 0.10 * (1.0 - rn)                   # top rolls down at the ends
+    flare = max(math.exp(-((y - a) / 0.36) ** 2) for a in AXLES)
+    w = (0.715 + 0.045 * flare) * f          # half width, flared over wheels
+    zbelt = _interp(y, [(-1.66, 0.70), (-1.35, 0.75), (-1.08, 0.78),
+                        (-0.62, 0.820), (0.50, 0.835), (0.96, 0.835),
+                        (1.62, 0.79)]) - td
+    ztop = (_interp(y, [(-1.66, 0.80), (-1.35, 0.865), (-0.95, 0.905),
+                        (-0.62, 0.930)]) if y < 0.4 else
+            _interp(y, [(0.96, 0.95), (1.47, 0.925), (1.62, 0.86)])) - td
+    zroof = _interp(y, [(-0.62, 1.30), (-0.20, 1.355), (0.35, 1.385),
+                        (0.96, 1.345)])
+    crease = zbelt - 0.13
     zfloor = 0.20 + br
 
     d = min((abs(y - a) for a in AXLES))
     if d <= ARCH_R + 1e-9:                   # inside a wheel-arch opening
         za = TIRE_R + math.sqrt(max(0.0, ARCH_R ** 2 - d * d))
-        lower = [(0.50, za), (0.93 * w, za), (0.99 * w, za), (w, za + 0.06),
+        lower = [(0.60 * w, za), (0.93 * w, za), (0.99 * w, za), (w, za + 0.06),
                  (1.01 * w, max(crease, za + 0.10))]   # cladding flares out
     else:
-        lower = [(0.50, zfloor), (0.95 * w, 0.24 + br), (0.975 * w, 0.28 + br),
+        lower = [(0.60 * w, zfloor), (0.95 * w, 0.24 + br), (0.975 * w, 0.28 + br),
                  (0.975 * w, 0.36 + 0.5 * br), (1.01 * w, crease)]  # p5: character line
 
     c = cabin(y)
-    wr = 0.70 * w
+    wr = 0.735 * w
     cab = [(0.93 * w, zbelt + 0.03), (wr + 0.05, zroof - 0.09),
            (wr, zroof - 0.035), (0.80 * wr, zroof), (0.42 * wr, zroof + 0.018),
            (0.0, zroof + 0.022)]
@@ -250,6 +253,37 @@ def pod(name, center, normal, half_w, half_h, rings, band_mats, cap_mat,
     return ob, R * npts, (R - 1) * nfac + 2, (2 * R if split else 0)
 
 
+def bumper(name, path, half_h, bulge, mat):
+    """A rounded bar swept along ``path`` [(point, outward normal)], whose first
+    point lies on the plane. Its open end ring is welded by the Mirror: n =
+    P * 10, f = (P - 1) * 10 + 1, welds 10. Returns the pod() tuple."""
+    me = bpy.data.meshes.new(name + "Half")
+    bm = bmesh.new()
+    try:
+        rings = []
+        for i, (p, n) in enumerate(path):
+            shrink = 1.0 if i < len(path) - 1 else 0.45
+            rings.append([bm.verts.new((0.0 if i == 0 else p.x + n.x * bulge * shrink * math.cos(a),
+                                        p.y + n.y * bulge * shrink * math.cos(a),
+                                        p.z + half_h * shrink * math.sin(a)))
+                          for a in (2.0 * math.pi * s / 10 for s in range(10))])
+        for a, b in zip(rings, rings[1:]):
+            for s in range(10):
+                bm.faces.new((a[s], a[(s + 1) % 10], b[(s + 1) % 10], b[s]))
+        end = bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if end.normal.dot(path[-1][0] - path[-2][0]) < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        for f in bm.faces:
+            f.material_index = MATERIALS.index(mat)
+        bm.to_mesh(me)
+    finally:
+        bm.free()
+    for m in MATERIALS:
+        me.materials.append(bpy.data.materials[m])
+    return _link_mirrored(name, me), len(path) * 10, (len(path) - 1) * 10 + 1, 10
+
+
 def build_car():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for m in MATERIALS:  # exist in both modes (slot layout is part of the scene)
@@ -316,10 +350,8 @@ def build_car():
             for j, (x, r) in enumerate(WHEEL_RINGS):
                 ring = []
                 for s in range(WHEEL_SEG):
-                    gap = j in DISH_RINGS and s % 6 in (3, 4, 5)
                     a = 2.0 * math.pi * s / WHEEL_SEG
-                    ring.append(bm.verts.new((DISH_GAP_X if gap else x,
-                                              r * math.cos(a), r * math.sin(a))))
+                    ring.append(bm.verts.new((x, r * math.cos(a), r * math.sin(a))))
                 wr.append(ring)
             strips = []
             for j in range(len(WHEEL_RINGS) - 1):
@@ -327,14 +359,9 @@ def build_car():
                     f = bm.faces.new((wr[j][s], wr[j][(s + 1) % WHEEL_SEG],
                                       wr[j + 1][(s + 1) % WHEEL_SEG], wr[j + 1][s]))
                     strips.append(f)
-                    if j <= 6:
-                        f.material_index = MATERIALS.index("Tire")
-                    elif 8 <= j <= 10 and s % 6 in (3, 4):
-                        f.material_index = MATERIALS.index("Trim")   # spoke gaps
-                    else:
-                        f.material_index = MATERIALS.index("Rim")
+                    f.material_index = MATERIALS.index(WHEEL_BANDS[j])
             hub = bm.faces.new(wr[-1])
-            hub.material_index = MATERIALS.index("Rim")
+            hub.material_index = MATERIALS.index("Chrome")
             # tread faces point away from the axle; hub cap faces +X
             t = strips[3 * WHEEL_SEG]
             c = t.calc_center_median()
@@ -354,35 +381,55 @@ def build_car():
 
     M = MATERIALS.index
     # -- lamps, grille, door mirror: pods seated on the skin, origins on plane
-    hx, hz = 0.42, 0.645
+    hx, hz = 0.485, 0.635
     mirrored.append(pod(
-        "Headlamp", (hx, skin_y(hx, hz), hz), (0.28, -1.0, 0.06), 0.165, 0.054,
-        [(1.0, -0.06), (1.0, 0.016), (0.86, 0.022), (0.50, 0.030)],
-        [M("Trim"), M("Chrome"), M("Chrome")], M("Headlamp"), expo=3.2))
-    gz = 0.44
-    mirrored.append(pod(   # split pod: authored half, welded whole on the plane
-        "Grille", (0.0, skin_y(0.15, gz), gz), (0.0, -1.0, 0.0), 0.31, 0.085,
-        [(1.0, -0.05), (1.0, 0.022), (0.90, 0.022), (0.90, 0.006)],
-        [M("Trim"), M("Chrome"), M("Trim")], M("Trim"), expo=5.0, split=True))
-    tx, tz = 0.50, 0.84
+        "Headlamp", (hx, skin_y(hx, hz) + 0.042, hz), (0.16, -1.0, 0.05), 0.112, 0.112,
+        [(1.04, -0.14), (1.0, 0.040), (0.97, 0.062), (0.88, 0.066), (0.84, 0.054), (0.60, 0.080), (0.28, 0.092)],
+        [M("Paint"), M("Chrome"), M("Chrome"), M("Chrome"), M("Headlamp"), M("Headlamp")], M("Headlamp"), expo=2.0))
+    ix, iz = 0.50, 0.475
     mirrored.append(pod(
-        "Taillamp", (tx, skin_y(tx, tz, front=False), tz), (0.30, 1.0, 0.0),
-        0.15, 0.055,
-        [(1.0, -0.05), (1.0, 0.012), (0.90, 0.018)],
-        [M("Trim"), M("Chrome")], M("Taillamp")))
+        "Indicator", (ix, skin_y(ix, iz), iz), (0.28, -1.0, 0.0), 0.046, 0.030,
+        [(1.0, -0.04), (1.0, 0.012), (0.84, 0.016), (0.60, 0.028)],
+        [M("Chrome"), M("Chrome"), M("Amber")], M("Amber"), expo=2.0))
+    mirrored.append(pod(       # the dark mouth the three bars cross
+        "GrilleMouth", (0.0, skin_y(0.10, 0.594), 0.594), (0.0, -1.0, 0.0), 0.285, 0.082,
+        [(1.0, -0.06), (1.0, 0.004), (0.95, 0.010), (0.90, 0.003)],
+        [M("Chrome"), M("Chrome"), M("Trim")], M("Trim"), expo=3.0, split=True))
+    for name, gz, hw in (("GrilleTop", 0.640, 0.262), ("Grille", 0.594, 0.250), ("GrilleLow", 0.548, 0.232)):
+        mirrored.append(pod(   # split pods: authored halves, welded whole on the plane
+            name, (0.0, skin_y(0.10, gz), gz), (0.0, -1.0, 0.0), hw, 0.013,
+            [(1.0, -0.05), (1.0, 0.010), (0.94, 0.018), (0.80, 0.021)],
+            [M("Chrome"), M("Chrome"), M("Chrome")], M("Chrome"), expo=3.0, split=True))
+    for name, front, bz in (("BumperFront", True, 0.365), ("BumperRear", False, 0.385)):
+        out, path = (-1.0 if front else 1.0), []
+        for k in range(13):                  # follow the skin from the plane outward
+            x = 0.64 * k / 12
+            y0, y1 = (skin_y(max(x, 0.01) + dx, bz, front) for dx in (0.0, 0.012))
+            n = Vector((abs(y1 - y0), out * 0.012, 0.0)).normalized() if k else Vector((0.0, out, 0.0))
+            path.append((Vector((x, y0, bz)) + n * 0.050, n))
+        mirrored.append(bumper(name, path, 0.052, 0.024, "Chrome"))
+    ox, oz = 0.27, 0.365
+    mirrored.append(pod(       # overrider: the upright horn on the front bumper
+        "Overrider", (ox, skin_y(ox, oz) - 0.060, oz + 0.012), (0.0, -1.0, 0.0), 0.022, 0.082,
+        [(1.0, -0.03), (1.0, 0.022), (0.78, 0.034), (0.40, 0.040)],
+        [M("Chrome"), M("Chrome"), M("Chrome")], M("Chrome"), expo=2.6))
+    tx, tz = 0.50, 0.66
+    mirrored.append(pod(
+        "Taillamp", (tx, skin_y(tx, tz, front=False), tz), (0.30, 1.0, 0.0), 0.050, 0.088,
+        [(1.0, -0.05), (1.0, 0.016), (0.88, 0.022), (0.55, 0.034)],
+        [M("Chrome"), M("Chrome"), M("Taillamp")], M("Taillamp"), expo=2.4))
     my = -0.46
-    mz = half_ring(my)[6][2] + 0.075
+    mz = half_ring(my)[6][2] + 0.070
     mirrored.append(pod(
-        "DoorMirror", (0.76, my, mz), (1.0, 0.0, 0.0), 0.040, 0.026,
-        [(1.0, 0.0), (1.0, 0.09), (1.9, 0.11), (2.1, 0.20), (1.6, 0.235)],
-        [M("Trim"), M("Trim"), M("Paint"), M("Paint")], M("Paint"),
-        expo=2.6))
-    for name, hy in (("DoorHandleFront", 0.02), ("DoorHandleRear", 0.66)):
-        hz = half_ring(hy)[5][2] + 0.035    # just under the character line
-        mirrored.append(pod(
-            name, (skin_x(hy, hz), hy, hz), (1.0, 0.0, 0.0), 0.075, 0.016,
-            [(1.0, -0.02), (1.0, 0.010), (0.8, 0.016)],
-            [M("Trim"), M("Chrome")], M("Chrome"), up=(0.0, 0.0, 1.0)))
+        "DoorMirror", (skin_x(my, mz - 0.05) - 0.045, my, mz), (1.0, 0.0, 0.25), 0.050, 0.040,
+        [(0.16, 0.0), (0.16, 0.085), (0.85, 0.105), (1.0, 0.130), (0.80, 0.165), (0.35, 0.185)],
+        [M("Chrome")] * 5, M("Chrome"), expo=2.0))
+    hy = 0.14
+    hz = half_ring(hy)[5][2] + 0.030    # just under the character line
+    mirrored.append(pod(
+        "DoorHandle", (skin_x(hy, hz), hy, hz), (1.0, 0.0, 0.0), 0.062, 0.011,
+        [(1.0, -0.02), (1.0, 0.014), (0.9, 0.024), (0.6, 0.028)],
+        [M("Chrome")] * 3, M("Chrome"), up=(0.0, 0.0, 1.0), expo=3.0))
 
     return {"body": body, "mirrored": mirrored}
 
@@ -394,8 +441,7 @@ def _assign_body_materials(body):
     B-pillar interrupts it, paint C-pillar ends it); the drip rail above it
     is trim and becomes the A-pillar through the windshield; the roof bands
     are glass exactly where the cabin factor ramps (windshield, hatch)."""
-    PAINT, GLASS, TRIM, CHROME = (MATERIALS.index(m)
-                                  for m in ("Paint", "Glass", "Trim", "Chrome"))
+    PAINT, GLASS, TRIM, CHROME, ROOF = (MATERIALS.index(m) for m in ("Paint", "Glass", "Trim", "Chrome", "RoofPaint"))
     # foreach-exempt: per-face material from the face's ring/station index
     for poly in body.data.polygons:
         i, k = divmod(poly.index, RING - 1)
@@ -411,12 +457,19 @@ def _assign_body_materials(body):
             poly.material_index = CHROME     # window-sill strip under the side glass
         elif k == 7 and cab and ym < Y_CPILLAR:
             in_b = Y_BPILLAR[0] <= ym <= Y_BPILLAR[1]
-            poly.material_index = TRIM if in_b else GLASS
+            if y1 <= -0.42:
+                poly.material_index = TRIM   # sail panel behind the door mirror
+                continue
+            poly.material_index = ROOF if in_b else GLASS
         elif k == 8 and cab and ym < Y_CPILLAR:
-            poly.material_index = TRIM       # drip rail / A-pillar
+            poly.material_index = ROOF       # drip rail / A-pillar
+        elif k in (7, 8) and cab and ym >= Y_CPILLAR:
+            poly.material_index = ROOF       # rear pillar
         elif k >= 9 and (Y_COWL <= y0 and y1 <= Y_ROOF0
                          or Y_ROOF1 <= y0 and y1 <= Y_HATCH):
             poly.material_index = GLASS      # windshield / hatch glass
+        elif k >= 8 and cab:
+            poly.material_index = ROOF
         else:
             poly.material_index = PAINT
 
@@ -585,6 +638,52 @@ def check(objs, no_mirror=False):
     return 0
 
 
+def _panel_seams(mat):
+    """Door and bonnet shut lines, drawn in the enamel: object-space distances
+    to a few lines, darkened and grooved. Render only; the loft stays the
+    closed form the check counts."""
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    nrm = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Normal"], nrm.inputs["Vector"])
+
+    def m(op, a, b=None):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            elif v is not None:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs["Value"]
+
+    ax, y, z = m("ABSOLUTE", sep.outputs["X"]), sep.outputs["Y"], sep.outputs["Z"]
+    flank = m("GREATER_THAN", m("ABSOLUTE", nrm.outputs["X"]), 0.62)
+    top = m("GREATER_THAN", nrm.outputs["Z"], 0.35)
+
+    def line(coord, at, half=0.0045):
+        return m("LESS_THAN", m("ABSOLUTE", m("SUBTRACT", coord, at)), half)
+
+    def span(coord, lo, hi):
+        return m("MULTIPLY", m("GREATER_THAN", coord, lo), m("LESS_THAN", coord, hi))
+
+    doors = m("MULTIPLY", m("MAXIMUM", line(y, -0.56), line(y, 0.275)), m("GREATER_THAN", z, 0.335))
+    doors = m("MAXIMUM", doors, m("MULTIPLY", line(z, 0.335), span(y, -0.56, 0.275)))
+    bonnet = m("MULTIPLY", line(ax, 0.475), span(y, -1.40, -0.66))
+    bonnet = m("MAXIMUM", bonnet, m("MULTIPLY", line(y, -0.66), m("LESS_THAN", ax, 0.475)))
+    bonnet = m("MAXIMUM", bonnet, m("MULTIPLY", line(y, -1.40), m("LESS_THAN", ax, 0.475)))
+    seam = m("MAXIMUM", m("MULTIPLY", doors, flank), m("MULTIPLY", bonnet, top))
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(seam, mix.inputs[0])
+    mix.inputs[6].default_value = bsdf.inputs["Base Color"].default_value
+    mix.inputs[7].default_value = (0.004, 0.008, 0.009, 1.0)
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
+
 def _finish_materials():
     def principled(name):
         m = bpy.data.materials[name]
@@ -592,13 +691,25 @@ def _finish_materials():
             m.use_nodes = True
         return m.node_tree.nodes["Principled BSDF"]
     p = principled("Paint")
-    # candy red over a faint metallic base, under a glassy clear coat: the coat
-    # carries the crisp strip-light streaks that describe the body's curvature
-    p.inputs["Base Color"].default_value = (0.46, 0.012, 0.018, 1.0)
-    p.inputs["Metallic"].default_value = 0.25
+    # solid enamel under a clear coat, as on a small car of the period; the coat
+    # carries the strip-light streaks that describe the body's curvature
+    p.inputs["Base Color"].default_value = (0.035, 0.215, 0.235, 1.0)
+    p.inputs["Metallic"].default_value = 0.0
     p.inputs["Roughness"].default_value = 0.34
     p.inputs["Coat Weight"].default_value = 0.7
     p.inputs["Coat Roughness"].default_value = 0.10
+    _panel_seams(bpy.data.materials["Paint"])
+    cream = principled("RoofPaint")
+    cream.inputs["Base Color"].default_value = (0.74, 0.67, 0.52, 1.0)
+    cream.inputs["Roughness"].default_value = 0.36
+    cream.inputs["Coat Weight"].default_value = 0.6
+    cream.inputs["Coat Roughness"].default_value = 0.12
+    white = principled("Whitewall")
+    white.inputs["Base Color"].default_value = (0.70, 0.67, 0.60, 1.0)
+    white.inputs["Roughness"].default_value = 0.6
+    amber = principled("Amber")
+    amber.inputs["Base Color"].default_value = (0.80, 0.24, 0.01, 1.0)
+    amber.inputs["Roughness"].default_value = 0.12
     g = principled("Glass")
     # opaque dark dielectric, glossy (metallic glass mirrors the key across
     # the whole windshield as a hot slab). On a near-black stage there is
@@ -662,17 +773,33 @@ def _finish_materials():
     tn.links.new(math_node('MULTIPLY', groove, tread_face), bump.inputs["Height"])
     tn.links.new(bump.outputs["Normal"], tire.inputs["Normal"])
     rim = principled("Rim")
-    # machined alloy: bright, slightly brushed, so the five spokes read
-    # against the dark spoke gaps even in the thumbnail
-    # (half metallic: a full metal on a near-black stage mirrors the black)
-    rim.inputs["Base Color"].default_value = (0.70, 0.71, 0.74, 1.0)
-    rim.inputs["Metallic"].default_value = 0.5
+    # pressed steel, painted to match the roof
+    rim.inputs["Base Color"].default_value = (0.74, 0.67, 0.52, 1.0)
+    rim.inputs["Metallic"].default_value = 0.0
     rim.inputs["Roughness"].default_value = 0.26
     head = principled("Headlamp")
     head.inputs["Base Color"].default_value = (0.8, 0.84, 0.9, 1.0)
     head.inputs["Roughness"].default_value = 0.1
-    head.inputs["Emission Color"].default_value = (0.95, 0.97, 1.0, 1.0)
-    head.inputs["Emission Strength"].default_value = 0.6
+    head.inputs["Emission Color"].default_value = (1.0, 0.96, 0.88, 1.0)
+    head.inputs["Emission Strength"].default_value = 0.12
+    head.inputs["Coat Weight"].default_value = 1.0
+    # moulded flutes of a sealed-beam lens: vertical ribs, in tone and bump
+    hn = bpy.data.materials["Headlamp"].node_tree
+    hc = hn.nodes.new("ShaderNodeTexCoord")
+    ribs = hn.nodes.new("ShaderNodeTexWave")
+    ribs.bands_direction = 'X'
+    ribs.inputs["Scale"].default_value = 26.0
+    hn.links.new(hc.outputs["Object"], ribs.inputs["Vector"])
+    tone = hn.nodes.new("ShaderNodeValToRGB")
+    tone.color_ramp.elements[0].color = (0.30, 0.33, 0.37, 1.0)
+    tone.color_ramp.elements[1].color = (0.74, 0.77, 0.80, 1.0)
+    hn.links.new(ribs.outputs["Color"], tone.inputs["Fac"])
+    hn.links.new(tone.outputs["Color"], head.inputs["Base Color"])
+    hb = hn.nodes.new("ShaderNodeBump")
+    hb.inputs["Strength"].default_value = 0.5
+    hb.inputs["Distance"].default_value = 0.004
+    hn.links.new(ribs.outputs["Color"], hb.inputs["Height"])
+    hn.links.new(hb.outputs["Normal"], head.inputs["Normal"])
     tail = principled("Taillamp")
     tail.inputs["Base Color"].default_value = (0.35, 0.01, 0.012, 1.0)
     tail.inputs["Roughness"].default_value = 0.12
@@ -819,14 +946,14 @@ def render_still(objs, path, engine):
     light("Wedge", (2.5, 5.5, 4.0), 520.0, 6.0, (1.0, 0.72, 0.45), (-68, 0, 190))
 
     aim = bpy.data.objects.new("Aim", None)
-    aim.location = (0.0, -0.3, 0.62)
+    aim.location = (0.0, -0.10, 0.62)
     scene.collection.objects.link(aim)
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.lens = 54.0
     cam = bpy.data.objects.new("Cam", cam_data)
     # On the key's side (-X), high enough to look down the hood centerline so
     # both halves — both headlamps, both A-pillars, both wheels — read.
-    cam.location = (-4.3, -5.6, 2.7)
+    cam.location = (-4.0, -5.0, 2.05)
     scene.collection.objects.link(cam)
     track = cam.constraints.new('TRACK_TO')  # data API, not bpy.ops (damped-track-aim)
     track.target = aim

@@ -16,10 +16,10 @@
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Four renders from the examples gallery: a red low-poly hatchback, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
-  <meta name="twitter:image:alt" content="Four renders from the examples gallery: a red low-poly hatchback, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta name="twitter:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="Examples and Showcase — Blender Developer Tools" />
   <meta name="twitter:description" content="Runnable Blender Python examples, each run headless on Blender 5.2 LTS and 4.5 LTS in CI, so every render reflects code that actually runs — shown beside budget-conformance showcase props." />
@@ -62,13 +62,14 @@
     <h1>Examples and Showcase</h1>
     <p>Runnable Blender Python examples, each run headless on Blender 5.2 LTS and 4.5 LTS in CI, so every render reflects code that actually runs — shown beside budget-conformance showcase props.</p>
     <details class="check-only" id="check-only">
-      <summary>56 rendered &middot; 13 check-only examples (data contracts with nothing to see)</summary>
+      <summary>61 rendered &middot; 14 check-only examples (data contracts with nothing to see)</summary>
       <div>
         A check-only example asserts a fact no render can show, such as a datablock name,
         an RNA attribute, a post-exit sidecar or a topology count. It runs in the same
         smoke workflow on every PR, with its own falsifier; its source is on GitHub.
         <ul>
           <li><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/addon-register-lifecycle/">addon-register-lifecycle</a>: Check-only witness for the first things every add-on author writes.</li>
+          <li><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/asset-library-publish/">asset-library-publish</a>: Publish objects as an asset library with catalogs, headless, then read the library back.</li>
           <li><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/coincident-vert-weld/">coincident-vert-weld</a>: Synthesizes two cubes occupying the same space as one mesh, then asserts the duplicates exist before asserting they cross glTF export.</li>
           <li><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/eval-mesh-datablock-name/">eval-mesh-datablock-name</a>: Pathology witness for the 5.2 change in <code>Object.evaluated_get(depsgraph).data.name</code>.</li>
           <li><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/exit-pre-sidecar/">exit-pre-sidecar</a>: <code>bpy.app.handlers.exit_pre</code> writes <code>$BDT_SMOKE_SIDECAR</code> as Blender dies.</li>
@@ -131,34 +132,34 @@
       <div class="chips" id="chips" role="toolbar" aria-label="Filter by topic (combine several)">
         <button class="chip active" data-tag="" type="button" aria-pressed="true">All</button>
         <button class="chip" data-tag="alpha" type="button" aria-pressed="false">alpha <span class="n">1</span></button>
-        <button class="chip" data-tag="animation" type="button" aria-pressed="false">animation <span class="n">3</span></button>
-        <button class="chip" data-tag="armature" type="button" aria-pressed="false">armature <span class="n">3</span></button>
+        <button class="chip" data-tag="animation" type="button" aria-pressed="false">animation <span class="n">5</span></button>
+        <button class="chip" data-tag="armature" type="button" aria-pressed="false">armature <span class="n">4</span></button>
         <button class="chip" data-tag="attributes" type="button" aria-pressed="false">attributes <span class="n">5</span></button>
         <button class="chip" data-tag="bevel" type="button" aria-pressed="false">bevel <span class="n">1</span></button>
         <button class="chip" data-tag="bmesh" type="button" aria-pressed="false">bmesh <span class="n">7</span></button>
         <button class="chip" data-tag="compositor" type="button" aria-pressed="false">compositor <span class="n">1</span></button>
-        <button class="chip" data-tag="constraints" type="button" aria-pressed="false">constraints <span class="n">1</span></button>
+        <button class="chip" data-tag="constraints" type="button" aria-pressed="false">constraints <span class="n">2</span></button>
         <button class="chip" data-tag="context" type="button" aria-pressed="false">context <span class="n">2</span></button>
-        <button class="chip" data-tag="curves" type="button" aria-pressed="false">curves <span class="n">2</span></button>
-        <button class="chip" data-tag="depsgraph" type="button" aria-pressed="false">depsgraph <span class="n">10</span></button>
+        <button class="chip" data-tag="curves" type="button" aria-pressed="false">curves <span class="n">3</span></button>
+        <button class="chip" data-tag="depsgraph" type="button" aria-pressed="false">depsgraph <span class="n">14</span></button>
         <button class="chip" data-tag="drivers" type="button" aria-pressed="false">drivers <span class="n">1</span></button>
         <button class="chip" data-tag="export" type="button" aria-pressed="false">export <span class="n">85</span></button>
         <button class="chip" data-tag="game-pipeline" type="button" aria-pressed="false">game-pipeline <span class="n">7</span></button>
-        <button class="chip" data-tag="geometry-nodes" type="button" aria-pressed="false">geometry-nodes <span class="n">6</span></button>
+        <button class="chip" data-tag="geometry-nodes" type="button" aria-pressed="false">geometry-nodes <span class="n">7</span></button>
         <button class="chip" data-tag="grease-pencil" type="button" aria-pressed="false">grease-pencil <span class="n">2</span></button>
         <button class="chip" data-tag="images" type="button" aria-pressed="false">images <span class="n">2</span></button>
-        <button class="chip" data-tag="instancing" type="button" aria-pressed="false">instancing <span class="n">3</span></button>
+        <button class="chip" data-tag="instancing" type="button" aria-pressed="false">instancing <span class="n">4</span></button>
         <button class="chip" data-tag="line-art" type="button" aria-pressed="false">line-art <span class="n">1</span></button>
-        <button class="chip" data-tag="materials" type="button" aria-pressed="false">materials <span class="n">5</span></button>
-        <button class="chip" data-tag="mesh" type="button" aria-pressed="false">mesh <span class="n">101</span></button>
-        <button class="chip" data-tag="modifiers" type="button" aria-pressed="false">modifiers <span class="n">6</span></button>
+        <button class="chip" data-tag="materials" type="button" aria-pressed="false">materials <span class="n">7</span></button>
+        <button class="chip" data-tag="mesh" type="button" aria-pressed="false">mesh <span class="n">104</span></button>
+        <button class="chip" data-tag="modifiers" type="button" aria-pressed="false">modifiers <span class="n">7</span></button>
         <button class="chip" data-tag="node-groups" type="button" aria-pressed="false">node-groups <span class="n">1</span></button>
         <button class="chip" data-tag="objects" type="button" aria-pressed="false">objects <span class="n">3</span></button>
         <button class="chip" data-tag="operators" type="button" aria-pressed="false">operators <span class="n">1</span></button>
         <button class="chip" data-tag="parenting" type="button" aria-pressed="false">parenting <span class="n">1</span></button>
         <button class="chip" data-tag="performance" type="button" aria-pressed="false">performance <span class="n">2</span></button>
         <button class="chip" data-tag="properties" type="button" aria-pressed="false">properties <span class="n">1</span></button>
-        <button class="chip" data-tag="rendering" type="button" aria-pressed="false">rendering <span class="n">12</span></button>
+        <button class="chip" data-tag="rendering" type="button" aria-pressed="false">rendering <span class="n">13</span></button>
         <button class="chip" data-tag="sequencer" type="button" aria-pressed="false">sequencer <span class="n">2</span></button>
         <button class="chip" data-tag="shape-keys" type="button" aria-pressed="false">shape-keys <span class="n">1</span></button>
         <button class="chip" data-tag="sky" type="button" aria-pressed="false">sky <span class="n">1</span></button>
@@ -170,7 +171,7 @@
       </div>
     </div>
   </div>
-  <p class="count results" id="count" role="status" aria-live="polite">56 examples, 80 showcase pieces</p>
+  <p class="count results" id="count" role="status" aria-live="polite">61 examples, 80 showcase pieces</p>
   <main id="main">
     <div class="grid" id="grid">
       <article class="card" data-tags="materials rendering" data-kind="examples" data-name="swatch-grid" data-search="swatch grid swatch-grid procedural principled materials — metal and dielectric, the emission pattern, and the cross-version set_specular shim. materials rendering ">
@@ -641,14 +642,14 @@
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
-      <article class="card" data-tags="modifiers depsgraph" data-kind="examples" data-name="car-mirror-symmetry" data-search="car mirror symmetry car-mirror-symmetry a stylized hatchback lofted as one half (52 stations, 13-point rings) and completed by the mirror modifier, evaluated through the depsgraph. wheels, lamps, grille, door mirrors and handles mirror about object origins parked on the symmetry plane; the grille is authored as a half and welded on it. modifiers depsgraph ">
+      <article class="card" data-tags="modifiers depsgraph" data-kind="examples" data-name="car-mirror-symmetry" data-search="car mirror symmetry car-mirror-symmetry a 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the mirror modifier, evaluated through the depsgraph. wheels, lamps, grille and bumpers mirror about object origins parked on the symmetry plane; grille and bumpers are authored as halves and welded on it. modifiers depsgraph ">
         <div class="card-media">
-          <img src="assets/car-mirror-symmetry-hero-640.webp" srcset="assets/car-mirror-symmetry-hero-640.webp 640w, assets/car-mirror-symmetry-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A smooth candy-red hatchback in front three-quarter view with tinted glass, a chrome sill, five-spoke alloy wheels, and matched headlamps and mirrors either side of one centered grille." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/car-mirror-symmetry-hero-640.webp" srcset="assets/car-mirror-symmetry-hero-640.webp 640w, assets/car-mirror-symmetry-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A small teal 1960s-style car with a cream roof in front three-quarter view: round fluted headlamps, a three-bar grille, chrome bumper with overriders, and whitewall tires." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="car-mirror-symmetry/">Car Mirror Symmetry</a></h2>
           <p class="slug">car-mirror-symmetry</p>
-          <p class="teaches">A stylized hatchback lofted as one half (52 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph. Wheels, lamps, grille, door mirrors and handles mirror about object origins parked on the symmetry plane; the grille is authored as a half and welded on it.</p>
+          <p class="teaches">A 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph. Wheels, lamps, grille and bumpers mirror about object origins parked on the symmetry plane; grille and bumpers are authored as halves and welded on it.</p>
           <p class="witnesses"><span class="tag">witnesses</span> Mirror is a modifier, not applied data: the original keeps the authored half while the evaluated mesh is the welded, watertight, exactly symmetric whole.</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
@@ -749,15 +750,15 @@
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
-      <article class="card" data-tags="geometry-nodes" data-kind="examples" data-name="gn-zone-iterate" data-search="gn zone iterate gn-zone-iterate repeat zone and for each element only iterate after pair_with_output. evaluated cube counts follow 8 times (1+n) and 8 times p, not tree structure. geometry-nodes ">
+      <article class="card" data-tags="geometry-nodes" data-kind="examples" data-name="gn-zone-iterate" data-search="gn zone iterate gn-zone-iterate repeat zone and for each element only iterate after pair_with_output. a repeat zone couples toy wagons into a train and a for each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms. geometry-nodes ">
         <div class="card-media">
-          <img src="assets/gn-zone-iterate-hero-640.webp" srcset="assets/gn-zone-iterate-hero-640.webp 640w, assets/gn-zone-iterate-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Four chamfered blocks graded amber to red, evenly spaced on a walnut plinth by a Repeat zone, beside six teal-to-mint blocks threaded on a steel spindle by a For Each zone." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/gn-zone-iterate-hero-640.webp" srcset="assets/gn-zone-iterate-hero-640.webp 640w, assets/gn-zone-iterate-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A wooden toy train: a red engine pulling four wagons in orange, yellow, green and blue along a beech track, in front of a rainbow ring stacker." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="gn-zone-iterate/">GN Zone Iterate</a></h2>
           <p class="slug">gn-zone-iterate</p>
-          <p class="teaches">Repeat Zone and For Each Element only iterate after pair_with_output. Evaluated cube counts follow 8 times (1+N) and 8 times P, not tree structure.</p>
-          <p class="witnesses"><span class="tag">witnesses</span> Repeat 32/24 verts/faces with X-centers at k*1.2; For Each 48/36 with Z-centers at i*0.6+0.21. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.</p>
+          <p class="teaches">Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Repeat evaluates to W*(1+N) verts with X-centers at k*1.2; For Each to R*P verts with Z-centers at i*0.36 and ring radii on the taper to 6.3e-8. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
@@ -773,15 +774,15 @@
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
-      <article class="card" data-tags="mesh" data-kind="examples" data-name="bake-normal-high-to-low" data-search="bake normal high to low bake-normal-high-to-low a collapse-decimated hatch plate receiving a cycles cage-baked tangent normal map from a ribbed high-poly source mesh ">
+      <article class="card" data-tags="mesh" data-kind="examples" data-name="bake-normal-high-to-low" data-search="bake normal high to low bake-normal-high-to-low a 900-tri collapse-decimated plate receiving a cycles cage-baked tangent normal map from a 131,072-tri carved rosette mesh ">
         <div class="card-media">
-          <img src="assets/bake-normal-high-to-low-hero-640.webp" srcset="assets/bake-normal-high-to-low-hero-640.webp 640w, assets/bake-normal-high-to-low-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Left to right: a lilac baked normal-map card, the 3200-tri ribbed bronze source plate, and the 900-tri decimated plate wearing the map, each captioned on the floor." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/bake-normal-high-to-low-hero-640.webp" srcset="assets/bake-normal-high-to-low-hero-640.webp 640w, assets/bake-normal-high-to-low-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Left to right: a lilac baked normal-map card, the carved plaster rosette it came from at 131072 tris, and a 900-tri plate wearing the map, showing the same leaves and beads." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="bake-normal-high-to-low/">Bake Normal High To Low</a></h2>
           <p class="slug">bake-normal-high-to-low</p>
-          <p class="teaches">A collapse-decimated hatch plate receiving a Cycles cage-baked tangent normal map from a ribbed high-poly source</p>
-          <p class="witnesses"><span class="tag">witnesses</span> Statistical gates not byte-identity: detail frac 0.7211 / MAD 0.09356 vs flat 0.0000 / 0.00277; --flat-source exits 5; type=NORMAL not bake_type; RNA identical on 4.5.11, 5.1.2, 5.2.1</p>
+          <p class="teaches">A 900-tri collapse-decimated plate receiving a Cycles cage-baked tangent normal map from a 131,072-tri carved rosette</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Statistical gates not byte-identity: detail frac 0.7498 / MAD 0.20536 vs flat 0.0000 / 0.00277; --flat-source exits 5; type=NORMAL not bake_type; measured identically on 4.5.14 and 5.2.1</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
@@ -809,15 +810,15 @@
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
-      <article class="card" data-tags="mesh modifiers depsgraph" data-kind="examples" data-name="lattice-deform" data-search="lattice deform lattice-deform a 2x2x2 lattice modifier set to key_linear on all three axes, with two top control points moved through latticepoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear). mesh modifiers depsgraph ">
+      <article class="card" data-tags="mesh modifiers depsgraph" data-kind="examples" data-name="lattice-deform" data-search="lattice deform lattice-deform a 2x2x2 lattice modifier set to key_linear on all three axes, with the four top control points moved through latticepoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear). mesh modifiers depsgraph ">
         <div class="card-media">
-          <img src="assets/lattice-deform-hero-640.webp" srcset="assets/lattice-deform-hero-640.webp 640w, assets/lattice-deform-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Two checker-glazed columns on a walnut plinth, each in a steel-rod cage: the left upright in its rest cage, the right sheared and tapered where two orange cage corners have been pulled out." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/lattice-deform-hero-640.webp" srcset="assets/lattice-deform-hero-640.webp 640w, assets/lattice-deform-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Two walnut longcase clocks on a dark plinth, each in a thin steel cage: the left one upright, the right one leaning and flared where four amber cage corners were pulled out." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="lattice-deform/">Lattice Deform</a></h2>
           <p class="slug">lattice-deform</p>
-          <p class="teaches">A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with two top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).</p>
-          <p class="witnesses"><span class="tag">witnesses</span> Linear lattice deform is exact trilinear interpolation: all 602 evaluated verts land on the closed-form blend of the eight co_deform corners (max error 5.6e-7 through a translated, non-uniformly scaled lattice), the undeformed lattice is the identity, and --bspline (the default interpolation) misses by 0.2145 and exits 4.</p>
+          <p class="teaches">A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with the four top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Linear lattice deform is exact trilinear interpolation: all 4316 evaluated verts of a longcase clock land on the closed-form blend of the eight co_deform corners (max error 4.9e-7 through a translated, non-uniformly scaled lattice), the undeformed lattice is the identity, and --bspline (the default interpolation) misses by 0.1283 and exits 4.</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
@@ -833,15 +834,75 @@
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
-      <article class="card" data-tags="mesh modifiers depsgraph" data-kind="examples" data-name="boolean-exact-volume" data-search="boolean exact volume boolean-exact-volume the boolean modifier on the exact solver: union, difference and intersection of a cube and a slab whose top face is coplanar with the cube&#x27;s, read back through the depsgraph and measured by the divergence theorem. mesh modifiers depsgraph ">
+      <article class="card" data-tags="mesh modifiers depsgraph" data-kind="examples" data-name="boolean-exact-volume" data-search="boolean exact volume boolean-exact-volume the boolean modifier on the exact solver: a half-lap dovetail joint whose two rails share a coplanar top face, united, cut and intersected, read back through the depsgraph and measured by the divergence theorem. mesh modifiers depsgraph ">
         <div class="card-media">
-          <img src="assets/boolean-exact-volume-hero-640.webp" srcset="assets/boolean-exact-volume-hero-640.webp 640w, assets/boolean-exact-volume-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Three results on a walnut plinth behind brass UNION, DIFFERENCE and INTERSECT plaques: a teal union, a bronze cube notched under amber ghost glass, and an orange cube inside frosted glass." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/boolean-exact-volume-hero-640.webp" srcset="assets/boolean-exact-volume-hero-640.webp 640w, assets/boolean-exact-volume-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A dovetail joint in walnut and maple on a dark slab, shown three ways behind brass plaques: UNION joined, DIFFERENCE with the empty socket, INTERSECT with the loose tail in a wire outline." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="boolean-exact-volume/">Boolean Exact Volume</a></h2>
           <p class="slug">boolean-exact-volume</p>
-          <p class="teaches">The Boolean modifier on the EXACT solver: union, difference and intersection of a cube and a slab whose top face is coplanar with the cube&#x27;s, read back through the depsgraph and measured by the divergence theorem.</p>
-          <p class="witnesses"><span class="tag">witnesses</span> EXACT booleans are closed-form even on coplanar faces: through translated, 18°-turned operands the union, difference and intersection measure 9, 7 and 1 m³ (8.999999 / 6.999999 / 1.000000, float32) and are closed 2-manifolds with no loose geometry; the floating-point solver (&#x27;FAST&#x27; on 4.5, &#x27;FLOAT&#x27; on 5.x) gives a 7.708 m³ union and --float-solver exits 3.</p>
+          <p class="teaches">The Boolean modifier on the EXACT solver: a half-lap dovetail joint whose two rails share a coplanar top face, united, cut and intersected, read back through the depsgraph and measured by the divergence theorem.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> EXACT booleans are closed-form even on coplanar faces: through translated, turned operands the union, difference and intersection measure 7.776, 5.50128 and 1.02672 m³ and are closed 2-manifolds with no loose geometry; the floating-point solver (&#x27;FAST&#x27; on 4.5, &#x27;FLOAT&#x27; on 5.x) loses the whole cross rail (6.528) and --float-solver exits 3.</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="geometry-nodes instancing depsgraph" data-kind="examples" data-name="gn-phyllotaxis-sunflower" data-search="gn phyllotaxis sunflower gn-phyllotaxis-sunflower one geometry nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the index field, read back through depsgraph.object_instances. geometry-nodes instancing depsgraph ">
+        <div class="card-media">
+          <img src="assets/gn-phyllotaxis-sunflower-hero-640.webp" srcset="assets/gn-phyllotaxis-sunflower-hero-640.webp 640w, assets/gn-phyllotaxis-sunflower-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="gn-phyllotaxis-sunflower/">GN Phyllotaxis Sunflower</a></h2>
+          <p class="slug">gn-phyllotaxis-sunflower</p>
+          <p class="teaches">One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Every instance lands on r = C*sqrt(n + 1/2), theta = n * 137.5 degrees (worst error 2.05e-4), the closest pair is 1.546 C apart and neighbour index gaps are 34, 55 and 89; --rational-turn (135 degrees) collapses the spacing to 0.136 C and exits 5; --degrees exits 4.</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="animation mesh modifiers depsgraph" data-kind="examples" data-name="cloth-drape-table" data-search="cloth drape table cloth-drape-table a headless cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest. animation mesh modifiers depsgraph ">
+        <div class="card-media">
+          <img src="assets/cloth-drape-table-hero-640.webp" srcset="assets/cloth-drape-table-hero-640.webp 640w, assets/cloth-drape-table-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A cream linen tablecloth with indigo stripes hanging in natural folds from a round pedestal table, set with a teal jug and a bowl of lemons." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="cloth-drape-table/">Cloth Drape Table</a></h2>
+          <p class="slug">cloth-drape-table</p>
+          <p class="teaches">A headless Cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Stepped frame by frame the cloth rests 0.008 m above the top with corners hanging 0.458 m, mean strain 0.0028 and under 1 mm of motion; --jump sets only the last frame and the cloth lands 4.8 m below the table with no error raised (exit 3); --short-cache freezes it mid-fall (exit 4).</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="materials rendering mesh" data-kind="examples" data-name="true-displacement-moon" data-search="true displacement moon true-displacement-moon material.displacement_method decides whether a height field moves the surface or only shades it; the default is bump. measured from rendered silhouettes. materials rendering mesh ">
+        <div class="card-media">
+          <img src="assets/true-displacement-moon-hero-640.webp" srcset="assets/true-displacement-moon-hero-640.webp 640w, assets/true-displacement-moon-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Two cratered moons on small stands labelled BUMP and DISPLACEMENT: the same relief on both, but only the right one has a broken, uneven outline." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="true-displacement-moon/">True Displacement Moon</a></h2>
+          <p class="slug">true-displacement-moon</p>
+          <p class="teaches">Material.displacement_method decides whether a height field moves the surface or only shades it; the default is BUMP. Measured from rendered silhouettes.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> With the default BUMP the rendered outline stays a circle to 0.00000 R while DISPLACEMENT roughens it, and a constant height of 0.10 grows the radius by 0.0999; --default-method exits 4, and the Displacement node&#x27;s default Midlevel of 0.5 shrinks that sphere by 0.40 (--midlevel exits 5).</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="armature constraints animation depsgraph" data-kind="examples" data-name="ik-excavator-reach" data-search="ik excavator reach ik-excavator-reach a two-bone ik chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them. armature constraints animation depsgraph ">
+        <div class="card-media">
+          <img src="assets/ik-excavator-reach-hero-640.webp" srcset="assets/ik-excavator-reach-hero-640.webp 640w, assets/ik-excavator-reach-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s teeth resting on the floor." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="ik-excavator-reach/">Ik Excavator Reach</a></h2>
+          <p class="slug">ik-excavator-reach</p>
+          <p class="teaches">A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> The stick&#x27;s tip lands within 2.5e-7 m and the elbow within 1e-6 m of the law of cosines on three targets, and an unreachable one is missed by exactly 1.2621 m; the default chain_count of 0 pulls in the root bone (--whole-chain exits 4) and a pole target without pole_angle folds the arm out of its plane (--no-pole-angle exits 4).</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="curves mesh materials depsgraph" data-kind="examples" data-name="curve-tracery-window" data-search="curve tracery window curve-tracery-window splines nested in a 2d curve are filled as holes: gothic tracery cut from one curve datablock and measured as a closed solid through the depsgraph. curves mesh materials depsgraph ">
+        <div class="card-media">
+          <img src="assets/curve-tracery-window-hero-640.webp" srcset="assets/curve-tracery-window-hero-640.webp 640w, assets/curve-tracery-window-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Sun shining through a gothic stained-glass window in a dark stone wall, throwing its blue, ruby and amber pattern across the flagstone floor." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="curve-tracery-window/">Curve Tracery Window</a></h2>
+          <p class="slug">curve-tracery-window</p>
+          <p class="teaches">Splines nested in a 2D curve are filled as holes: gothic tracery cut from one Curve datablock and measured as a closed solid through the depsgraph.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> The evaluated tracery is a closed solid with six through openings, 0.252571 m³ against the same figure from Green&#x27;s theorem over its arcs, and 0.085 m bars where the circles touch; extrude is a half depth, so --full-extrude doubles the volume (exit 5), and &#x27;3D&#x27; dimensions fill nothing (--three-d exits 3).</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
@@ -1147,13 +1208,13 @@
       </article>
       <article class="card" data-tags="mesh export showcase" data-kind="showcase" data-category="village" data-name="hay-bale" data-search="hay bale hay-bale a bound hay bale whose twine belts follow the loaf&#x27;s own raycast cross-section, asserting recomputed geometry budgets, not an api contract. mesh export showcase village">
         <div class="card-media">
-          <img src="assets/hay-bale-hero-640.webp" srcset="assets/hay-bale-hero-640.webp 640w, assets/hay-bale-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A golden hay bale of packed flakes, its stems and flake seams showing on the flank and a stem mat on the end, bound by two orange twine cords with a small knot loop standing on each." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/hay-bale-hero-640.webp" srcset="assets/hay-bale-hero-640.webp 640w, assets/hay-bale-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A straw bale with stems lying over each other on every face, bound by two orange twine cords that bend round its corners, with loose straw scattered on the floor." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="hay-bale/">Hay Bale</a></h2>
           <p class="slug">hay-bale</p>
           <p class="teaches">A bound hay bale whose twine belts follow the loaf&#x27;s own raycast cross-section, asserting recomputed geometry budgets, not an API contract.</p>
-          <p class="witnesses"><span class="tag">witnesses</span> Recomputed: 2044 tris, two materials with 1436 hay and 304 twine faces, UVs in 0..1 with zero AABB overlap, outer AABB 0.921x0.508x0.417 m, zmin 0, hygiene and cross-shell z-fight 0, 5 shells, each belt wrapping under the loaf at zmin 1.5 mm, banded belt seat depth 4.0-11.1 mm over 20/20 stations on both belts, belt mirror error 0, cinch depth 10.5 mm, loaf 0.921x0.393 m, 22.4 bake texels per UV cell, LOD ratios in band, convex collider 100 tris, non-empty glTF. --skip-decimate exits 9; --stray-vert 15; --lift-z and --float-belts 16; --slack-belt 18; --skew-belt and --odd-loaf 19; --low-bake 20.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Recomputed: 2300 tris, two materials with 1436 hay and 432 twine faces, UVs in 0..1 with zero AABB overlap, outer AABB 0.921x0.508x0.417 m, zmin 0, hygiene and cross-shell z-fight 0, 5 shells, each belt wrapping under the loaf at zmin 1.3 mm, banded belt seat depth 4.0-11.1 mm over 36/36 stations on both belts, belt mirror error 0, cinch depth 10.5 mm, loaf 0.921x0.393 m, 21.9 bake texels per UV cell, LOD ratios in band, convex collider 104 tris, non-empty glTF. --skip-decimate exits 9; --stray-vert 15; --lift-z and --float-belts 16; --slack-belt 18; --skew-belt and --odd-loaf 19; --low-bake 20.</p>
           <span class="card-link" aria-hidden="true">View showcase piece &rarr;</span>
         </div>
       </article>
@@ -1867,7 +1928,7 @@
       var filtersToggle = document.getElementById('filtersToggle');
       var toTop = document.getElementById('toTop');
       var total = cards.length;
-      var COUNT_LABEL = '56 examples, 80 showcase pieces';
+      var COUNT_LABEL = '61 examples, 80 showcase pieces';
       var LS_KEY = 'bdt-gallery-density';
       // Read by detail pages: the Gallery crumb returns here, and the pager
       // walks the reader's filtered order instead of the full gallery.

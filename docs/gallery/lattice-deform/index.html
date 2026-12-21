@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Lattice Deform (lattice-deform) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with two top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear)." />
+  <meta name="description" content="A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with the four top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear)." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/lattice-deform/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/lattice-deform/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
@@ -12,17 +12,17 @@
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Lattice Deform (lattice-deform) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with two top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear)." />
+  <meta property="og:description" content="A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with the four top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear)." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Four renders from the examples gallery: a red low-poly hatchback, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/lattice-deform-hero.webp" />
-  <meta name="twitter:image:alt" content="Two checker-glazed columns on a walnut plinth, each in a steel-rod cage: the left upright in its rest cage, the right sheared and tapered where two orange cage corners have been pulled out." />
+  <meta name="twitter:image:alt" content="Two walnut longcase clocks on a dark plinth, each in a thin steel cage: the left one upright, the right one leaning and flared where four amber cage corners were pulled out." />
   <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="Lattice Deform (lattice-deform) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with two top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear)." />
+  <meta name="twitter:description" content="A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with the four top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear)." />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
@@ -45,15 +45,15 @@
     <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">lattice-deform</li></ol></nav>
     <h1>Lattice Deform</h1>
     <p class="slug">examples/lattice-deform/</p>
-    <p>A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with two top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).</p>
+    <p>A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with the four top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).</p>
   </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../ray-cast-space/" aria-label="Previous example: ray-cast-space"><span aria-hidden="true">&larr;</span><span class="pager-label">ray-cast-space</span></a><span class="pager-pos hud">54 of 56 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../solidify-even-thickness/" aria-label="Next example: solidify-even-thickness"><span class="pager-label">solidify-even-thickness</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: Two checker-glazed columns on a walnut plinth, each in a steel-rod cage: the left upright in its rest cage, the right sheared and tapered where two orange cage corners have been pulled out.">
-      <img src="../assets/lattice-deform-hero.webp" alt="Two checker-glazed columns on a walnut plinth, each in a steel-rod cage: the left upright in its rest cage, the right sheared and tapered where two orange cage corners have been pulled out." width="1280" height="720" fetchpriority="high" />
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../ray-cast-space/" aria-label="Previous example: ray-cast-space"><span aria-hidden="true">&larr;</span><span class="pager-label">ray-cast-space</span></a><span class="pager-pos hud">54 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../solidify-even-thickness/" aria-label="Next example: solidify-even-thickness"><span class="pager-label">solidify-even-thickness</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: Two walnut longcase clocks on a dark plinth, each in a thin steel cage: the left one upright, the right one leaning and flared where four amber cage corners were pulled out.">
+      <img src="../assets/lattice-deform-hero.webp" alt="Two walnut longcase clocks on a dark plinth, each in a thin steel cage: the left one upright, the right one leaning and flared where four amber cage corners were pulled out." width="1280" height="720" fetchpriority="high" />
     </button>
     <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> Linear lattice deform is exact trilinear interpolation: all 602 evaluated verts land on the closed-form blend of the eight co_deform corners (max error 5.6e-7 through a translated, non-uniformly scaled lattice), the undeformed lattice is the identity, and --bspline (the default interpolation) misses by 0.2145 and exits 4.</div>
+    <div class="callout"><span class="tag">witnesses</span> Linear lattice deform is exact trilinear interpolation: all 4316 evaluated verts of a longcase clock land on the closed-form blend of the eight co_deform corners (max error 4.9e-7 through a translated, non-uniformly scaled lattice), the undeformed lattice is the identity, and --bspline (the default interpolation) misses by 0.1283 and exits 4.</div>
     <p class="taglist"><span class="tag">tags</span> <a href="../#tag=mesh">mesh</a> <a href="../#tag=modifiers">modifiers</a> <a href="../#tag=depsgraph">depsgraph</a></p>
     <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS</p>
     <div class="runline">
@@ -67,10 +67,10 @@
     </div>
     <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
     <section class="detail-section md">
-<p>A runnable example that deforms a subdivided column with a <strong>2×2×2 lattice</strong> set to <code>&#x27;KEY_LINEAR&#x27;</code> interpolation on all three axes, then proves, vertex by vertex, that the Lattice modifier&#x27;s output is exactly the <strong>trilinear interpolation</strong> of the eight deformed control points. The deformed mesh is read through the depsgraph lifetime contract from <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a> (<code>evaluated_get</code> → <code>to_mesh</code> → <code>to_mesh_clear</code>), and the lattice points are edited the way <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/mesh-editing-and-bmesh/SKILL.md"><code>mesh-editing-and-bmesh</code></a> recommends for data-level work: through <code>bpy.data</code>, never <code>bpy.ops</code>.</p>
-<p><strong>What it witnesses:</strong> <code>LatticePoint.co</code> is the read-only rest position and <code>LatticePoint.co_deform</code> is the one you move. With linear interpolation a vertex at normalized rest coordinates (u, v, w) inside the lattice lands on Σ wᵢ · <code>co_deform</code>ᵢ with wᵢ = (u or 1−u)(v or 1−v)(w or 1−w), mapped through the lattice object&#x27;s matrix. The check computes that closed form independently for all 602 vertices, through a lattice object that is translated and non-uniformly scaled (1.7 × 1.7 × 2.4), and requires agreement to 1e-5 in world space (measured: 5.6e-7). It also asserts the undeformed lattice is the identity and that the deformation is not trivially small (max displacement 0.53).</p>
+<p>A runnable example that deforms a longcase clock with a <strong>2×2×2 lattice</strong> set to <code>&#x27;KEY_LINEAR&#x27;</code> interpolation on all three axes, then proves, vertex by vertex, that the Lattice modifier&#x27;s output is exactly the <strong>trilinear interpolation</strong> of the eight deformed control points. The deformed mesh is read through the depsgraph lifetime contract from <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a> (<code>evaluated_get</code> → <code>to_mesh</code> → <code>to_mesh_clear</code>), and the lattice points are edited the way <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/mesh-editing-and-bmesh/SKILL.md"><code>mesh-editing-and-bmesh</code></a> recommends for data-level work: through <code>bpy.data</code>, never <code>bpy.ops</code>.</p>
+<p><strong>What it witnesses:</strong> <code>LatticePoint.co</code> is the read-only rest position and <code>LatticePoint.co_deform</code> is the one you move. With linear interpolation a vertex at normalized rest coordinates (u, v, w) inside the lattice lands on Σ wᵢ · <code>co_deform</code>ᵢ with wᵢ = (u or 1−u)(v or 1−v)(w or 1−w), mapped through the lattice object&#x27;s matrix. The check computes that closed form independently for all 4,316 vertices, through a lattice object that is translated and non-uniformly scaled (0.90 × 0.66 × 2.90), and requires agreement to 1e-5 in world space (measured: 4.9e-7). It also asserts the undeformed lattice is the identity and that the deformation is not trivially small (max displacement 0.67).</p>
 <p><strong>The trap it exposes:</strong> a new lattice defaults to <code>&#x27;KEY_BSPLINE&#x27;</code>. B-spline weights smooth over the control points instead of interpolating them, so a script that moves a corner and expects the mesh to follow it linearly gets a softer, smaller pull. On a 2×2×2 lattice the rest state is still the identity, so nothing looks wrong until a point moves. <code>--bspline</code> keeps the default and fails check 4 with the measured error.</p>
-<p>The still shows the rule as a before-and-after on a walnut plinth: on the left a render-only twin of the column, undeformed, inside its rest cage; on the right the checked column inside the deformed cage, with the two moved corners in selection orange and a short orange rod from each back to its rest position. The column carries a glazed two-tone checker in Generated (rest) coordinates, so the squares are square before the lattice acts, and their shear and taper in the still are the deformation. Lattices do not render, so both cages are drawn as thin steel rods built from the corner positions after the check has run.</p>
+<p>The still shows the rule as a before-and-after on a dark plinth: on the left a render-only twin of the clock, undeformed, inside its rest cage; on the right the checked clock inside the deformed cage, with the four moved corners in amber and a short amber rod from each back to its rest position. The clock is one mesh of about 60 closed parts in the proportions of an 18th-century longcase. Every part stores a rest-space <code>grain</code> coordinate along its own long axis, so the walnut figure follows each board and bends with it. Lattices do not render, so both cages are drawn as thin steel rods built from the corner positions after the check has run.</p>
 <h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
 <pre tabindex="0"><code># Cheap correctness check (no render) — the CI check:
 blender --background --python lattice_deform.py --
@@ -81,7 +81,7 @@ blender --background --python lattice_deform.py -- --bspline
 # Also render a still (EEVEE on a GPU host; use --engine cycles on GPU-less hosts):
 blender --background --python lattice_deform.py -- --output lattice.png --engine cycles</code></pre>
 <h2 id="version-notes">Version notes<a class="anchor" href="#version-notes" aria-label="Link to this section">#</a></h2>
-<p>The Lattice datablock API (<code>points_u/v/w</code>, <code>interpolation_type_u/v/w</code>, <code>points[i].co</code> / <code>co_deform</code>, point order u fastest, then v, then w) and the <code>&#x27;LATTICE&#x27;</code> modifier are the same on 4.5 LTS, 5.1 and 5.2 LTS. Measured identically on 4.5.11, 5.1.2 and 5.2.1: 602 vertices, trilinear max error 5.6e-7, max displacement 0.5311; <code>--bspline</code> max error 0.2145.</p>
+<p>The Lattice datablock API (<code>points_u/v/w</code>, <code>interpolation_type_u/v/w</code>, <code>points[i].co</code> / <code>co_deform</code>, point order u fastest, then v, then w) and the <code>&#x27;LATTICE&#x27;</code> modifier are the same on 4.5 LTS, 5.1 and 5.2 LTS. Measured identically on 4.5.14 and 5.2.1: 4,316 vertices, trilinear max error 4.9e-7, max displacement 0.6693; <code>--bspline</code> max error 0.1283.</p>
 <h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Undeformed lattice moved the mesh (identity check)</td></tr><tr><td>4</td><td>A vertex is off the trilinear closed form, or the vertex count changed (<code>--bspline</code> lands here)</td></tr><tr><td>5</td><td>Max displacement below the floor (the witness would pass vacuously)</td></tr><tr><td>6</td><td><code>--output</code> produced no file</td></tr><tr><td>10</td><td><code>--output</code> framing violation (Layer 1 fill / margin gate, <code>gallery_framing</code>)</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>. Its catalog falsifier is <code>--bspline</code> (expects exit 4).</p>
@@ -107,29 +107,29 @@ blender --background --python lattice_deform.py -- --output lattice.png --engine
         </article>
         <article class="card mini">
           <div class="card-media">
-            <img src="../assets/boolean-exact-volume-hero-640.webp" srcset="../assets/boolean-exact-volume-hero-640.webp 640w, ../assets/boolean-exact-volume-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Three results on a walnut plinth behind brass UNION, DIFFERENCE and INTERSECT plaques: a teal union, a bronze cube notched under amber ghost glass, and an orange cube inside frosted glass." width="1280" height="720" loading="lazy" decoding="async" />
+            <img src="../assets/boolean-exact-volume-hero-640.webp" srcset="../assets/boolean-exact-volume-hero-640.webp 640w, ../assets/boolean-exact-volume-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A dovetail joint in walnut and maple on a dark slab, shown three ways behind brass plaques: UNION joined, DIFFERENCE with the empty socket, INTERSECT with the loose tail in a wire outline." width="1280" height="720" loading="lazy" decoding="async" />
           </div>
           <div class="card-body">
             <h3><a class="stretch" href="../boolean-exact-volume/">Boolean Exact Volume</a></h3>
-            <p>The Boolean modifier on the EXACT solver: union, difference and intersection of a cube and a slab whose top face is coplanar with the cube&#x27;s, read back through the depsgraph and measured by the divergence theorem.</p>
+            <p>The Boolean modifier on the EXACT solver: a half-lap dovetail joint whose two rails share a coplanar top face, united, cut and intersected, read back through the depsgraph and measured by the divergence theorem.</p>
           </div>
         </article>
         <article class="card mini">
           <div class="card-media">
-            <img src="../assets/lod-decimate-chain-hero-640.webp" srcset="../assets/lod-decimate-chain-hero-640.webp 640w, ../assets/lod-decimate-chain-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Three identical cream-and-red retro rockets with brass trim and a porthole, each covered in a dark triangle wireframe that grows coarser left to right, labelled 4784, 2392 and 860 tris." width="1280" height="720" loading="lazy" decoding="async" />
+            <img src="../assets/cloth-drape-table-hero-640.webp" srcset="../assets/cloth-drape-table-hero-640.webp 640w, ../assets/cloth-drape-table-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A cream linen tablecloth with indigo stripes hanging in natural folds from a round pedestal table, set with a teal jug and a bowl of lemons." width="1280" height="720" loading="lazy" decoding="async" />
           </div>
           <div class="card-body">
-            <h3><a class="stretch" href="../lod-decimate-chain/">LOD Decimate Chain</a></h3>
-            <p>A retro rocket at LOD0/1/2 via the Decimate modifier evaluated through the depsgraph, with a wireframe of each evaluated mesh. The check proves the reduction is non-destructive, the triangle count hits ratio x base within bounds, and silhouette-critical dimensions survive.</p>
+            <h3><a class="stretch" href="../cloth-drape-table/">Cloth Drape Table</a></h3>
+            <p>A headless Cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest.</p>
           </div>
         </article>
       </div>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../ray-cast-space/" aria-label="Previous example: ray-cast-space"><span aria-hidden="true">&larr;</span><span class="pager-label">ray-cast-space</span></a><span class="pager-pos hud">54 of 56 examples</span><a rel="next" href="../solidify-even-thickness/" aria-label="Next example: solidify-even-thickness"><span class="pager-label">solidify-even-thickness</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../ray-cast-space/" aria-label="Previous example: ray-cast-space"><span aria-hidden="true">&larr;</span><span class="pager-label">ray-cast-space</span></a><span class="pager-pos hud">54 of 61 examples</span><a rel="next" href="../solidify-even-thickness/" aria-label="Next example: solidify-even-thickness"><span class="pager-label">solidify-even-thickness</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/lattice-deform-hero.webp" alt="Two checker-glazed columns on a walnut plinth, each in a steel-rod cage: the left upright in its rest cage, the right sheared and tapered where two orange cage corners have been pulled out." />
+    <img src="../assets/lattice-deform-hero.webp" alt="Two walnut longcase clocks on a dark plinth, each in a thin steel cage: the left one upright, the right one leaning and flared where four amber cage corners were pulled out." />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">

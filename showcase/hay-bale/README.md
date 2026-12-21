@@ -31,7 +31,8 @@ above the floor with a visible notch at the bottom edge.
 
 Instead the loaf is built, bevelled and **grounded first**, then each
 belt raycasts the finished loaf at its own station (`loaf_profile`,
-`BELT_SEGS` samples) and follows that profile at a named bite. Where the
+`BELT_SEGS` samples, four of them clustered on each rounded corner by
+`belt_angles`) and follows that profile at a named bite. Where the
 run passes near the ground it is pressed flush and a little past flush
 (`BELT_PRESS_H`, `BELT_UNDER_SINK`) so the loop closes underneath
 without breaking the Z=0 plane the bale is grounded on.
@@ -44,30 +45,30 @@ left the wraps 5.4 mm out of step, which no budget could see.
 
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file. Measurements
-below are identical on 4.5.11, 5.1.2 and 5.2.1 — construction uses no
+below are identical on 4.5.14 and 5.2.1 — construction uses no
 RNG and no version-dependent operator.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 1700–2400 | 2044 on all three |
+| Base triangles | 1700–2400 | 2300 |
 | LOD1 ratio | 0.32–0.62 of base | 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2192 |
-| Materials | exactly 2 distinct, ≥24 hay, ≥24 twine | 2 slots, 1436 hay, 304 twine |
+| LOD2 ratio | 0.10–0.35 of base | 0.2200 |
+| Materials | exactly 2 distinct, ≥24 hay, ≥24 twine | 2 slots, 1436 hay, 432 twine |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
 | Outer AABB | (0.921, 0.508, 0.417) m ± 0.01 | (0.9208, 0.5075, 0.4165) |
 | Grounded zmin | within 1e-4 of 0 | 0.000000 |
 | Hygiene | loose/nonman/zero-area/doubles/n-gons/**z-fight** = 0 | all 0 |
 | Shell count | exactly 5 (loaf, 2 belts, 2 loops) | 5 |
-| **Belt wrap zmin** | each belt shell ≤ 0.006 m | 0.001460 both |
-| **Belt seat depth** | every station in [0.002, 0.020] m | 0.00400..0.01114 over 20/20 stations, both belts |
+| **Belt wrap zmin** | each belt shell ≤ 0.006 m | 0.001336 both |
+| **Belt seat depth** | every station in [0.002, 0.020] m | 0.00400..0.01114 over 36/36 stations, both belts |
 | **Mirror symmetry** | belts and loops matched within 5e-4 m | 0.000000 |
 | **Loaf mirror** | every loaf vertex has an X-mirror partner within 2e-4 m | 0.000093 |
 | **Cinch depth** | mid-span minus waist in [0.006, 0.020] m | 0.01053 |
 | Loaf X × Z | (0.921, 0.393) m ± 0.02 | (0.9208, 0.3931) |
-| Hay–twine gap | BVH surface < 0.008 m | 0.00009 |
-| Collider tris | ≤ 400 | 100 |
-| Bake texels | smallest UV cell ≥ 12 px at the baked resolution | 22.43 px at 1024 px |
-| Export | written, size > 0 | 200356 / 200356 / 200348 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Hay–twine gap | BVH surface < 0.008 m | 0.00004 |
+| Collider tris | ≤ 400 | 104 |
+| Bake texels | smallest UV cell ≥ 12 px at the baked resolution | 21.91 px at 1024 px |
+| Export | written, size > 0 | about 219 kB |
 
 DECIMATE COLLAPSE triangle counts are **not** guaranteed identical
 across series — the gate is a ratio band, not an exact count. Bake
@@ -76,9 +77,8 @@ not byte-identity, plus the texel floor. The bake was 256 px, which left
 5.6 texels per UV cell and smeared neighbouring cells' normals into
 streaks across the straw; at 1024 px with a 0.02 m cage (was 0.04, which
 reached the twine standing proud of the loaf) every cell gets 22. Export
-byte counts differ by 12 B on 5.2.1 (glTF
-serializer), which is not a gated axis; every geometric figure above is
-identical on all three binaries.
+byte counts can differ by a few bytes between series (glTF serializer), which is
+not a gated axis.
 
 The export is deleted once its size is measured. Blender sets `TMPDIR`
 from its own preference, which resolves to the working directory on a
@@ -131,7 +131,7 @@ and grew the envelope 16 mm, so the bounding box fired instead.
 ## Falsifiers
 
 Each breaks one stage so a **named** budget fails and the piece exits
-that code. All eight proven on 4.5.11, 5.1.2 and 5.2.1.
+that code. All eight proven on 4.5.14 and 5.2.1.
 
 | Flag | Target budget | Exit |
 | --- | --- | --- |
@@ -191,14 +191,18 @@ triangles for detail this piece already has a bake for.
 
 The bale used to read as a wrapped parcel: flat mustard hay, and a wide
 dark band for twine. Later it read as an upholstered cushion: its fibres
-ran along the length like brushed felt. The hay is now `straw_material`:
-- stems lying *across* the bale, in the plane of each packed flake (noise
-  with Y compressed, a weaker folded set with Z compressed), sharpened by
-  a map range into distinct light and dark stems;
-- flake seams: a saw wave along X at about 2.6 × `FLAKE_W`, warped by
-  noise so the seams wander, darkened and grooved into the bump;
-- colour from dark tan through gold to pale straw, with a faint green cast
-  from low-frequency noise; waxy stems, matte gaps.
+ran along the length like brushed felt. Two noise fields crossed at right angles
+then read as burlap. The hay is now `straw_material`:
+- stems: five Voronoi fields, each stretched 24:1 along its own direction, so one
+  cell is one stem. The cell's distance rounds it, and its random colour gives it a
+  tone and a height in the pile. The highest of the five wins, so stems lie over
+  and under each other instead of weaving;
+- flake seams: a saw wave along X at about 2.6 × `FLAKE_W`, warped by noise so the
+  seams wander, darkened and cut into the bump;
+- colour from weathered tan through gold to pale straw, with a few stems still green.
+
+The still adds loose straw that is not part of the asset (`loose_straw`): stems
+worked out of the faces and more on the floor round the bale.
 
 It is all object-space, so it runs continuously across the per-face UV
 cells. The baked normal is chained under that bump (`wire_normal`) at
@@ -207,7 +211,7 @@ face its own cell, so the bake's tangent frame breaks at every cell edge; at
 full strength those breaks cut dark gashes along the top edge. The end face
 used to be `sin(z)` strata, which baked into cake layers gouged across the
 end. It is now a product of slow terms in y and z, which reads as the stem mat of
-the last flake. That changed the hull: the collider went from 140 to 100 tris. The twine
+the last flake. The twine
 is a 10 × 14 mm orange polypropylene cord standing 6 mm proud. As an
 8 × 10 mm dark brown cord it stood 4 mm proud of the waisted loaf and read
 as a scored cut in every view. The longitudinal ridge dropped from 14 mm to

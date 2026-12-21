@@ -1,6 +1,6 @@
 # Bake Normal High to Low
 
-A runnable example that cage-bakes a ribbed bronze hatch plate onto a
+A runnable example that cage-bakes a carved plaster rosette onto a
 `DECIMATE COLLAPSE` LOD and asserts the tangent-space normal map carries
 measurable surface detail — following
 [`bake-high-to-low`](../../skills/bake-high-to-low/SKILL.md).
@@ -14,21 +14,21 @@ Byte-identity across 4.5 / 5.1 / 5.2 is **not** the contract. Tile order and
 float accumulation differ even at one CPU sample. The gates are fraction of
 pixels beyond Euclidean `0.04` from flat, mean absolute deviation, and a
 monotonic gap versus a flat control. Tolerances sit well inside the measured
-gap (detail frac 0.7211 vs flat 0.0000) so they are not
+gap (detail frac 0.7498 vs flat 0.0000) so they are not
 tuned-until-green.
 
 - **Detail bake is not flat.** `frac >= 0.40` and `MAD >= 0.05` (measured
-  0.7211 / 0.09356 on 4.5.11, 5.1.2, and 5.2.1). Catches an inactive Image
+  0.7498 / 0.20536 on 4.5.14 and 5.2.1). Catches an inactive Image
   Texture node, reversed selection, or EEVEE/GPU mis-setup that writes a
-  blank map. MAD floor is half the measured hatch value, still ~30× a
-  flat bake.
+  blank map. The MAD floor is a quarter of the measured value and still
+  ~18× a flat bake.
 - **Flat control is flat.** `frac <= 0.05` and `MAD <= 0.03` (measured
   0.0000 / 0.00277). Catches a noisy or wrongly-typed bake that would also
   satisfy the detail gates.
 - **Monotonic gap.** `detail_frac - flat_frac >= 0.30`. The two maps must
   separate; a tolerance wide enough to pass both would have no discriminating
   power.
-- **`--flat-source` is the falsifier.** Skips the ribs and still runs the
+- **`--flat-source` is the falsifier.** Skips the carving and still runs the
   detail gates. Must exit 5. Analogous to `--same-axis` in
   [`export-preset-axis`](../export-preset-axis/).
 - **The target node must be selected (5.0 and later).** The bake writes into
@@ -48,21 +48,24 @@ and atlas packing are out of scope.
 
 The still reads left to right as the pipeline: the baked map as an unlit
 card, the high-poly source it was baked from, and the collapse-decimated
-LOD wearing it. Source and LOD share one cast-bronze material, so the only
+LOD wearing it. Source and LOD share one plaster material, so the only
 difference between them is real geometry versus the map. The floor
-captions carry live triangle counts from the evaluated meshes (3200 vs
+captions carry live triangle counts from the evaluated meshes (131,072 vs
 900). A raking key from low on the left makes both the real relief and the
 baked relief throw light and shade. If the bake were flat, the card would
-be uniform `(128, 128, 255)` periwinkle and the right plate would shade
-like the undisplaced cage while the middle one kept its ribs.
+be uniform `(128, 128, 255)` periwinkle and the right plate would be blank.
+
+The rosette is a height field in polar coordinates, displaced onto a
+256 × 256 grid with numpy: two whorls of eight veined leaves, a fluted boss, a
+40-bead ring, corner fans and a moulded frame. The LOD is collapsed from a
+separate 40 × 40 plate, because collapsing 131,072 coplanar triangles takes
+minutes and gives the same 900.
 
 Staging is render-only. Each panel stands in a low display plinth, lifted
-so its lowest evaluated point sits 35 mm in the slot. Both panels used to
-balance on an edge, and the leaning plate pierced the floor. The
-LOD's solidify rim wears plain bronze instead of the baked map. The slight
-waviness along the plate's border is the bake itself, normal-map shading
-inside the UV margin, and is left as the map produces it. Bake
-statistics are unchanged: frac 0.7211, MAD 0.09356 on all three binaries.
+so its lowest evaluated point sits 35 mm in the slot. The plates get their
+thickness from the border extruded straight back. A Solidify modifier
+offsets along vertex normals and pushes a deeply carved surface through
+itself.
 
 Operator RNA (`type='NORMAL'`, `use_selected_to_active`, `cage_extrusion`,
 `cage_object` as a string, `normal_space='TANGENT'`, `margin_type`) is
@@ -81,8 +84,8 @@ blender --background --python bake_normal_high_to_low.py -- --flat-source
 blender --background --python bake_normal_high_to_low.py -- --unselect-target
 
 # Also render a still (EEVEE on a GPU host; use --engine cycles on GPU-less hosts):
-blender --background --python bake_normal_high_to_low.py -- --output hatch.png
-blender --background --python bake_normal_high_to_low.py -- --output hatch.png --engine cycles
+blender --background --python bake_normal_high_to_low.py -- --output rosette.png
+blender --background --python bake_normal_high_to_low.py -- --output rosette.png --engine cycles
 ```
 
 ## Exit codes

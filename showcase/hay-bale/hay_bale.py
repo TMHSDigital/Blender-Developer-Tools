@@ -22,13 +22,14 @@ ratio band, not an exact count.
 import argparse
 import math
 import os
+import random
 import sys
 import tempfile
 import traceback
 
 import bmesh
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Euler, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
@@ -76,7 +77,8 @@ OUTER_SIZE = (0.921, 0.508, 0.417)
 # The belt follows the loaf's own cross-section, sampled by raycast, instead
 # of being a constant rectangle: a rectangle stands proud at the middle of
 # each face and is swallowed at the corners of a bulged loaf.
-BELT_SEGS = 20
+BELT_SEGS = 36
+CORNER_STATIONS = (-6.0, -2.0, 2.0, 6.0)   # degrees either side of a loaf corner
 CINCH = 0.030          # fraction the loaf narrows under each belt
 CINCH_SIGMA = 0.075    # metres; how far the waist spreads either side
 NAP_AMP = 0.012        # end-grain bite, up from 0.010
@@ -235,8 +237,21 @@ def add_rim(bm, loc, major, minor, mat_idx, euler=(0.0, 0.0, 0.0), n_major=12, n
     return verts
 
 
+def belt_angles(segs):
+    """Even angular stations, with the four nearest each corner of the loaf
+    moved onto its rounded edge. Even stations step ~50 mm there, so the wrap
+    cut the corner as a chord and the twine vanished into the straw."""
+    angles = [i * (2.0 * math.pi / segs) for i in range(segs)]
+    phi = math.atan2(BALE_Z, BALE_Y)
+    for corner in (phi, math.pi - phi, math.pi + phi, 2.0 * math.pi - phi):
+        near = sorted(range(segs), key=lambda i: abs(angles[i] - corner))[:4]
+        for i, off in zip(sorted(near), CORNER_STATIONS):
+            angles[i] = corner + math.radians(off)
+    return angles
+
+
 def loaf_profile(bvh, x, centre, segs):
-    """Sample the loaf surface at station x, once per angular segment.
+    """Sample the loaf surface at station x, once per belt_angles() station.
 
     Returns [(y, z)] in the YZ plane. Raycasting the built loaf — rather
     than evaluating the closed form — means the profile follows the bevel
@@ -245,8 +260,7 @@ def loaf_profile(bvh, x, centre, segs):
     cy, cz = centre
     reach = max(BALE_X, BALE_Y, BALE_Z)
     pts = []
-    for i in range(segs):
-        a = i * (2.0 * math.pi / segs)
+    for a in belt_angles(segs):
         d = Vector((0.0, math.cos(a), math.sin(a)))
         origin = Vector((x, cy, cz))
         # Cast inward from well outside: the outermost hit is the surface,
@@ -460,15 +474,16 @@ def belt_seat_depths(me, loaf_comp, belt_comp, station_x, segs):
         bm.free()
     zs = [me.vertices[i].co.z for i in loaf_comp]
     cz = 0.5 * (min(zs) + max(zs))
-    buckets = {}
+    buckets, angles = {}, belt_angles(segs)
     for i in belt_comp:
         co = me.vertices[i].co
         a = math.atan2(co.z - cz, co.y)
-        # Round to the NEAREST station, do not floor into a bin. A station
-        # sitting on a bin boundary put its inner and outer rings in
-        # different bins, and the inner-only bin then reported the wrap as
-        # 12 mm outside the loaf — the outer ring's offset, exactly.
-        k = int(round((a + math.pi) / (2.0 * math.pi) * segs)) % segs
+        # Key to the NEAREST station the builder used, do not floor into an
+        # even bin. A station sitting on a bin boundary put its inner and
+        # outer rings in different bins, and the inner-only bin then reported
+        # the wrap as 12 mm outside the loaf: the outer ring's offset, exactly.
+        # Even bins would also merge the clustered corner stations.
+        k = min(range(segs), key=lambda n: abs(math.remainder(a - angles[n], 2.0 * math.pi)))
         buckets.setdefault(k, []).append(co.copy())
     reach = max(BALE_X, BALE_Y, BALE_Z) * 2.0
 
@@ -853,28 +868,16 @@ def _sock(sockets, identifier):
     return next(sk for sk in sockets if sk.identifier == identifier)
 
 
-def _stretched_noise(nt, coord, stretch, scale, detail):
-    """Noise sampled in object space with one axis compressed: streaks along it."""
-    mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = stretch
-    nt.links.new(coord.outputs["Object"], mp.inputs["Vector"])
-    n = nt.nodes.new("ShaderNodeTexNoise")
-    n.inputs["Scale"].default_value = scale
-    n.inputs["Detail"].default_value = detail
-    n.inputs["Roughness"].default_value = 0.65
-    nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
-    return n
-
-
 def straw_material(name):
-    """Straw: stems, flake seams, colour break-up and a bump, not felt.
+    """Packed straw: thousands of separate stems, not a weave.
 
-    Stems lie across the bale in the plane of each packed flake, sharpened
-    into distinct light and dark lines; a warped saw wave along X cuts the
-    seams between flakes, darkened and grooved; colour runs from dark tan
-    through gold to pale straw with a faint green cast from low-frequency
-    noise. All object-space, so it is continuous across the per-face UV
-    cells the bake uses.
+    Each layer is a Voronoi field stretched along one stem direction, so one
+    cell is one stem: F1 distance rounds it, the cell's random colour gives it
+    its own tone and its own height in the pile. Five directions are stacked
+    and the highest stem wins, which is what puts stems over and under each
+    other. Two sine-warped noise layers crossed at right angles (the old
+    field) could only ever read as cloth. Object-space, so it is continuous
+    across the per-face UV cells the bake uses.
     """
     mat = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
@@ -882,81 +885,102 @@ def straw_material(name):
     nt = mat.node_tree
     bsdf = nt.nodes["Principled BSDF"]
     coord = nt.nodes.new("ShaderNodeTexCoord")
-    # Stems lie ACROSS the bale, in the plane of each flake the plunger
-    # packed: long along Y, a weaker folded set along Z. Fibres streaked
-    # along X (the old field) ran with the length like brushed felt, and the
-    # bale read as an upholstered cushion. Sharpened by the map range so each
-    # stem is a crisp light/dark line, not a soft smear.
-    along = _stretched_noise(nt, coord, (1.0, 0.05, 1.0), 150.0, 3.0)
-    across = _stretched_noise(nt, coord, (1.0, 1.0, 0.08), 120.0, 3.0)
-    fib = nt.nodes.new("ShaderNodeMix")
-    fib.data_type = "FLOAT"
-    _sock(fib.inputs, "Factor_Float").default_value = 0.35
-    nt.links.new(along.outputs["Fac"], _sock(fib.inputs, "A_Float"))
-    nt.links.new(across.outputs["Fac"], _sock(fib.inputs, "B_Float"))
-    sharp = nt.nodes.new("ShaderNodeMapRange")
-    sharp.inputs["From Min"].default_value = 0.38
-    sharp.inputs["From Max"].default_value = 0.62
-    nt.links.new(_sock(fib.outputs, "Result_Float"), sharp.inputs["Value"])
-    # Flake seams: a saw wave along X at the flake pitch, its drop warped by
-    # noise so the seams wander like packed slices instead of ruled lines.
+
+    def math_node(op, a, b=None, c=None):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for k, val in enumerate((a, b, c)):
+            if val is None:
+                continue
+            if isinstance(val, (int, float)):
+                n.inputs[k].default_value = val
+            else:
+                nt.links.new(val, n.inputs[k])
+        return n.outputs["Value"]
+
+    # a slow warp so no stem is ruler-straight
+    warp = nt.nodes.new("ShaderNodeTexNoise")
+    warp.inputs["Scale"].default_value = 9.0
+    warp.inputs["Detail"].default_value = 1.0
+    nt.links.new(coord.outputs["Object"], warp.inputs["Vector"])
+    bend = nt.nodes.new("ShaderNodeVectorMath")
+    bend.operation = "MULTIPLY_ADD"
+    nt.links.new(warp.outputs["Color"], bend.inputs[0])
+    bend.inputs[1].default_value = (0.035, 0.035, 0.035)
+    nt.links.new(coord.outputs["Object"], bend.inputs[2])
+
+    # (stem direction as Euler turns of the X axis in degrees, stems per metre)
+    layers = (((0, 0, 80), 210.0), ((0, -28, 104), 190.0), ((0, 52, 70), 200.0),
+              ((0, 74, 30), 180.0), ((0, -56, -62), 170.0))
+    top_h = top_r = top_g = None
+    for k, (deg, per_m) in enumerate(layers):
+        m = nt.nodes.new("ShaderNodeMapping")
+        # TEXTURE applies the inverse transform: rotate the field, then stretch
+        m.vector_type = "TEXTURE"
+        m.inputs["Rotation"].default_value = tuple(math.radians(a) for a in deg)
+        m.inputs["Scale"].default_value = (24.0, 1.0, 1.0)
+        m.inputs["Location"].default_value = (0.37 * k, 0.11 * k, 0.23 * k)
+        nt.links.new(bend.outputs["Vector"], m.inputs["Vector"])
+        vor = nt.nodes.new("ShaderNodeTexVoronoi")
+        vor.inputs["Scale"].default_value = per_m
+        nt.links.new(m.outputs["Vector"], vor.inputs["Vector"])
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(vor.outputs["Color"], sep.inputs["Color"])
+        rand, tone = sep.outputs[0], sep.outputs[1]
+        round_ = math_node("SUBTRACT", 1.0, math_node("MULTIPLY", vor.outputs["Distance"], 1.25))
+        h = math_node("MULTIPLY_ADD", rand, 0.75, math_node("MULTIPLY", round_, 0.55))
+        if top_h is None:
+            top_h, top_r, top_g = h, round_, tone
+            continue
+        over = math_node("GREATER_THAN", h, top_h)
+        under = math_node("SUBTRACT", 1.0, over)
+        top_r = math_node("ADD", math_node("MULTIPLY", round_, over), math_node("MULTIPLY", top_r, under))
+        top_g = math_node("ADD", math_node("MULTIPLY", tone, over), math_node("MULTIPLY", top_g, under))
+        top_h = math_node("MAXIMUM", h, top_h)
+
+    # each stem's own tone: weathered tan, gold, pale straw, a few still green
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    el = ramp.color_ramp.elements
+    el[0].position, el[0].color = 0.0, (0.335, 0.205, 0.070, 1.0)
+    el[1].position, el[1].color = 1.0, (0.850, 0.690, 0.355, 1.0)
+    for pos, col in ((0.14, (0.440, 0.375, 0.130)), (0.30, (0.560, 0.375, 0.120)),
+                     (0.65, (0.720, 0.520, 0.205))):
+        el.new(pos).color = (*col, 1.0)
+    nt.links.new(top_g, ramp.inputs["Fac"])
+    # gaps between stems fall into shade
+    depth = nt.nodes.new("ShaderNodeMapRange")
+    depth.inputs["From Min"].default_value = 0.42
+    depth.inputs["From Max"].default_value = 1.02
+    depth.inputs["To Min"].default_value = 0.16
+    depth.inputs["To Max"].default_value = 1.0
+    nt.links.new(top_h, depth.inputs["Value"])
+    # flake seams every FLAKE_W, wandering, darkened: a bale is packed slices
     wave = nt.nodes.new("ShaderNodeTexWave")
     wave.wave_type = "BANDS"
     wave.bands_direction = "X"
     wave.wave_profile = "SAW"
     wave.inputs["Scale"].default_value = 1.0 / FLAKE_W / 2.6
-    wave.inputs["Distortion"].default_value = 2.4
+    wave.inputs["Distortion"].default_value = 3.2
     wave.inputs["Detail"].default_value = 2.0
-    wave.inputs["Detail Scale"].default_value = 1.5
+    wave.inputs["Detail Scale"].default_value = 1.8
     nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
     seam = nt.nodes.new("ShaderNodeMapRange")
     seam.interpolation_type = "SMOOTHSTEP"
-    seam.inputs["From Min"].default_value = 0.0
-    seam.inputs["From Max"].default_value = 0.09
-    seam.inputs["To Min"].default_value = 1.0
-    seam.inputs["To Max"].default_value = 0.0
+    seam.inputs["From Max"].default_value = 0.16
+    seam.inputs["To Min"].default_value = 0.42
+    seam.inputs["To Max"].default_value = 1.0
     nt.links.new(wave.outputs["Fac"], seam.inputs["Value"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.30, 0.21, 0.065, 1.0)
-    mid = ramp.color_ramp.elements.new(0.55)
-    mid.color = (0.66, 0.50, 0.19, 1.0)
-    ramp.color_ramp.elements[-1].position = 1.0
-    ramp.color_ramp.elements[-1].color = (0.93, 0.79, 0.42, 1.0)
-    nt.links.new(sharp.outputs["Result"], ramp.inputs["Fac"])
-    shade = nt.nodes.new("ShaderNodeMix")
-    shade.data_type = "RGBA"
-    shade.blend_type = "MULTIPLY"
-    nt.links.new(seam.outputs["Result"], _sock(shade.inputs, "Factor_Float"))
-    nt.links.new(ramp.outputs["Color"], _sock(shade.inputs, "A_Color"))
-    _sock(shade.inputs, "B_Color").default_value = (0.38, 0.33, 0.25, 1.0)
-    patch = nt.nodes.new("ShaderNodeTexNoise")
-    patch.inputs["Scale"].default_value = 4.0
-    patch.inputs["Detail"].default_value = 2.0
-    nt.links.new(coord.outputs["Object"], patch.inputs["Vector"])
-    green = nt.nodes.new("ShaderNodeMix")
-    green.data_type = "RGBA"
-    green.blend_type = "MULTIPLY"
-    nt.links.new(patch.outputs["Fac"], _sock(green.inputs, "Factor_Float"))
-    nt.links.new(_sock(shade.outputs, "Result_Color"), _sock(green.inputs, "A_Color"))
-    _sock(green.inputs, "B_Color").default_value = (0.90, 0.95, 0.74, 1.0)
-    nt.links.new(_sock(green.outputs, "Result_Color"), bsdf.inputs["Base Color"])
-    # Dry stems carry a waxy sheen; the gaps between them are matte.
-    rough = nt.nodes.new("ShaderNodeMapRange")
-    rough.inputs["To Min"].default_value = 0.92
-    rough.inputs["To Max"].default_value = 0.58
-    nt.links.new(sharp.outputs["Result"], rough.inputs["Value"])
-    nt.links.new(rough.outputs["Result"], bsdf.inputs["Roughness"])
-    # Stem relief minus the seam groove, one height field for the bump.
-    height = nt.nodes.new("ShaderNodeMath")
-    height.operation = "MULTIPLY_ADD"
-    nt.links.new(seam.outputs["Result"], height.inputs[0])
-    height.inputs[1].default_value = -1.2
-    nt.links.new(sharp.outputs["Result"], height.inputs[2])
+    shade = nt.nodes.new("ShaderNodeVectorMath")
+    shade.operation = "SCALE"
+    nt.links.new(ramp.outputs["Color"], shade.inputs[0])
+    nt.links.new(math_node("MULTIPLY", depth.outputs["Result"], seam.outputs["Result"]),
+                 shade.inputs["Scale"])
+    nt.links.new(shade.outputs["Vector"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.62
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.8
+    bump.inputs["Strength"].default_value = 0.7
     bump.inputs["Distance"].default_value = 0.004
-    nt.links.new(height.outputs["Value"], bump.inputs["Height"])
+    nt.links.new(math_node("MULTIPLY", top_h, seam.outputs["Result"]), bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
@@ -1516,6 +1540,67 @@ def wire_normal(mat, tex):
         nt.links.new(nrm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
+def loose_straw(low, count_on=520, count_floor=300):
+    """Render-only stems: some work loose from the bale's faces, some lie on
+    the floor round it. A ruled silhouette was half of why the bale read as an
+    upholstered box. Never part of the asset: built after the check."""
+    rng = random.Random(7)
+    me, mw = low.data, low.matrix_world
+    faces = [p for p in me.polygons if p.material_index == HAY_IDX and p.center.z > 0.01]
+    weights = [p.area for p in faces]
+    stems = []
+    nmat = mw.to_3x3()
+    for p in rng.choices(faces, weights, k=count_on):
+        n = (nmat @ p.normal).normalized()
+        tangent = n.orthogonal().normalized()
+        tangent.rotate(Quaternion(n, rng.uniform(0, 2 * math.pi)))
+        vs = [me.vertices[i].co for i in p.vertices]
+        w = [rng.random() for _ in vs]
+        at = mw @ (sum((v * k for v, k in zip(vs, w)), Vector()) / sum(w))
+        lean = rng.uniform(0.02, 0.22) if rng.random() < 0.8 else rng.uniform(0.3, 0.7)
+        stems.append((at - n * 0.001, (tangent + n * lean).normalized(), n,
+                      rng.uniform(0.025, 0.075)))
+    for _ in range(count_floor):
+        a, k = rng.uniform(0, 2 * math.pi), 1.0 + min(0.26, abs(rng.gauss(0.0, 0.12)))
+        # a rounded-box ring just outside the bale's footprint
+        c, s_ = math.cos(a), math.sin(a)
+        q = 1.0 / max(abs(c), abs(s_)) ** 0.75
+        local = Vector((c * q * (BALE_X / 2 + 0.03) * k, s_ * q * (BALE_Y / 2 + 0.05) * k, 0.0))
+        at = nmat @ local
+        at.z = 0.0022
+        d = Vector((math.cos(b := rng.uniform(0, 2 * math.pi)), math.sin(b), rng.uniform(0.0, 0.05)))
+        stems.append((at, d.normalized(), Vector((0, 0, 1)), rng.uniform(0.03, 0.09)))
+    verts, quads = [], []
+    for at, d, up, length in stems:
+        side = d.cross(up).normalized()
+        top = side.cross(d).normalized()
+        r = rng.uniform(0.0011, 0.0019)
+        sag = rng.uniform(-0.10, 0.10) * length
+        base = len(verts)
+        for i in range(4):
+            t = i / 3
+            c = at + d * length * t + side * sag * math.sin(math.pi * t)
+            verts += [c + side * r, c + top * r * 0.7, c - side * r, c - top * r * 0.7]
+        for i in range(3):
+            for j in range(4):
+                a, b_ = base + 4 * i + j, base + 4 * i + (j + 1) % 4
+                quads.append((a, b_, b_ + 4, a + 4))
+    mesh = bpy.data.meshes.new("LooseStraw")
+    mesh.from_pydata(verts, [], quads)
+    mat = principled("LooseStraw", (0.72, 0.52, 0.21, 1.0), 0.0, 0.5)
+    nt = mat.node_tree
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.42, 0.27, 0.09, 1.0)
+    ramp.color_ramp.elements[1].color = (0.86, 0.69, 0.35, 1.0)
+    nt.links.new(geo.outputs["Random Per Island"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    mesh.materials.append(mat)
+    ob = bpy.data.objects.new("LooseStraw", mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
 def render_still(low, hay, tex, path, engine):
     scene = bpy.context.scene
     wire_normal(hay, tex)
@@ -1528,6 +1613,8 @@ def render_still(low, hay, tex, path, engine):
     # crossing it, not by its end. -32 deg swung the end face at the lens
     # and it dominated the frame.
     low.rotation_euler.z = math.radians(-20.0)
+    bpy.context.view_layer.update()
+    straw = loose_straw(low)
 
     floor_me = bpy.data.meshes.new("Floor")
     bm = bmesh.new()
@@ -1569,7 +1656,7 @@ def render_still(low, hay, tex, path, engine):
         scene.collection.objects.link(ob)
 
     light("Key", (-3.6, -5.0, 5.4), 660.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.4, 2.4), 46.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Fill", (5.0, -3.4, 2.4), 210.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
     # Wedge brought in and down with the camera. Pulling the lens back to
     # 70 mm left the warm pool falling outside the frame, and the first
     # contact sheet showed a neutral grey stage against a calibration set
@@ -1582,10 +1669,10 @@ def render_still(low, hay, tex, path, engine):
     # read half again as large as the far one.
     cam_data.lens = 70.0
     cam = bpy.data.objects.new("Cam", cam_data)
-    cam.location = (1.74, -2.28, 1.16)
+    cam.location = (1.78, -2.33, 1.19)
     scene.collection.objects.link(cam)
     aim = bpy.data.objects.new("Aim", None)
-    aim.location = (0.0, 0.0, 0.15)
+    aim.location = (0.0, 0.0, 0.14)
     scene.collection.objects.link(aim)
     con = cam.constraints.new("TRACK_TO")
     con.target = aim
@@ -1610,13 +1697,13 @@ def render_still(low, hay, tex, path, engine):
     scene.view_settings.view_transform = "Standard"
 
     fcode = gallery_framing.check_framing(
-        scene, cam, hero=[low], elements=[low], stage=[floor, wall],
+        scene, cam, hero=[low], elements=[low, straw], stage=[floor, wall],
     )
     if fcode:
         return fcode
     # asset-quality floors (examples/gallery_asset_quality.py) return 11,
     # which this piece's numbering already spends; remap at the call site
-    if gallery_asset_quality.check_asset_quality(scene, cam, [low], stage=[floor, wall]):
+    if gallery_asset_quality.check_asset_quality(scene, cam, [low], stage=[floor, wall, straw]):
         return 21
     bpy.ops.render.render(write_still=True)
     if not (os.path.exists(path) and os.path.getsize(path) > 0):

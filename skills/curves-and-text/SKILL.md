@@ -179,6 +179,7 @@ After changing curve settings or `body` in the same script, call `bpy.context.vi
 Each example runs headless, asserts the contract, and exits non-zero when it breaks. Run one with `blender --background --python <script> --`; pass a falsifier flag to watch the check fail.
 
 - [`curve-bevel-arc`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/curve-bevel-arc): A beveled Bezier semicircle authored on bpy.types.Curve — splines.new('BEZIER'), bezier_points, bevel_depth, use_fill_caps — so the curve renders as a solid tube without a prior mesh conversion. Falsify: `--no-caps` (exit 7).
+- [`curve-tracery-window`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/curve-tracery-window): Splines nested in a 2D curve are filled as holes: gothic tracery cut from one Curve datablock and measured as a closed solid through the depsgraph. Falsify: `--three-d` (exit 3).
 - [`text-version-stamp`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/text-version-stamp): The TextCurve data API — curves.new(type='FONT'), live body text from bpy.app.version_string, extrude and bevel_depth solids, and evaluated-mesh conversion. Falsify: `--wrong-body` (exit 4).
 
 <!-- examples:end -->
