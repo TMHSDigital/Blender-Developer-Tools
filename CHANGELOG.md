@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.163.1] - 2026-12-21
+
+### For agents and users
+
+**Fixes**
+
+- fix: scaffolded add-ons carry the template's MIT notice (#639) ([`d725a26`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/d725a262bd2659ee75bd900e732fe12379aabe6b))
+- fix: blender_matrix keeps a timed-out run's output (#638) ([`6ea2fda`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/6ea2fdaef340fc3d52a7290ce7649c7b06256183))
+- fix: lint hook reads the add-on's minimum Blender version (#637) ([`cc32be5`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/cc32be5955d881610f4e3e9d79952ebc514bb968))
+
+<details>
+<summary>Maintenance (7 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- docs: landing page links to GitHub Sponsors instead of embedding it (#642) ([`33eb70b`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/33eb70b71659a8a6f7bc78198beed8b1a3e25bef))
+- ci: install the 3.9 tool-test Python with uv, list the step in run_all (#640) ([`a683212`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/a683212e30fe625b44b551394ca646b83bee013c))
+- ci: run the shipped tools' tests on Python 3.9, their stated floor (#640) ([`9fa3d19`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/9fa3d1916485b50b0b87079bda419c3653e188c9))
+- ci: daily-build fetches retry on every HTTP error (#641) ([`2f9fb45`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2f9fb4503aa02aed533a59950c92fd056720537e))
+- test: CI runs the asset pipeline's untested presets and failures (#575) ([`44da02d`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/44da02d6267cfd0b93f39f4550bacbe926c5bf42))
+- test: release script tests commit with an explicit git identity (#634) ([`1806ecf`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/1806ecf8925c9cf17cb945325feb9098922e46c9))
+- ci: release bump commit moves into a tested script (#634) ([`01590b0`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/01590b0003140fbb0816485c1ae3a27dad98407a))
+
+</details>
+
+[Release v0.163.1](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.163.1)
+
 ## [0.163.0] - 2026-12-12
 
 ### For agents and users
