@@ -2304,7 +2304,8 @@ def seal_audit(cls):
     station outside the trunk."""
     soil = cls["soil"][0]
     trunk = cls["trunk"][0]
-    low = [p for p in trunk.pts if p.z < min(q.z for q in trunk.pts) + 0.6]
+    foot = min(q.z for q in trunk.pts)
+    low = [p for p in trunk.pts if p.z < foot + 0.6]
     cx = sum(p.x for p in low) / len(low)
     cy = sum(p.y for p in low) / len(low)
     sealed = set()
