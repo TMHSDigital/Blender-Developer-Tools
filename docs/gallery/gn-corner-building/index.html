@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Paris Corner Building: Blender Developer Tools</title>
+  <meta name="description" content="A Paris apartment building on a street corner, put together from fourteen parts by one node tree." />
+  <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-corner-building/" />
+  <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-corner-building/" />
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#1a1b1e" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Paris Corner Building: Blender Developer Tools" />
+  <meta property="og:description" content="A Paris apartment building on a street corner, put together from fourteen parts by one node tree." />
+  <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a teal and cream vintage car, a yellow mini excavator, a stained-glass window casting colored light, and a sunflower" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/gn-corner-building-hero.webp" />
+  <meta name="twitter:image:alt" content="A cream stone Paris corner building at dusk with a slate dome, iron balconies, lit windows and a cafe with red striped awnings at street level." />
+  <meta property="og:site_name" content="Blender Developer Tools" />
+  <meta name="twitter:title" content="Paris Corner Building: Blender Developer Tools" />
+  <meta name="twitter:description" content="A Paris apartment building on a street corner, put together from fourteen parts by one node tree." />
+  <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
+      <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/gn-corner-building-hero.webp" srcset="../assets/gn-corner-building-hero-640.webp 640w, ../assets/gn-corner-building-hero.webp 1280w" sizes="100vw" alt="A cream stone Paris corner building at dusk with a slate dome, iron balconies, lit windows and a cafe with red striped awnings at street level." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Paris Corner Building</h1>
+          <p class="stage-lead">A Paris apartment building on a street corner, put together from fourteen parts by one node tree.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-corner-building/gn_corner_building.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
+    </div>
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../gn-sdf-remesh/">Previous: Fused Vase</a><a rel="next" href="../boolean-exact-volume/">Next: Dovetail Joint</a><span class="pager-pos">17 of 145</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/gn-corner-building/gn_corner_building.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>A Geometry Nodes tree that builds a corner block from a kit: Instance on Points picks each part from a collection by index, in natural name order.</p>
+        <details><summary>The details it proves</summary><p>For three sizes, every bay meets its neighbour within 1 mm and every place holds the planned part, read from depsgraph.object_instances. Collection Info sorts children by name with numbers read as numbers: indices from collection.objects (--link-order) or sorted() (--plain-sort) exit 3.</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gn-corner-building/gn_corner_building.py -- --link-order</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=geometry-nodes">Geometry nodes</a> <a href="../#tag=geometry-nodes">geometry-nodes</a> <a href="../#tag=depsgraph">depsgraph</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
+<p>A Paris corner building put together by one Geometry Nodes tree from a kit of fourteen parts. Skills: <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/geometry-nodes-python/SKILL.md"><code>geometry-nodes-python</code></a>, <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a>.</p>
+<p><strong>What it witnesses:</strong> picking kit parts by index. Collection Info with Separate Children hands a kit to Instance on Points, and Pick Instance chooses one part per place. The index follows the children sorted <strong>by name</strong>, ignoring case and reading a run of digits as a number: &quot;Part 10&quot; comes after &quot;Part 9&quot;. It is not the order they were linked in, and not what Python&#x27;s <code>sorted</code> gives. <code>Bays per Wing</code> and <code>Plain Floors</code> are modifier inputs; for three sizes the script reads the instances back from <code>depsgraph.object_instances</code> and checks:</p>
+<ul><li>Neighbouring bays meet edge to edge on every storey, round both 45 degree turns (within 1 mm; measured 0.002 mm).</li><li>Every place holds the part that a separately written plan asks for.</li><li>The number of parts follows the two inputs: 84, 51 and 103 parts.</li></ul>
+<p><strong>The traps it exposes:</strong></p>
+<ul><li><code>--link-order</code> takes indices from <code>collection.objects</code>. The parts were modelled windows first, so dormers land on the pavement.</li><li><code>--plain-sort</code> takes them from <code>sorted(names)</code>, which puts &quot;Part 10&quot; before &quot;Part 2&quot;.</li><li><code>--keep-offsets</code> leaves Reset Children off, so each part keeps the place it had in the kit file on top of its place in the building.</li><li><code>--no-turn</code> forgets to turn the bays round the corner.</li><li>An unlinked Instance Index does not use the value typed in it. It means &quot;each point&#x27;s own index&quot;, so the chimney stacks need a linked constant.</li></ul>
+<p>Sizes are real: 2.6 m bays, a 4.1 m ground floor, a 3.5 m balcony floor. With two plain floors the cornice is at 19.6 m, under the 20 m Paris allowed on a 20 m street from 1859. The pavement, lamps and cafe tables are render-only. Which rooms are lit is an instance attribute, <code>Lit</code>, read in the shader with an <code>INSTANCER</code> attribute node.</p>
+<h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
+<pre tabindex="0"><code># Cheap correctness check (no render) — the CI check:
+blender --background --python gn_corner_building.py --
+
+# Falsifiers:
+blender --background --python gn_corner_building.py -- --link-order   # must exit 3
+blender --background --python gn_corner_building.py -- --plain-sort   # must exit 3
+blender --background --python gn_corner_building.py -- --keep-offsets   # must exit 4
+blender --background --python gn_corner_building.py -- --no-turn   # must exit 4
+
+# Also render a still:
+blender --background --python gn_corner_building.py -- --output gn_corner_building.png --engine cycles</code></pre>
+<h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>A place holds the wrong part (<code>--link-order</code>, <code>--plain-sort</code>)</td></tr><tr><td>4</td><td>Neighbouring bays do not meet (<code>--keep-offsets</code>, <code>--no-turn</code>)</td></tr><tr><td>5</td><td>The number of parts does not follow the inputs</td></tr><tr><td>7</td><td><code>--output</code> produced no file</td></tr><tr><td>10</td><td><code>--output</code> framing violation (Layer 1 fill / margin gate, <code>gallery_framing</code>)</td></tr></tbody></table></div>
+<p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>.</p>
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-corner-building/gn_corner_building.py">examples/gn-corner-building/gn_corner_building.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
+      <h2 id="related-h">Related</h2>
+      <ul><li class="b-item" data-name="gn-phyllotaxis-sunflower" data-kind="examples" data-cat="geometry-nodes" data-best data-tags="geometry-nodes instancing depsgraph" data-script="examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py" data-words="gn-phyllotaxis-sunflower phyllotaxis geometry-nodes instancing depsgraph geometry nodes places florets bracts golden-angle from index field read back through depsgraph.object_instances"><a href="../gn-phyllotaxis-sunflower/"><img src="../assets/gn-phyllotaxis-sunflower-hero-640.webp" alt="A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Sunflower</span><span class="b-sum">A sunflower head: 1,076 seeds and petals placed by one node tree, using the angle real flowers use.</span></a></li><li class="b-item" data-name="gn-sdf-remesh" data-kind="examples" data-cat="geometry-nodes" data-best data-tags="geometry-nodes materials" data-script="examples/gn-sdf-remesh/gn_sdf_remesh.py" data-words="gn-sdf-remesh geometry-nodes materials meshtosdfgrid gridtomesh zero-level with set material carrying through"><a href="../gn-sdf-remesh/"><img src="../assets/gn-sdf-remesh-hero-640.webp" alt="Two amphora vases on walnut bats: left, a kit of overlapping clay primitives under their own ring-topology cage; right, the same kit SDF-remeshed into one fused cobalt-glazed shell." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Fused Vase</span><span class="b-sum">A vase assembled from overlapping shapes, then fused into one smooth piece by geometry nodes.</span></a></li><li class="b-item" data-name="depsgraph-export" data-kind="examples" data-cat="game-export" data-tags="depsgraph export" data-script="examples/depsgraph-export/depsgraph_export.py" data-words="depsgraph-export depsgraph lifetime contract evaluated_get to_mesh paired to_mesh_clear measured against obj same object"><a href="../depsgraph-export/"><img src="../assets/depsgraph-export-hero-640.webp" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Rotary Telephone</span><span class="b-sum">A rotary telephone modeled from a few points. The export must carry the smooth version, not the rough cage.</span></a></li></ul>
+    </section>
+  </main>
+  <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/gn-corner-building-hero.webp" alt="A cream stone Paris corner building at dusk with a slate dome, iron balconies, lit windows and a cafe with red striped awnings at street level." loading="lazy" />
+  </dialog>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <a href="../../">Blender Developer Tools</a>
+      <span>CC-BY-NC-ND-4.0 AND MIT</span>
+      <span>generated from <code>examples/gallery.json</code></span>
+      <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
+    </div>
+  </footer>
+  <p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
+  <script>
+    (function () {
+      var hdr = document.querySelector('.site-header');
+      var btn = hdr && hdr.querySelector('.site-menu-btn');
+      if (!btn) return;
+      function set(open, refocus) {
+        hdr.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (!open && refocus) btn.focus();
+      }
+      btn.addEventListener('click', function () { set(!hdr.classList.contains('open'), false); });
+      hdr.querySelectorAll('.site-nav a').forEach(function (a) {
+        a.addEventListener('click', function () { set(false, false); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && hdr.classList.contains('open')) set(false, true);
+      });
+      document.addEventListener('click', function (e) {
+        if (hdr.classList.contains('open') && !hdr.contains(e.target)) set(false, false);
+      });
+    })();
+
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
+    (function () {
+      var hero = document.getElementById('heroZoom');
+      var box = document.getElementById('lightbox');
+      if (hero && box) {
+        // <dialog>.showModal() traps focus, closes on Escape, and returns
+        // focus to the hero button on close. The dialog fills the viewport,
+        // so a click whose target is the dialog itself is a backdrop click.
+        var full = box.querySelector('img');
+        var nativeBtn = document.getElementById('lightboxNative');
+        function setNative(on) {
+          box.classList.toggle('native', on);
+          nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
+        }
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
+        box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+        document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
+        full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
+        nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
+      }
+
+      // Back to the gallery with the filters the reader left it with, and
+      // page through that filtered order when there is one (both written by
+      // the gallery index into sessionStorage; absent, the static links stay).
+      var here = location.pathname.replace(/[/]$/, '').split('/').pop();
+      try {
+        var savedHash = sessionStorage.getItem('bdt-gallery-hash');
+        var crumb = document.getElementById('crumbGallery');
+        if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
+        if (at !== -1) {
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
+              var a = document.createElement('a');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
+          });
+        }
+      } catch (e) {}
+
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
+        wrap.appendChild(btn);
+      });
+
+      // Left/right arrows page between entries, but only when nothing has
+      // focus and nothing is selected: a focused control, a scrolled code
+      // block, or a text selection keeps its own arrow keys. A click inside a
+      // code block does not always move focus (or a selection), so also keep
+      // the arrows when the last click landed in one that scrolls sideways
+      // (#398).
+      var lastPointer = null;
+      document.addEventListener('pointerdown', function (e) { lastPointer = e.target; }, true);
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+        if (box && box.open) return;
+        var scroller = lastPointer && lastPointer.closest
+          && lastPointer.closest('pre, .table-wrap');
+        if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && ae !== document.documentElement) return;
+        var sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed) return;
+        var rel = e.key === 'ArrowLeft' ? 'prev' : e.key === 'ArrowRight' ? 'next' : '';
+        if (!rel) return;
+        var a = document.querySelector('.pager a[rel="' + rel + '"]');
+        if (a) { location.href = a.href; }
+      });
+    })();
+
+  </script>
+</body>
+</html>

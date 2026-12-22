@@ -1222,6 +1222,55 @@
     }
   },
   {
+    "name": "gn-corner-building",
+    "path": "examples/gn-corner-building/",
+    "script": "examples/gn-corner-building/gn_corner_building.py",
+    "skills": [
+      "geometry-nodes-python",
+      "depsgraph-and-evaluated-data"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/gn-corner-building/gn_corner_building.py",
+    "summary": "A Geometry Nodes tree that builds a corner block from a kit: Instance on Points picks each part from a collection by index, in natural name order.",
+    "falsifiers": [
+      {
+        "args": [
+          "--link-order"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--plain-sort"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--keep-offsets"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--no-turn"
+        ],
+        "expect_exit": 4
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "A place holds the wrong part (`--link-order`, `--plain-sort`)",
+      "4": "Neighbouring bays do not meet (`--keep-offsets`, `--no-turn`)",
+      "5": "The number of parts does not follow the inputs",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
+    }
+  },
+  {
     "name": "gn-instance-grid",
     "path": "examples/gn-instance-grid/",
     "script": "examples/gn-instance-grid/gn_instance_grid.py",

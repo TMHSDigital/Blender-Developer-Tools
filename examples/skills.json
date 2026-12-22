@@ -30,6 +30,7 @@
   "gltf-export-roundtrip": ["depsgraph-and-evaluated-data", "engine-export-presets", "headless-batch-scripting"],
   "gltf-skin-roundtrip": ["depsgraph-and-evaluated-data", "engine-export-presets"],
   "gn-bundle-roundtrip": ["geometry-nodes-python"],
+  "gn-corner-building": ["geometry-nodes-python", "depsgraph-and-evaluated-data"],
   "gn-instance-grid": ["geometry-nodes-python"],
   "gn-modifier-inputs": ["geometry-nodes-python"],
   "gn-phyllotaxis-sunflower": ["geometry-nodes-python", "depsgraph-and-evaluated-data"],

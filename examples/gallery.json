@@ -1143,6 +1143,23 @@
       ],
       "featured_rank": 4,
       "stage": true
+    },
+    {
+      "name": "gn-corner-building",
+      "title": "Paris Corner Building",
+      "dir": "examples/gn-corner-building",
+      "category": "geometry-nodes",
+      "summary": "A Paris apartment building on a street corner, put together from fourteen parts by one node tree.",
+      "teaches": "A Geometry Nodes tree that builds a corner block from a kit: Instance on Points picks each part from a collection by index, in natural name order.",
+      "alt": "A cream stone Paris corner building at dusk with a slate dome, iron balconies, lit windows and a cafe with red striped awnings at street level.",
+      "witnessesFix": "For three sizes, every bay meets its neighbour within 1 mm and every place holds the planned part, read from depsgraph.object_instances. Collection Info sorts children by name with numbers read as numbers: indices from collection.objects (--link-order) or sorted() (--plain-sort) exit 3.",
+      "hero": "docs/gallery/assets/gn-corner-building-hero.webp",
+      "preview": "examples/gn-corner-building/preview.webp",
+      "tags": [
+        "geometry-nodes",
+        "depsgraph"
+      ],
+      "featured_rank": 17
     }
   ]
 }
