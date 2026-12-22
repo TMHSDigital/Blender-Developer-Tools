@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.169.0] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (2 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- feat(showcase): rework the tavern stool as a turned pair ([`6727be7`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/6727be72d4fb64ef99b72fd1f76f5ab9047f13d0))
+- feat(showcase): rework the wine barrel as a cask on its cradle ([`19154eb`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/19154ebc86b45843c8a02e214c1809c391f25845))
+
+</details>
+
+[Release v0.169.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.169.0)
+
 ## [0.168.0] - 2026-12-22
 
 No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
