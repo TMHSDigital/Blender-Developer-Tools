@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.170.0] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (2 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- feat(showcase): rework the wooden ladder as an orchard ladder ([`eb6d33e`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/eb6d33e9b615f0b1c0141d66fc4f871a991c673a))
+- feat(showcase): rework the wooden bucket as a well bucket ([`4b3d774`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/4b3d77499af498c95e43a43118e91c00c57b9bcf))
+
+</details>
+
+[Release v0.170.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.170.0)
+
 ## [0.169.0] - 2026-12-22
 
 No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
