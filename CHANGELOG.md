@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.170.1] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (2 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- fix: correct the corridor kit and eleven example scenes ([`0119281`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/0119281cdf74e53a63278c8d7eafcdaa448dff20))
+- docs: make the README faster to scan and install from ([`b29a870`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/b29a87017acdb09387d995502dcb9c02cb48d731))
+
+</details>
+
+[Release v0.170.1](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.170.1)
+
 ## [0.170.0] - 2026-12-22
 
 No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
