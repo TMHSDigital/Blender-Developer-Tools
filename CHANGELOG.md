@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.170.2] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (2 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- fix: release pushes that change 300 or more files ([`c1885fa`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/c1885fa597a28a7c0a3a6e2169f09d4bd3df91a9))
+- fix: rework 27 gallery pieces that looked off ([`2a2ee19`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2a2ee19e0f3bff344c2be0de82f3c2ad504aabd2))
+
+</details>
+
+[Release v0.170.2](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.170.2)
+
 ## [0.170.1] - 2026-12-22
 
 No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
