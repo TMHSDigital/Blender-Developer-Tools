@@ -54,7 +54,7 @@
   {"name": "car-mirror-symmetry", "script": "examples/car-mirror-symmetry/car_mirror_symmetry.py", "falsifiers": [{"args": ["--no-mirror"], "expect_exit": 5}]},
   {"name": "attribute-domain-shear", "script": "examples/attribute-domain-shear/attribute_domain_shear.py", "falsifiers": [{"args": ["--no-overwrite"], "expect_exit": 5}]},
   {"name": "degenerate-bevel-weld", "script": "examples/degenerate-bevel-weld/degenerate_bevel_weld.py", "falsifiers": [{"args": ["--both-safe"], "expect_exit": 4}]},
-  {"name": "modular-kit-snap", "script": "examples/modular-kit-snap/modular_kit_snap.py", "falsifiers": [{"args": ["--seam-gap"], "expect_exit": 5}]},
+  {"name": "modular-kit-snap", "script": "examples/modular-kit-snap/modular_kit_snap.py", "falsifiers": [{"args": ["--seam-gap"], "expect_exit": 5}, {"args": ["--open-side"], "expect_exit": 13}]},
   {"name": "lightmap-uv-channel", "script": "examples/lightmap-uv-channel/lightmap_uv_channel.py", "falsifiers": [{"args": ["--overlap-islands"], "expect_exit": 7, "expect_output": "overlapping UV1 triangle pairs"}]},
   {"name": "socket-attach-points", "script": "examples/socket-attach-points/socket_attach_points.py", "falsifiers": [{"args": ["--skip-mpi"], "expect_exit": 3, "expect_output": "world matrix deviates"}]},
   {"name": "vertex-color-ao", "script": "examples/vertex-color-ao/vertex_color_ao.py", "falsifiers": [{"args": ["--uniform-hemisphere"], "expect_exit": 3}]},

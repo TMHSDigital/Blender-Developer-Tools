@@ -348,10 +348,10 @@ def render_still(obj, path, engine):
         print("ERROR: re-imported RENDER goblet is not denser than VIEWPORT", file=sys.stderr)
         return 6
 
-    pewter = principled("Brass", (0.92, 0.64, 0.30, 1.0), 1.0, 0.30)
+    pewter = principled("Brass", (0.80, 0.54, 0.24, 1.0), 1.0, 0.34)
     stone = principled("Plinth", (0.06, 0.062, 0.07, 1.0), 0.0, 0.34)
     plate_mat = principled("Plate", (0.035, 0.036, 0.04, 1.0), 0.7, 0.42)
-    ink = principled("Inlay", (0.95, 0.70, 0.36, 1.0), 1.0, 0.32)
+    ink = principled("Inlay", (0.95, 0.72, 0.40, 1.0), 0.0, 0.5)
 
     # turned plinths: a stepped drum per goblet, the goblet seated on top
     PLINTH_H = 0.62
@@ -390,12 +390,15 @@ def render_still(obj, path, engine):
         scene.collection.objects.link(pl)
         plinths.append(pl)
 
-    # Both goblets are shaded identically (flat) — the only difference in the
-    # picture is the geometry each USDA file carries.
+    # Both goblets are shaded by one rule: smooth, with an edge kept sharp where
+    # its faces turn more than 25 degrees. The coarse file's 45-degree sides
+    # stay facets and the dense file reads as turned metal, so the difference
+    # in the picture is the geometry each USDA file carries.
     for ob, x in ((left, -1.75), (right, 1.75)):
         ob.data.materials.clear()
         ob.data.materials.append(pewter)
-        ob.data.polygons.foreach_set("use_smooth", [False] * len(ob.data.polygons))
+        ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
+        ob.data.set_sharp_from_angle(angle=math.radians(25.0))
         ob.location = (x, 0.0, 0.0)
         ob.rotation_euler = (0.0, 0.0, math.radians(11.25))
         ob.scale = (1.0, 1.0, 1.0)
@@ -452,7 +455,7 @@ def render_still(obj, path, engine):
     # a broad warm card low and front-left: polished brass mirrors its
     # surroundings, and on a near-black stage it otherwise reads olive-dark.
     # The card's reflection is also what draws each facet on the viewport cup.
-    light("Card", (-3.2, -4.2, 2.0), 380.0, 5.0, (1.0, 0.82, 0.6), (72, 0, -38))
+    light("Card", (-3.2, -4.2, 2.0), 260.0, 5.0, (1.0, 0.82, 0.6), (72, 0, -38))
 
     aim = bpy.data.objects.new("Aim", None)
     aim.location = (0.0, 0.0, 1.25)

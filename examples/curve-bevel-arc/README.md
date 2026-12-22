@@ -21,10 +21,10 @@ datablock. The paper clips are beveled Bezier curves too (explicit `FREE`
 handles: straight legs plus quarter-circle bends), each lying along the field
 line that leaves its pole; the iron filings trace those lines — for two
 opposite line poles they are exact circular arcs through both pole faces. The
-cap's 12-sided outline is the pinned tessellation (`bevel_resolution` 4,
-locked by the 1044-vertex gate), not a presentation choice. The render path
-rotates the object only; the check reads object-space evaluated geometry and
-runs before any staging.
+check runs first, on the pinned tessellation (`bevel_resolution` 4, whose
+12-sided caps the 1044-vertex gate locks). The render path then raises
+`bevel_resolution` to 16 so the pole faces read as discs, and rotates the
+object.
 
 ## Run
 

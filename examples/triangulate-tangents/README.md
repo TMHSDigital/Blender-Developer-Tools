@@ -64,7 +64,7 @@ fans out radially from the boss. This is a numeric-only contract
 (docs/VISUAL-STYLE.md): the renderer derives its tangents from the UVs, so a
 break in the `calc_tangents()` loop data the check reads does not move
 pixels. The staging is derived from the posed mesh: the stand rests on the
-floor, the rim's lowest vertex sits 1 cm into its top, and a kickstand strut
+floor, the rim's lowest vertex sits 1 cm into its top behind a lip that stops it rolling, and a kickstand strut
 runs from the buckler's back (found by a local-space ray) to the floor behind
 it, angled away from the camera.
 

@@ -26,7 +26,7 @@ import gallery_framing  # noqa: E402
 def get_eevee_engine_id():
     return 'BLENDER_EEVEE' if bpy.app.version >= (5, 0, 0) else 'BLENDER_EEVEE_NEXT'
 
-def build_remesh_via_sdf(voxel_size=0.1, threshold=0.0, material=None):
+def build_remesh_via_sdf(voxel_size=0.1, threshold=0.0, material=None, smooth=False):
     tree = bpy.data.node_groups.new("SDFRemesh", 'GeometryNodeTree')
     tree.interface.new_socket(name="Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
     tree.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
@@ -45,6 +45,12 @@ def build_remesh_via_sdf(voxel_size=0.1, threshold=0.0, material=None):
         set_mat.inputs["Material"].default_value = material
         tree.links.new(out_socket, set_mat.inputs["Geometry"])
         out_socket = set_mat.outputs["Geometry"]
+    if smooth:
+        # Grid to Mesh writes flat faces: without this every voxel-sized quad
+        # catches the light on its own and a glossy surface looks stepped
+        shade = tree.nodes.new('GeometryNodeSetShadeSmooth')
+        tree.links.new(out_socket, shade.inputs[0])
+        out_socket = shade.outputs[0]
     tree.links.new(out_socket, go.inputs["Geometry"])
     return tree, link.is_valid
 
@@ -64,7 +70,7 @@ def build():
     obj.data.materials.append(mat)
     return obj
 
-def build_vase_kit(name):
+def build_vase_kit(name, density=1):
     """Render-only input: a vase blocked out the way a modeller kitbashes it --
     foot, belly, neck, lip and two handles as separate primitives that simply
     overlap, joined into one mesh with interior faces and hard intersection
@@ -95,17 +101,17 @@ def build_vase_kit(name):
         parts.append(ob)
         return ob
 
-    add(bpy.ops.mesh.primitive_cylinder_add, 0, vertices=48, radius=0.42, depth=0.22,
+    add(bpy.ops.mesh.primitive_cylinder_add, 0, vertices=48 * density, radius=0.42, depth=0.22,
         location=(0, 0, 0.11))
-    belly = add(bpy.ops.mesh.primitive_uv_sphere_add, 1, segments=48, ring_count=24,
+    belly = add(bpy.ops.mesh.primitive_uv_sphere_add, 1, segments=48 * density, ring_count=24 * density,
                 radius=0.72, location=(0, 0, 0.82))
     belly.scale = (1.0, 1.0, 0.86)
-    add(bpy.ops.mesh.primitive_cylinder_add, 2, vertices=40, radius=0.27, depth=0.72,
+    add(bpy.ops.mesh.primitive_cylinder_add, 2, vertices=40 * density, radius=0.27, depth=0.72,
         location=(0, 0, 1.62))
-    add(bpy.ops.mesh.primitive_torus_add, 3, major_segments=48, minor_segments=16,
+    add(bpy.ops.mesh.primitive_torus_add, 3, major_segments=48 * density, minor_segments=16 * density,
         major_radius=0.30, minor_radius=0.075, location=(0, 0, 1.98))
     for sx in (-1.0, 1.0):
-        add(bpy.ops.mesh.primitive_torus_add, 4, major_segments=40, minor_segments=14,
+        add(bpy.ops.mesh.primitive_torus_add, 4, major_segments=40 * density, minor_segments=14 * density,
             major_radius=0.30, minor_radius=0.065, location=(sx * 0.58, 0, 1.36),
             rotation=(math.radians(90), 0, 0))
     with bpy.context.temp_override(active_object=parts[0], selected_editable_objects=parts,
@@ -129,13 +135,16 @@ def render_still(obj, path, engine):
         glaze.use_nodes = True
     g = glaze.node_tree.nodes.get('Principled BSDF')
     g.inputs['Base Color'].default_value = (0.03, 0.16, 0.30, 1)   # cobalt glaze
-    g.inputs['Roughness'].default_value = 0.12
-    g.inputs['Coat Weight'].default_value = 0.6
-    fused = bpy.data.objects.new("VaseFused", kit.data.copy())
-    bpy.context.collection.objects.link(fused)
+    g.inputs['Roughness'].default_value = 0.26
+    g.inputs['Coat Weight'].default_value = 0.3
+    g.inputs['Coat Roughness'].default_value = 0.2
+    # The remesh copies its input's facets faithfully, so the glazed vase is
+    # fused from the same primitives at four times the segments; at the clay
+    # kit's own 48 sides the glaze would show every flat.
+    fused = build_vase_kit("VaseFused", density=4)
     # Same builder, finer voxels than the check's 0.1 so the fused shell
     # holds the handles' profile; the glaze rides in on Set Material.
-    tree, _ok = build_remesh_via_sdf(voxel_size=0.018, material=glaze)
+    tree, _ok = build_remesh_via_sdf(voxel_size=0.012, material=glaze, smooth=True)
     fused.modifiers.new("sdf", 'NODES').node_group = tree
     kit.location.x = -1.45
     fused.location.x = 1.45

@@ -576,7 +576,7 @@ def gizmo_material(name, color):
     return mat
 
 
-def build_gizmo(scene, name, origin, rot, mats, length=0.72):
+def build_gizmo(scene, name, origin, rot, mats, length=0.62):
     """Modelled axis triad: hub plus X/Y/Z arrows along the columns of *rot*."""
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -648,7 +648,7 @@ def render_still(source, preset_objs, zup_objs, path, engine):
         principled("AxisHub", (0.8, 0.8, 0.78, 1.0), 0.0, 0.4),
     )
     giz_u = build_gizmo(scene, "Gizmo.Preset", (-0.85, 2.0, 0.09), frames["Preset"], gmats)
-    giz_g = build_gizmo(scene, "Gizmo.ZUp", (-0.9, -0.95, 0.09), frames["ZUp"], gmats)
+    giz_g = build_gizmo(scene, "Gizmo.ZUp", (-1.25, -1.45, 0.09), frames["ZUp"], gmats)
 
     world = bpy.data.worlds.new("World")
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
@@ -669,12 +669,12 @@ def render_still(source, preset_objs, zup_objs, path, engine):
     light(scene, "Wedge", (4.2, 1.0, 3.2), 320.0, 6.0, (1.0, 0.76, 0.5), (7.0, 0.3, 1.6))
 
     cam_data = bpy.data.cameras.new("Cam")
-    cam_data.lens = 50.0
+    cam_data.lens = 45.8
     cam = bpy.data.objects.new("Cam", cam_data)
     cam.location = (-7.0, -2.6, 2.6)
     scene.collection.objects.link(cam)
     aim = bpy.data.objects.new("Aim", None)
-    aim.location = (0.0, 0.15, 0.92)
+    aim.location = (0.0, 0.10, 0.90)
     scene.collection.objects.link(aim)
     con = cam.constraints.new("TRACK_TO")
     con.target = aim

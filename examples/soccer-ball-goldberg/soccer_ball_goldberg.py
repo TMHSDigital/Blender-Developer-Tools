@@ -43,7 +43,7 @@ SEAM_LIFT = 0.002           # render only: seam sits this far proud of the ball
 TURF_SIZE = (16.0, 14.0)    # render only: pitch turf footprint (x, y)
 TURF_H = 0.22               # render only: sod sample thickness
 TURF_STRIPE = 0.6           # render only: mowing stripe width
-CHALK_SPOT_R = 0.42         # render only: penalty spot radius under the ball
+CHALK_SPOT_R = BALL_RADIUS   # the laws mark a 22 cm spot, the width of the ball
 CHALK_LINE_Y = 0.95         # render only: touchline behind the ball
 CHALK_LINE_W = 0.12
 

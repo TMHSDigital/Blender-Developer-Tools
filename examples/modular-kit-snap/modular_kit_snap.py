@@ -30,7 +30,9 @@ Check (all closed form or independently re-derived, nothing captured):
    whole-asset bbox matches it because every detail part is contained.
 5. Manifold: every edge has exactly 2 link faces except the 16 boundary
    ring edges (1 face each) — the two open ends are the only boundaries.
-6. Reuse hygiene: identity object scales, names under Kit.CorridorSeg.*,
+6. Enclosure: the shell has all four outer walls and all four bore walls,
+   each at its full closed-form area and facing the open air.
+7. Reuse hygiene: identity object scales, names under Kit.CorridorSeg.*,
    all part origins at the pivot.
 
 By default it runs only the correctness check (no render) — the CI smoke
@@ -38,6 +40,7 @@ check. Pass --output to also render a still:
 
     blender --background --python modular_kit_snap.py --                 # check only
     blender --background --python modular_kit_snap.py -- --output k.png  # + render
+    blender --background --python modular_kit_snap.py -- --open-side    # falsifier, exits 13
     blender --background --python modular_kit_snap.py -- --falsify f.png # seam variant
     blender --background --python modular_kit_snap.py -- --output c.png --close-camera  # framing 10
 """
@@ -69,15 +72,19 @@ FRAME_DEV_MAX = 8.0
 CLOSE_CAM_LOC = (-0.15, -0.08, 1.50)
 CLOSE_CAM_LENS = 16.0
 
-# Hollow-rectangle profile (y, z): outer shell corners then inner bore corners,
-# ordered as one continuous ring so the extrusion's side faces come out quads.
-# The ring is the cross-section of the tube wall: outer bottom-left -> outer
-# bottom-right -> outer top-right -> outer top-left -> inner top-left -> ...
+# Hollow-rectangle profile (y, z): two closed loops, the outer shell and the
+# inner bore, wound opposite ways so that both sets of walls face the open air
+# (outward from the shell, inward to the corridor). They must stay two loops:
+# strung together as one eight-point ring they make a C, with one side wall
+# missing, and the vertex, edge and bounding-box counts do not change.
 OUTER = [(-WIDTH / 2, 0.0), (WIDTH / 2, 0.0),
          (WIDTH / 2, HEIGHT), (-WIDTH / 2, HEIGHT)]
 INNER = [(-(WIDTH / 2 - WALL), HEIGHT - WALL), (WIDTH / 2 - WALL, HEIGHT - WALL),
          (WIDTH / 2 - WALL, WALL), (-(WIDTH / 2 - WALL), WALL)]
 PROFILE = OUTER + INNER   # 8 points -> 8 boundary verts per open end
+LOOPS = ((0, 1, 2, 3), (4, 5, 6, 7))          # indices into PROFILE
+OPEN_SIDE_LOOPS = ((0, 1, 2, 3, 4, 5, 6, 7),)  # --open-side: the C-shaped ring
+AREA_TOL = 1e-4           # square metres, per wall
 
 
 def eevee_engine_id():
@@ -88,7 +95,7 @@ def eevee_engine_id():
 # Asset construction (bmesh, kit space: origin = floor-center of the x=0 edge)
 # ---------------------------------------------------------------------------
 
-def build_shell(name, skew=0.0, nudge=0.0):
+def build_shell(name, skew=0.0, nudge=0.0, loops=LOOPS):
     """The corridor tube: hollow-rectangle profile extruded over x in [0, TILE].
 
     With skew=0 the end ring lands exactly on x == TILE (the snapped asset).
@@ -105,10 +112,9 @@ def build_shell(name, skew=0.0, nudge=0.0):
             if nudge and i in (1, 5):      # deterministic pair, jogged in y
                 y += nudge
             ring_b.append(bm.verts.new((x, y, z)))
-        n = len(PROFILE)
-        for i in range(n):
-            a, b = i, (i + 1) % n
-            bm.faces.new((ring_a[a], ring_a[b], ring_b[b], ring_b[a]))
+        for loop in loops:
+            for a, b in zip(loop, loop[1:] + loop[:1]):
+                bm.faces.new((ring_a[a], ring_a[b], ring_b[b], ring_b[a]))
         bm.to_mesh(me)
     finally:
         bm.free()
@@ -189,9 +195,9 @@ def _bolts_mesh(name, positions, radius):
     return me
 
 
-def build_kit_meshes(skew=0.0, nudge=0.0):
+def build_kit_meshes(skew=0.0, nudge=0.0, loops=LOOPS):
     """All kit meshes, keyed by part suffix. Skew/nudge touch the shell only."""
-    meshes = {"Shell": build_shell("Kit.CorridorSeg.Shell", skew, nudge)}
+    meshes = {"Shell": build_shell("Kit.CorridorSeg.Shell", skew, nudge, loops)}
     for suffix, dims, center, bevel in detail_layout():
         meshes[suffix] = build_detail(f"Kit.CorridorSeg.{suffix}", dims, center, bevel)
     # panel fixings: four bolt heads per panel, proud of the inset panel
@@ -258,8 +264,27 @@ def manifold_report(me):
         bm.free()
 
 
-def check(seam_gap=False):
-    meshes = build_kit_meshes()
+def wall_areas(me):
+    """Area of the shell by (surface, facing axis): the floor, ceiling and two
+    side walls of both the outer shell and the bore. A face counts only when
+    it lies on that surface and faces the open air."""
+    planes = {
+        ("outer", "-y"): (1, -WIDTH / 2, -1), ("outer", "+y"): (1, WIDTH / 2, 1),
+        ("outer", "-z"): (2, 0.0, -1), ("outer", "+z"): (2, HEIGHT, 1),
+        ("bore", "-y"): (1, -(WIDTH / 2 - WALL), 1), ("bore", "+y"): (1, WIDTH / 2 - WALL, -1),
+        ("bore", "-z"): (2, WALL, 1), ("bore", "+z"): (2, HEIGHT - WALL, -1),
+    }
+    areas = dict.fromkeys(planes, 0.0)
+    for poly in me.polygons:
+        for key, (axis, at, sign) in planes.items():
+            if poly.normal[axis] * sign > 0.999 and all(
+                    abs(me.vertices[i].co[axis] - at) <= 1e-5 for i in poly.vertices):
+                areas[key] += poly.area
+    return areas
+
+
+def check(seam_gap=False, open_side=False):
+    meshes = build_kit_meshes(loops=OPEN_SIDE_LOOPS if open_side else LOOPS)
     shell = meshes["Shell"]
     fails = []
 
@@ -350,6 +375,18 @@ def check(seam_gap=False):
         fail(7, f"{n_nonmanifold} edges with != 2 link faces (excluding open ends)")
     if n_off:
         fail(7, f"{n_off} boundary edges off the end planes — torn rim")
+
+    # --- 5b. enclosure: four outer walls and four bore walls, full size -----
+    areas = wall_areas(shell)
+    full = {"outer": TILE * WIDTH, "bore": TILE * (WIDTH - 2 * WALL)}
+    missing = [f"{part} {side} ({areas[part, side]:.2f} of {full[part]:.2f} m2)"
+               for part, side in areas
+               if abs(areas[part, side] - full[part]) > AREA_TOL]
+    print(f"enclosure walls={len(areas) - len(missing)}/{len(areas)} "
+          f"area={sum(areas.values()):.2f} (closed form {4 * sum(full.values()):.2f} m2)")
+    if missing:
+        fail(13, f"shell is not a closed tube, wall missing or facing the wrong "
+                 f"way: {', '.join(missing)}")
 
     for suffix, me in meshes.items():
         if suffix == "Shell":
@@ -615,6 +652,8 @@ def build_bulkhead(sc):
         ("Post.L", (0.5, 0.35, HEIGHT), (end_x + 0.25, inner_y - 0.17, HEIGHT / 2)),
         ("Post.R", (0.5, 0.35, HEIGHT), (end_x + 0.25, -(inner_y - 0.17), HEIGHT / 2)),
         ("Head", (0.5, 2 * inner_y, WALL + 0.35), (end_x + 0.25, 0.0, HEIGHT - (WALL + 0.35) / 2)),
+        # the wall the door is set in, so the run ends in a bulkhead, not in the dark
+        ("Wall", (0.10, 2 * inner_y, HEIGHT), (end_x + 0.66, 0.0, HEIGHT / 2)),
     ]:
         me = build_detail(f"Bulkhead.{suffix}", dims, center, 0.03)
         me.materials.append(frame_mat)
@@ -741,6 +780,9 @@ def main():
     p.add_argument("--seam-gap", action="store_true",
                    help="falsifier: place the tiled duplicate 120 mm past and 50 mm "
                         "beside the joint; the tiling check fails (exit 5)")
+    p.add_argument("--open-side", action="store_true",
+                   help="falsifier: string both profile loops into one ring, which "
+                        "leaves a side wall out; the enclosure check fails (exit 13)")
     p.add_argument("--close-camera", action="store_true",
                    help="falsification: push the camera into the corridor so "
                         "framing deviation exceeds the cap (needs --output)")
@@ -750,7 +792,7 @@ def main():
 
     print(f"binary version: {bpy.app.version} ({bpy.app.version_string})")
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    code = check(seam_gap=args.seam_gap)
+    code = check(seam_gap=args.seam_gap, open_side=args.open_side)
     if code:
         return code
 

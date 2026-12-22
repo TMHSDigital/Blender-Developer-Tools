@@ -2073,6 +2073,12 @@
           "--seam-gap"
         ],
         "expect_exit": 5
+      },
+      {
+        "args": [
+          "--open-side"
+        ],
+        "expect_exit": 13
       }
     ],
     "exit_codes": {
@@ -2088,7 +2094,8 @@
       "9": "Detail part reaches a tile boundary; also `--output` produced no file",
       "10": "Framing deviation score exceeds cap (`--close-camera`; `gallery_framing.measure_framing_deviation`)",
       "11": "Gallery asset-quality violation (`--output` only)",
-      "12": "Kit part count, unapplied scale, namespace, or origin"
+      "12": "Kit part count, unapplied scale, namespace, or origin",
+      "13": "A shell wall is missing or faces the wrong way (`--open-side`)"
     }
   },
   {

@@ -18,8 +18,9 @@ turned goblet on an 8-sided lathe cage with SUBSURF `levels=0` /
 the check proves (TESSELLATE + VIEWPORT, TESSELLATE + RENDER), re-imports
 both USDA files with `wm.usd_import`, and stages the two imported meshes.
 Left is the VIEWPORT file (the raw 8-sided cage, 130 points), right the
-RENDER file (8450 points). Both are flat-shaded with the same material, so
-geometry is the only difference, and the point count on each placard is
+RENDER file (8450 points). Both carry the same material and one
+shading rule (smooth, sharp where faces turn more than 25°), so geometry is
+the only difference, and the point count on each placard is
 read from the re-imported mesh at render time. The goblet widens the
 cube's L1/L2 split to L0/L3 so the difference reads at thumbnail size. The
 render path also asserts that the re-imported RENDER goblet is denser than

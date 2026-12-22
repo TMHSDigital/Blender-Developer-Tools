@@ -715,7 +715,7 @@ def make_painted_steel(name, paint, steel):
 
     coord = nodes.new("ShaderNodeTexCoord")
     chips = nodes.new("ShaderNodeTexNoise")
-    chips.inputs["Scale"].default_value = 18.0
+    chips.inputs["Scale"].default_value = 9.0
     chips.inputs["Detail"].default_value = 6.0
     links.new(coord.outputs["Object"], chips.inputs["Vector"])
     mottle = nodes.new("ShaderNodeTexNoise")
@@ -740,8 +740,8 @@ def make_painted_steel(name, paint, steel):
     links.new(wear.outputs["Fac"], total.inputs[0])
     links.new(jitter.outputs["Value"], total.inputs[1])
     mask = nodes.new("ShaderNodeMapRange")
-    mask.inputs["From Min"].default_value = 0.86
-    mask.inputs["From Max"].default_value = 0.92
+    mask.inputs["From Min"].default_value = 1.02
+    mask.inputs["From Max"].default_value = 1.10
     links.new(total.outputs["Value"], mask.inputs["Value"])
 
     mix = nodes.new("ShaderNodeMixShader")
@@ -803,7 +803,7 @@ def render_still(can, path, engine):
     scene = bpy.context.scene
     mats = {
         "paint": make_painted_steel("OlivePaint", (0.085, 0.115, 0.030), (0.30, 0.30, 0.29)),
-        "steel": make_material("BareSteel", (0.42, 0.41, 0.39), 1.0, 0.34),
+        "steel": make_material("BareSteel", (0.30, 0.295, 0.28), 1.0, 0.55),
         "seal": make_material("SealRed", (0.62, 0.035, 0.02), 0.0, 0.42),
     }
 

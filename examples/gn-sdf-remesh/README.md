@@ -21,8 +21,9 @@ output — this example does that and asserts the material survives onto the eva
 The check measures a torus; the still proves the same `build_remesh_via_sdf` tree on a
 subject where remeshing is visible. A vase is kitbashed from overlapping primitives (foot,
 belly, neck, lip, two handles), each in its own clay tone under a thin cage of its own edges,
-so the interior faces and hard intersection seams read. Beside it the identical kit runs
-through the tree (finer 0.018 voxels, cobalt glaze carried in by Set Material) and comes out
+so the interior faces and hard intersection seams read. Beside it the same kit, built with
+four times the segments, runs through the tree (finer 0.012 voxels, cobalt glaze carried in by
+Set Material, `Set Shade Smooth` last because Grid to Mesh writes flat faces) and comes out
 one fused, watertight shell with the handles filleted into the belly. The torus leaves the
 stage before the render; the render path gates framing through `examples/gallery_framing.py`
 (exit 10).

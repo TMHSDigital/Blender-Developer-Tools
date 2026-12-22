@@ -39,6 +39,8 @@ never break a joint. Drop the hierarchy into a scene and array it along X.
   whole-asset bbox matches it because detail is contained.
 - **Manifold.** Every edge has exactly 2 link faces except the **16**
   boundary ring edges (1 face each) — the open ends are the only boundaries.
+- **Enclosure.** All four outer walls and all four bore walls are there, each
+  at its full closed-form area (**91.2 m²** together) and facing the open air.
 - **Reuse hygiene.** Identity scales, `Kit.CorridorSeg.*` names, all part
   origins at the pivot.
 
@@ -48,8 +50,15 @@ y-nudge on two verts): boundary verts off the end planes, worst **3.000e-03 m**
 (exit 3); opposing rings displaced **2.000e-03** (exit 4); tiled joint
 gap/overlap (exit 5); bbox off the declared tile by **3.000e-03** (exit 6);
 boundary edges torn off the rim (exit 7); non-watertight detail (exit 8);
-detail escaping the tile (exit 9); unapplied transforms, default names, or
+detail escaping the tile (exit 9); a missing wall (exit 13); unapplied transforms, default names, or
 wandering origins (exit 12).
+
+**The bug the enclosure check exists for:** an earlier revision strung the
+outer and inner corners into one eight-point ring. That makes a C, not a
+hollow rectangle, so the right-hand wall was missing in the still while the
+vertex count, the boundary edge count, the manifold test and the bounding box
+all passed: none of them looks at which walls exist. `--open-side` rebuilds
+that ring; 6 of the 8 walls remain (68.4 m²).
 
 **Version witness:** check output is byte-identical on Blender 4.5.11 LTS
 and 5.1.2 — same counts, same zero measured deviations.
@@ -85,6 +94,7 @@ with `strategy="projection"`.
 ```bash
 blender --background --python modular_kit_snap.py --
 blender --background --python modular_kit_snap.py -- --seam-gap   # falsifier: tiled duplicate 120 mm past the joint; exits 5
+blender --background --python modular_kit_snap.py -- --open-side  # falsifier: one side wall left out; exits 13
 blender --background --python modular_kit_snap.py -- --output corridor.png
 blender --background --python modular_kit_snap.py -- --falsify seams.png
 blender --background --python modular_kit_snap.py -- --output close.png --close-camera
@@ -111,7 +121,8 @@ the shared Layer 1 helper). `11` is the shared asset-quality helper.
 | 10 | Framing deviation score exceeds cap (`--close-camera`; `gallery_framing.measure_framing_deviation`) |
 | 11 | Gallery asset-quality violation (`--output` only) |
 | 12 | Kit part count, unapplied scale, namespace, or origin |
+| 13 | A shell wall is missing or faces the wrong way (`--open-side`) |
 
 The `blender-smoke` workflow runs the check on Blender 5.2 LTS and 4.5 LTS
 (5.1 on the weekly cron, the `needs-5.1` PR label, or manual dispatch).
-Smoke does not pass `--output`, `--falsify`, or `--close-camera`. Its catalog falsifier is `--seam-gap` (expect exit 5): the `--falsify` render's 120 mm gap and 50 mm jog, applied to the duplicate the joint check measures.
+Smoke does not pass `--output`, `--falsify`, or `--close-camera`. Its catalog falsifiers are `--open-side` (expect exit 13) and `--seam-gap` (expect exit 5): the `--falsify` render's 120 mm gap and 50 mm jog, applied to the duplicate the joint check measures.

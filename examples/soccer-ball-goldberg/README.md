@@ -78,7 +78,7 @@ None of this touches the checked mesh, its binding, or any check.
   in the bump and a thin clear coat, so each panel holds a soft sheen.
 - **On the pitch.** The ball sits pressed 1 cm into a patch of mown turf:
   alternating mowing stripes, blade noise in colour and bump, and chalk
-  (a penalty spot under the ball, a touchline behind it) broken up by the
+  (a penalty spot as wide as the ball, as the laws mark it, a touchline behind it) broken up by the
   same blade noise. The chalk and stripes read Object coordinates on the
   turf, so the spot centres under the ball's origin.
 - **Framing gate.** The render path calls

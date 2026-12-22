@@ -383,6 +383,9 @@ def clip_segments(nodes, loc, rot_z):
 def render_still(obj, path, engine):
     scene = bpy.context.scene
     obj.data.materials.append(magnet_material())
+    # the check has measured the coarse tessellation it predicts; the still
+    # rounds the same bar so its pole faces are discs, not polygons
+    obj.data.bevel_resolution = 16
     # the open end (both capped pole faces) points at the camera on -Y
     obj.rotation_euler = (0.0, 0.0, math.radians(-8))
     bpy.context.view_layer.update()

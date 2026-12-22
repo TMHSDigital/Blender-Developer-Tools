@@ -484,6 +484,11 @@ def render_still(obj, path, engine):
 
     # the stand: on the floor, centred under the rim's contact vertex
     box("Stand", (1.0, 0.46, STAND_H), (low.x, low.y, STAND_H / 2), (0.0, 0.0, yaw), 0.02)
+    # a lip along the stand's front edge, so the rim sits in a rebate and
+    # cannot roll or slide forward off the block
+    front = mathutils.Vector((math.sin(yaw), -math.cos(yaw), 0.0))
+    lip = mathutils.Vector((low.x, low.y, STAND_H + 0.03)) + front * 0.19
+    box("StandLip", (1.0, 0.07, 0.10), lip, (0.0, 0.0, yaw), 0.012)
     # the strut: its top buried in the buckler's back face (found by a
     # local-space ray), its foot bitten into the floor behind
     hit = obj.ray_cast((0.0, STRUT_V, -1.0), (0.0, 0.0, 1.0))[1]
@@ -556,7 +561,7 @@ def render_still(obj, path, engine):
     # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
     # the beauty render so a defective composition ships no artifact.
     hero = [obj, rivets]
-    props = [scene.objects[n] for n in ("Stand", "Strut")]
+    props = [scene.objects[n] for n in ("Stand", "StandLip", "Strut")]
     fcode = gallery_framing.check_framing(
         scene, cam,
         hero=hero,

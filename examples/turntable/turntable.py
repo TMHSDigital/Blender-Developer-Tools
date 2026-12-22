@@ -267,7 +267,21 @@ def stage_turntable(obj):
             v.co.y *= 0.6
             v.co += Vector((0.0, -(BASE_R - 0.105), 0.21))
     lamp_ob = _mesh_object("Lamp", build_lamp, [lamp])
-    return [housing_ob, platter_ob, mat_ob, ticks_ob, arrow_ob, lamp_ob]
+
+    # A museum mount: a flanged steel post behind the jaw, run up into the
+    # skull. Without it the head balances on its chin. Parented to the head,
+    # so it turns with the keyed rotation.
+    foot = (top - obj.location.z) / obj.scale.z
+    post_r = 0.055 / obj.scale.x
+
+    def build_post(bm):
+        _lathe(bm, [(0.0, foot), (post_r * 3.0, foot), (post_r * 3.0, foot + 0.02),
+                    (post_r * 2.7, foot + 0.035), (post_r * 1.25, foot + 0.045),
+                    (post_r, foot + 0.07), (post_r, 0.05), (0.0, 0.05)], segs=48)
+    post_ob = _mesh_object("Post", build_post, [steel])
+    post_ob.parent = obj
+    post_ob.location = (0.0, 0.30, 0.0)
+    return [housing_ob, platter_ob, mat_ob, ticks_ob, arrow_ob, lamp_ob, post_ob]
 
 
 def render_still(obj, path, engine):

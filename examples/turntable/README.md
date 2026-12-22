@@ -32,7 +32,8 @@ a showcase extra, not part of the CI check.
 The still's staging is render-only and runs after the check. The head gets a
 subdivision modifier (the 500-face monkey read as faceted plates) and is
 seated 10 mm into the rubber mat of a display turntable, lifted from its own
-lowest evaluated vertex. The turntable is lathed: a stepped, vented motor
+lowest evaluated vertex. A flanged steel post behind the jaw, parented to the
+head, carries it like a museum mount. The turntable is lathed: a stepped, vented motor
 housing with a front status lamp, and a steel platter whose rim carries one
 brass tick per keyed frame — `FRAMES` ticks, 10° apart, a longer one every
 90° — so the keyed 0→360° span over frames 1→`FRAMES` reads as a dial. An

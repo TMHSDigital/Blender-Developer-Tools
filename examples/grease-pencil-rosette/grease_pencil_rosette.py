@@ -336,7 +336,8 @@ def render_still(obj, path, engine):
     # warm key grazing the brass frame, cool fill, warm wedge on the wall
     light("Key", (-4.5, -5.0, 5.5), 200.0, 3.0, (1.0, 0.93, 0.85), (48, 0, -40))
     light("Fill", (5.0, -4.0, 2.5), 50.0, 8.0, (0.75, 0.85, 1.0), (65, 0, 50))
-    light("Wedge", (3.2, -1.6, 4.6), 380.0, 4.0, (1.0, 0.70, 0.42), (40, 0, 60))
+    wedge = light("Wedge", (5.5, -4.5, 4.6), 420.0, 4.0, (1.0, 0.70, 0.42), (75, 0, 38))
+    wedge.specular_factor = 0.0   # its square mirror image would sit on the lacquer
 
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.lens = 41.0

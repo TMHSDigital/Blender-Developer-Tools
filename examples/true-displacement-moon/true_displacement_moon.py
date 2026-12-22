@@ -325,7 +325,7 @@ def turned(name, profile, mat, loc, segs=96):
 
 def label(text, loc, mat):
     cu = bpy.data.curves.new("Label", "FONT")
-    cu.body, cu.size, cu.extrude = text, 0.17, 0.004
+    cu.body, cu.size, cu.extrude = text, 0.17, 0.010
     cu.align_x, cu.align_y = "CENTER", "CENTER"
     cu.space_character = 1.12
     cu.materials.append(mat)
@@ -351,11 +351,11 @@ def render_still(path, engine):
                                  (.10, .26), (.01, .26)), ebony, (x, 0, 0)),
                  turned("Cup", ((.085, .25), (.10, .27), (.085, .30), (.09, .35), (.20, .40), (.34, .47), (.42, .545),
                                 (.40, .55), (.30, .50), (.01, .42)), brass, (x, 0, 0)),
-                 label(method, (x, -.92, .085), ink)]
+                 label(method, (x, -.92, .066), ink)]
     # one hard sun, low from the left: relief only reads near the terminator
     area_light(scene, "Key", (-6.6, -3.6, 3.7), (0, 0, 1.5), 1150, 0.9, (1.0, 0.95, 0.88))
     area_light(scene, "Fill", (4.5, -6.5, 2.4), (0, 0, 1.2), 34, 5.0, (0.70, 0.82, 1.0))
-    area_light(scene, "Rim", (3.6, 4.4, 4.0), (0.6, 0, 1.5), 170, 1.8, (0.80, 0.89, 1.0))
+    area_light(scene, "Rim", (2.2, 6.6, 5.2), (0.6, 0, 1.8), 150, 1.8, (0.80, 0.89, 1.0))
     area_light(scene, "Wedge", (2.0, 5.2, 2.0), (2.6, 9.0, 2.2), 240, 3.0, (1.0, 0.63, 0.34))
     return shoot(scene, path, engine, (0.0, -10.6, 2.6), (0.0, 0.0, 1.22), 66, hero, stage, 7)
 

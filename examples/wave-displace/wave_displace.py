@@ -121,8 +121,8 @@ def bronze_material():
     nt.links.new(band.outputs["Result"], fac.inputs[0])
     nt.links.new(speck.outputs["Result"], fac.inputs[1])
     rough = nt.nodes.new("ShaderNodeMapRange")          # hand-polish wear on the metal
-    rough.inputs["To Min"].default_value = 0.20
-    rough.inputs["To Max"].default_value = 0.40
+    rough.inputs["To Min"].default_value = 0.34
+    rough.inputs["To Max"].default_value = 0.50
     nt.links.new(noise.outputs["Fac"], rough.inputs["Value"])
     nt.links.new(rough.outputs["Result"], metal.inputs["Roughness"])
     mix = nt.nodes.new("ShaderNodeMixShader")
@@ -271,13 +271,13 @@ def render_still(obj, path, engine):
 
     # grazing cool key picks out the crests; warm rim from behind; a warm
     # wedge rakes the back wall like the rest of the gallery stages
-    light("Key", (-8.0, -7.0, 6.5), 2400.0, 7.0, (0.9, 0.95, 1.0), (55, 0, -48))
-    light("Fill", (9.0, -6.0, 3.0), 120.0, 10.0, (0.78, 0.86, 1.0), (70, 0, 55))
+    light("Key", (-8.0, -7.0, 6.5), 1250.0, 7.0, (0.9, 0.95, 1.0), (55, 0, -48))
+    light("Fill", (9.0, -6.0, 3.0), 260.0, 10.0, (0.78, 0.86, 1.0), (70, 0, 55))
     light("Rim", (5.0, 7.5, 4.0), 1800.0, 5.0, (1.0, 0.68, 0.38), (-62, 0, 148))
-    light("Wedge", (4.0, 10.5, 7.0), 1500.0, 9.0, (1.0, 0.76, 0.5), (-65, 0, 190))
+    light("Wedge", (1.0, 6.5, 7.5), 1100.0, 9.0, (1.0, 0.76, 0.5), (-62, 0, 180))
     # a broad soft overhead card the polished bronze can mirror; bare metal
     # in a dark studio otherwise goes muddy on every face turned from the key
-    light("Card", (1.0, -3.0, 9.0), 220.0, 14.0, (1.0, 0.93, 0.82), (15, 0, 0))
+    light("Card", (1.0, -3.0, 9.0), 520.0, 14.0, (1.0, 0.93, 0.82), (15, 0, 0))
 
     aim = bpy.data.objects.new("Aim", None)
     aim.location = (0.0, -0.4, 0.05)
