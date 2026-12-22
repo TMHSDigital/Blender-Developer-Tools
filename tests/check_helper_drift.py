@@ -50,8 +50,9 @@ CANONICAL = {
     "pack_uvs": (13, "island margins tuned per piece's texel density"),
     "assign_slots": (20, "material slot layout is per-piece by nature"),
     # #361: helpers that were copied under names the check never saw.
-    "hull_collider": (15, "each piece's hull is bespoke: material-filtered points "
-                          "(apothecary-shelf), compound per-ring hulls (toboggan); all "
+    "hull_collider": (16, "each piece's hull is bespoke: material-filtered points "
+                          "(apothecary-shelf), compound per-ring hulls (toboggan), one hull per "
+                          "named part group (shipping-crate); all "
                           "start from bare points, so the #386 edge fix does not apply"),
     "setup_bake_image": (3, "one body, plus the shelf/brazier family that drops the "
                             "BAKE_RES default and the no-UV early return, plus rope-bridge",
@@ -133,7 +134,7 @@ REQUIRED_NAMES = {"zfight_pairs": "COPLANAR_PLANE_EPS"}
 # Shrink only; a piece that leaves must report 0 pairs (#553).
 ZFIGHT_PENDING = {
     "anvil": 952, "campfire": 50, "crate-stack": 265, "hand-pump": 46,
-    "market-stall": 32, "park-bench": 12, "shipping-crate": 10, "street-lantern": 74,
+    "market-stall": 32, "park-bench": 12, "street-lantern": 74,
     "treasure-chest": 33, "watchtower": 25, "water-trough": 8, "wheelbarrow": 24,
     "wooden-barrel": 996, "wooden-bucket": 1777,
 }

@@ -1,31 +1,18 @@
 """Game-ready shipping crate — a showcase piece, not an example.
 
-Asserts budget conformance of a procedural crate (skids, corner posts,
-tenoned slats with seeded width jitter, nailed single-shell L-straps,
-iron bail handles on one end board each)
-after composing shipped pipeline pieces: bmesh construction, UVs, two
-materials, high-to-low normal bake, LOD chain, convex collider, Unity
-glTF export.
+A wine merchant's crate just opened: twelve bottles stood in straw, the lid
+prised off and lying beside it with its nails still in, one bottle out on the
+lid and the crowbar on the ground. Boards, cleats, skids, rope, nails, glass,
+wax and straw are separate closed parts carried through UVs, a normal bake, an
+LOD chain, a collider and a Unity glTF export.
 
-The old piece was a solid beveled cube with identical slats glued on
-and three overlapping cubes per corner that left window-holes through
-the iron.
-
-Budgets are declared below and recomputed from the generated result.
-They are not API-contract witnesses. Each falsifier violates one named
-budget: ``--skip-decimate`` the LOD-ratio band, ``--stray-vert`` mesh
-hygiene, ``--lift-z`` grounded zmin, ``--short-skids`` named skid
-supports, ``--float-handle`` handle-to-end joint-fit, ``--omit-slats``
-slat-to-post seat, ``--float-nails`` nail seat, ``--straddle-handle``
-handle plates on one board.
-
-Fixed seed 17 for slat-width jitter, 29 for plank tone. DECIMATE COLLAPSE triangle counts
-are not byte-identical across Blender versions — the LOD gate is a
-ratio band, not an exact count.
+Budgets are declared below and recomputed from the finished mesh. The ones that
+matter for a crate: every board reaches what it is nailed to, no bottle touches
+another or a wall, and the tallest bottle clears the lid that has to go back on.
 
     blender --background --python shipping_crate.py --
-    blender --background --python shipping_crate.py -- --skip-decimate
-    blender --background --python shipping_crate.py -- --output crate.png
+    blender --background --python shipping_crate.py -- --tall-bottles
+    blender --background --python shipping_crate.py -- --output crate.png --engine cycles
 """
 import argparse
 import math
@@ -37,8 +24,11 @@ import traceback
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import convex_hull_2d
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -48,226 +38,250 @@ sys.dont_write_bytecode = True
 import gallery_framing  # noqa: E402
 import gallery_asset_quality  # noqa: E402
 
-# A chest-sized shipping crate, ~96 × 62 × 58 cm inner, sitting on
-# three skids. Outer AABB includes the proud L-straps and handles.
-INNER = (0.96, 0.62, 0.52)
-POST = 0.048
-SKID_H = 0.036
-SKID_W = 0.058
-SLAT_T = 0.016
-RAIL_H = 0.040
-TENON = 0.010
-IRON_T = 0.004
-IRON_WRAP = 0.072
-HANDLE_OUT = 0.038
-HANDLE_R = 0.007
-N_FLOOR = 6
-N_LID = 6
-N_LONG = 5
-N_END = 4
-SLAT_SEED = 17
-SLAT_JITTER = 0.045
+PIECE = "Crate"
 
+# Metres. A 750 ml Bordeaux bottle is about 300 mm tall and 75 mm across.
+BOTTLE_H, BOTTLE_R = 0.300, 0.0375
+PITCH = 0.088
+INNER = (0.364, 0.276)
+END_T, SIDE_T, CLEAT_T, CLEAT_W = 0.016, 0.012, 0.014, 0.036
+SKID_H, FLOOR_T = 0.022, 0.012
+WALL_Z0 = 0.024
+BOARD_H, BOARD_GAP, N_BOARDS = 0.0752, 0.0084, 4
+WALL_H = N_BOARDS * BOARD_H + (N_BOARDS - 1) * BOARD_GAP
+BITE = 0.0008
+STRAW_Z = 0.236
+LID_AT, LID_TURN, LID_T = (0.475, -0.075, 0.0), math.radians(-24.0), 0.012
+SEED = 18
+
+TRIS = (48000, 53500)
+OUTER_SIZE = (0.953, 0.581, 0.351)
 BBOX_TOL = 0.015
-OUTER_SIZE = (1.146, 0.726, 0.612)
-BODY_X, BODY_Y, BODY_Z = 1.056, 0.716, 0.576
-BODY_TOL = 0.05
-
-BASE_TRIS_MIN = 2900
-BASE_TRIS_MAX = 3900
-LOD1_RATIO_MIN = 0.32
-LOD1_RATIO_MAX = 0.62
-LOD2_RATIO_MIN = 0.10
-LOD2_RATIO_MAX = 0.35
-LOD1_TARGET = 0.50
-LOD2_TARGET = 0.22
-MATERIAL_COUNT = 2
-UV_EPS = 1e-4
-UV_OVERLAP_MAX = 1e-5
+LOD_TARGETS = (0.50, 0.22)
+LOD_BANDS = ((0.32, 0.62), (0.10, 0.35))
 COLLIDER_TRIS_MAX = 220
-BAKE_RES = 256
-CAGE_EXTRUSION = 0.08
-METAL_FACES_MIN = 600
-WOOD_FACES_MIN = 900
+BAKE_RES = 1024
+CAGE_EXTRUSION = 0.002
 ZMIN_EPS = 1e-4
-DOUBLES_EPS = 1e-5
-AREA_EPS = 1e-10
-ZFIGHT_EPS = 1e-4
-ZFIGHT_COS = 0.999
-LIFT_Z = 0.05
-SKID_Z_MAX = 1e-3
-HANDLE_JOIN = 0.008
-SLAT_JOIN = 0.006
+SUPPORT_Z = 1e-3
+BALANCE_MIN = 0.05
+DOUBLES_EPS = 1e-6
+AREA_EPS = 1e-12
+COPLANAR_NORMAL_EPS = 1e-4
+COPLANAR_PLANE_EPS = 2e-5
+COPLANAR_CENTRE_MAX = 0.010
 
-WOOD_IDX = 0
-METAL_IDX = 1
-
-# Straps bite into the post rather than sitting flush on it: a flush plate
-# puts its inner face on the post's outer face, one plane shared by two
-# shells. Chamfered at their own fine offset, a single L-section shell each.
-IRON_BITE = 0.0012
-IRON_BEVEL = 0.0008
-# Clout nails through each strap into the post, seated a named bite deep.
-NAIL_R = 0.0050
-NAIL_R_TOP = 0.0036
-NAIL_H = 0.0024
-NAIL_BITE = 0.0006
-NAIL_SEGS = 6
-NAIL_ZS = (0.12, 0.50, 0.88)
-NAIL_BITE_MIN = 0.0003
-NAIL_BITE_MAX = 0.0010
-NAIL_PROUD_MIN = 0.0010
-NAIL_EXTENT_MAX = IRON_WRAP * 0.5
-N_NAILS = 4 * 2 * len(NAIL_ZS)
-FLOAT_NAIL_LIFT = 0.0015
-# Handle mounting plates must sit on one end board, clear of both edges.
-PLATE_H = 0.044
-PLATE_BOARD_MARGIN = 0.004
-PLANK_TONE_JITTER = 0.28
-TONE_SEED = 29
-
-# Stencilled cargo marks on the front long side (-Y). Surface only: a 5x7
-# bitmap font painted into a small image covering the side in object space,
-# cubic-filtered and thresholded into rounded stencil strokes, masked to the
-# -Y faces. Each line is centred on one long slat (index from the bottom,
-# replayed from the same seeded _span_layout that places the slats) and is
-# shorter than the slat, so its baseline runs along the board rather than
-# across a gap: a line straddling a gap reads as sloping in perspective.
-STENCIL_LINES = (("PORT ROYAL", 0.0, 3), ("NO 17", 0.0, 1))
-STENCIL_PX = 0.0092           # metres per font pixel: 7 px = 64 mm < slat
-STENCIL_REGION = (-0.47, 0.47, 0.10, 0.56)   # object-space x0, x1, z0, z1
-
-# 5x7 bitmap glyphs, top row first; only the characters STENCIL_LINES uses.
-GLYPHS = {
-    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
-    "L": ("10000", "10000", "10000", "10000", "10000", "10000", "11111"),
-    "N": ("10001", "11001", "10101", "10011", "10001", "10001", "10001"),
-    "O": ("01110", "10001", "10001", "10001", "10001", "10001", "01110"),
-    "P": ("11110", "10001", "10001", "11110", "10000", "10000", "10000"),
-    "R": ("11110", "10001", "10001", "11110", "10100", "10010", "10001"),
-    "T": ("11111", "00100", "00100", "00100", "00100", "00100", "00100"),
-    "Y": ("10001", "10001", "01010", "00100", "00100", "00100", "00100"),
-    "1": ("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
-    "7": ("11111", "00001", "00010", "00100", "01000", "01000", "01000"),
-    " ": ("00000",) * 7,
+WOOD_IDX, IRON_IDX, GLASS_IDX, WAX_IDX, STRAW_IDX, ROPE_IDX, PAPER_IDX = range(7)
+WOODS = (WOOD_IDX,)
+DENSITY = {WOOD_IDX: 480, IRON_IDX: 7800, GLASS_IDX: 1000, WAX_IDX: 900, STRAW_IDX: 60, ROPE_IDX: 600, PAPER_IDX: 800}
+SUPPORTS = ("Skid", "Batten", "Crowbar")
+STANDING = (("Skid", "Floor", "Side", "End", "Cleat", "Straw", "Bottle", "Wax"), ("Batten", "LidBoard"))
+HULLS = (("Skid", "Side", "End", "Cleat"), ("Batten", "LidBoard"))
+FAILS = {16: "--lift-z and --float-skid", 17: "--short-sides", 18: "--crowd-bottles", 19: "--tall-bottles",
+         20: "--shift-skids"}
+SHOT = {
+    "turn": 0.0, "scale": 0.55, "lens": 57.0, "camera": (-0.74, -1.62, 1.02), "aim": (0.175, -0.115, 0.105),
+    "lights": (("Key", (-2.2, -2.6, 3.4), 190, 1.3, (1.0, 0.94, 0.85)), ("Fill", (3.2, -2.4, 1.6), 26, 3.0, (0.74, 0.85, 1.0)),
+               ("Rim", (1.6, 3.0, 2.6), 95, 1.4, (0.70, 0.83, 1.0))),
 }
 
 
-def long_slat_centres():
-    """World-z centre of each long side slat, bottom to top.
+# --- parts ------------------------------------------------------------------
 
-    Replays the seeded draws build_crate_mesh makes before the long slats
-    (floor, then lid), so the stencil lands on the boards actually built.
+
+class Kit:
+    """Builds named closed shells into one bmesh.
+
+    Every part is a skin over a list of rings, so boards, turnings, staves,
+    hoops and ropes share one path: manifold by construction, one UV strip
+    each, bevels included. The part number and the grain direction are stored
+    on the faces, and the audits read them back from the finished mesh.
     """
-    ix, _iy, iz = INNER
-    rng = random.Random(SLAT_SEED)
-    _span_layout(N_FLOOR, ix, rng)
-    _span_layout(N_LID, ix + POST * 0.5, rng)
-    long_c, _long_w = _span_layout(N_LONG, iz - 0.04, rng)
-    return [SKID_H + 0.02 + iz / 2.0 + c for c in long_c]
+
+    def __init__(self, broken=""):
+        self.bm = bmesh.new()
+        self.uv = self.bm.loops.layers.uv.new("UVMap")
+        self.isl = self.bm.faces.layers.int.new("UVIsland")
+        self.part = self.bm.faces.layers.int.new("Part")
+        self.names, self.grain, self.paint, self.crease = [], [], {}, []
+        self.broken = broken
+
+    def skin(self, name, mat, rings, grain=(0, 0, 1), closed=False, crease=30.0, paint=None, flat_caps=False):
+        """Rings of points joined in order; open ends are fanned to their middle."""
+        bm = self.bm
+        self.names.append(name)
+        self.grain.append(Vector(grain).normalized())
+        self.crease.append(crease)
+        idx = len(self.names)
+        if paint:
+            self.paint[idx] = paint
+        n = len(rings[0])
+        vs = [[bm.verts.new(p) for p in ring] for ring in rings]
+        s = [0.0]
+        for a, b in zip(rings, rings[1:]):
+            s.append(s[-1] + max((Vector(b[0]) - Vector(a[0])).length, 1e-5))
+        quads = [(k, k + 1, s[k], s[k + 1]) for k in range(len(vs) - 1)]
+        if closed:
+            quads.append((len(vs) - 1, 0, s[-1], s[-1] + (Vector(rings[0][0]) - Vector(rings[-1][0])).length))
+        for k, m, sa, sb in quads:
+            for i in range(n):
+                j = (i + 1) % n
+                self._face((vs[k][i], vs[k][j], vs[m][j], vs[m][i]),
+                           ((sa, i / n), (sa, (i + 1) / n), (sb, (i + 1) / n), (sb, i / n)), mat, idx)
+        if closed:
+            return idx
+        for ring, src, u, du in ((vs[0], rings[0], 0.0, -1.0), (vs[-1], rings[-1], s[-1], 1.0)):
+            if flat_caps:                                 # concave section: one polygon, triangulated later
+                f = bm.faces.new(ring)
+                f.material_index, f[self.part] = mat, idx
+                continue
+            mid = sum((Vector(p) for p in src), Vector()) / n
+            v = bm.verts.new(mid)
+            r = max((Vector(src[0]) - mid).length, 1e-5)
+            for i in range(n):
+                j = (i + 1) % n
+                self._face((ring[i], ring[j], v), ((u, i / n), (u, (i + 1) / n), (u + du * r, (i + 0.5) / n)), mat, idx)
+        return idx
+
+    def _face(self, verts, uvs, mat, idx):
+        f = self.bm.faces.new(verts)
+        f.material_index, f[self.part], f[self.isl] = mat, idx, idx
+        for loop, c in zip(f.loops, uvs):
+            loop[self.uv].uv = c
+
+    def board(self, name, mat, p0, p1, width, thick, up=(0, 0, 1), bevel=0.002, steps=1, warp=None,
+              taper=1.0, paint=None, grain=None):
+        """A board from p0 to p1: ``thick`` along ``up``, ``width`` across, every edge bevelled.
+
+        ``taper`` scales the width at p1; ``warp`` moves each point after shaping.
+        """
+        p0, p1 = Vector(p0), Vector(p1)
+        d = (p1 - p0).normalized()
+        n = (Vector(up) - d * Vector(up).dot(d)).normalized()
+        w = d.cross(n)
+        length = (p1 - p0).length
+        sharp = self.broken == "sharp_board" and not any(x.startswith("_sharp") for x in self.names)
+        b = min(bevel, thick * 0.45, width * 0.45)
+        if sharp:
+            self.names.append("_sharp")                   # the part numbering keeps this slot empty
+            self.grain.append(d)
+            self.crease.append(30.0)
+        ts = [0.0] + [k / steps for k in range(1, steps)] + [1.0]
+        stations = [(t * length, 0.0) for t in ts]
+        if not sharp:
+            stations = [(0.0, b), (b, 0.0)] + stations[1:-1] + [(length - b, 0.0), (length, b)]
+        rings = []
+        for x, inset in stations:
+            hw = width * 0.5 * (1.0 + (taper - 1.0) * x / length) - inset
+            ht = thick * 0.5 - inset
+            ring = []
+            for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+                corner = [(hw, ht)] if sharp else (
+                    [(hw, ht - b), (hw - b * 0.293, ht - b * 0.293), (hw - b, ht)] if sx * sy > 0
+                    else [(hw - b, ht), (hw - b * 0.293, ht - b * 0.293), (hw, ht - b)])
+                ring += [p0 + d * x + w * (sx * cw) + n * (sy * ct) for cw, ct in corner]
+            rings.append([warp(p) for p in ring] if warp else ring)
+        return self.skin(name, mat, rings, grain or d, crease=20.0, paint=paint)
+
+    def lathe(self, name, mat, profile, xf=None, segs=32, crease=40.0, shape=None, grain=None, paint=None):
+        """Turn an (r, z) profile about local Z, placed by ``xf``."""
+        xf = xf or Matrix()
+        rings = []
+        for k, (r, z) in enumerate(profile):
+            ring = []
+            for i in range(segs):
+                a = math.tau * i / segs
+                rr, zz = shape(k, r, z, a) if shape else (r, z)
+                ring.append(xf @ Vector((rr * math.cos(a), rr * math.sin(a), zz)))
+            rings.append(ring)
+        return self.skin(name, mat, rings, grain or xf.to_3x3() @ Vector((0, 0, 1)), crease=crease, paint=paint)
+
+    def tube(self, name, mat, path, radius, segs=10, closed=False, section=None, up=None, twist=0.0, crease=40.0):
+        """Sweep a round (or ``section``) outline along ``path``; ``radius`` may vary by point."""
+        pts = [Vector(p) for p in path]
+        n = len(pts)
+        tan = []
+        for k in range(n):
+            a, b = pts[(k - 1) % n if closed else max(k - 1, 0)], pts[(k + 1) % n if closed else min(k + 1, n - 1)]
+            tan.append((b - a).normalized())
+        ref = Vector(up) if up else (Vector((0, 0, 1)) if abs(tan[0].z) < 0.9 else Vector((1, 0, 0)))
+        rings = []
+        for k, (p, t) in enumerate(zip(pts, tan)):
+            ref = (Vector(up) if up else ref) - t * (Vector(up) if up else ref).dot(t)
+            ref.normalize()
+            side = t.cross(ref)
+            r = radius[k] if isinstance(radius, (list, tuple)) else radius
+            sec = section or [(math.cos(math.tau * i / segs), math.sin(math.tau * i / segs)) for i in range(segs)]
+            c, s = math.cos(twist * k), math.sin(twist * k)
+            rings.append([p + ref * (r * (x * c - y * s)) + side * (r * (x * s + y * c)) for x, y in sec])
+        return self.skin(name, mat, rings, pts[-1] - pts[0] if not closed else (0, 0, 1), closed=closed, crease=crease)
+
+    def finish(self, name):
+        """Normals, creases, UVs and face attributes; returns the linked object."""
+        bm = self.bm
+        try:
+            if self.broken == "stray_vert":
+                bm.verts.new((0.0, 0.0, 0.1))
+            triangulate_ngons(bm)
+            bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+            for f in bm.faces:
+                f.smooth = True
+            for e in bm.edges:
+                if len(e.link_faces) == 2:
+                    e.smooth = e.calc_face_angle(0.0) <= math.radians(self.crease[e.link_faces[0][self.part] - 1])
+            pack_uvs(bm, {"uv": self.uv, "isl": self.isl})
+            decal = bm.loops.layers.uv.new("Paint")
+            tone = bm.faces.layers.float.new("Tone")
+            grain = bm.faces.layers.float_vector.new("GrainDir")
+            for f in bm.faces:
+                k = f[self.part]
+                f[tone] = frac(k * 0.6180339887 + 0.17)
+                g = self.grain[k - 1]
+                if self.broken == "cross_grain" and k == 1:
+                    g = g.orthogonal().normalized()
+                f[grain] = g
+                rule = self.paint.get(k)
+                hit = rule and f.normal.dot(Vector(rule[1])) > 0.5
+                for loop in f.loops:
+                    loop[decal].uv = rule[0](loop.vert.co) if hit else (-1.0, -1.0)
+            bm.faces.layers.int.remove(bm.faces.layers.int["UVIsland"])
+            me = bpy.data.meshes.new(name)
+            bm.to_mesh(me)
+            me.uv_layers.active = me.uv_layers["UVMap"]
+        finally:
+            bm.free()
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.collection.objects.link(ob)
+        return ob
 
 
-def stencil_image():
-    """Paint STENCIL_LINES into a greyscale image covering STENCIL_REGION."""
-    x0, x1, z0, z1 = STENCIL_REGION
-    w = int(round((x1 - x0) / STENCIL_PX))
-    h = int(round((z1 - z0) / STENCIL_PX))
-    buf = [0.0] * (w * h)
-    slat_z = long_slat_centres()
-    for text, cx, board in STENCIL_LINES:
-        cz = slat_z[board]
-        cols = len(text) * 6 - 1
-        px0 = int(round((cx - x0) / STENCIL_PX - cols / 2.0))
-        pz0 = int(round((cz - z0) / STENCIL_PX - 3.5))
-        for k, ch in enumerate(text):
-            rows = GLYPHS[ch]
-            for r in range(7):
-                for c in range(5):
-                    if rows[r][c] == "1":
-                        px, pz = px0 + k * 6 + c, pz0 + (6 - r)
-                        if 0 <= px < w and 0 <= pz < h:
-                            buf[pz * w + px] = 1.0
-    img = bpy.data.images.new("CrateStencil", w, h, alpha=False)
-    img.colorspace_settings.name = "Non-Color"
-    img.pixels.foreach_set([c for v in buf for c in (v, v, v, 1.0)])
-    return img
+def frac(x):
+    return x - math.floor(x)
 
 
-def add_stencil(mat):
-    """Spray STENCIL_LINES over the wood colour on the -Y faces."""
-    nt = mat.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    base = bsdf.inputs["Base Color"].links[0].from_socket
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    x0, x1, z0, z1 = STENCIL_REGION
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
-    uu = nt.nodes.new("ShaderNodeMapRange")
-    uu.inputs["From Min"].default_value = x0
-    uu.inputs["From Max"].default_value = x1
-    nt.links.new(sep.outputs["X"], uu.inputs["Value"])
-    vv = nt.nodes.new("ShaderNodeMapRange")
-    vv.inputs["From Min"].default_value = z0
-    vv.inputs["From Max"].default_value = z1
-    nt.links.new(sep.outputs["Z"], vv.inputs["Value"])
-    uvw = nt.nodes.new("ShaderNodeCombineXYZ")
-    nt.links.new(uu.outputs["Result"], uvw.inputs["X"])
-    nt.links.new(vv.outputs["Result"], uvw.inputs["Y"])
-    img = nt.nodes.new("ShaderNodeTexImage")
-    img.image = stencil_image()
-    img.interpolation = "Cubic"
-    img.extension = "CLIP"
-    # never the bake target: the normal bake writes into the active, selected
-    # image node of each material, and this one is paint
-    img.select = False
-    nt.links.new(uvw.outputs["Vector"], img.inputs["Vector"])
-    stroke = nt.nodes.new("ShaderNodeMapRange")
-    stroke.inputs["From Min"].default_value = 0.26
-    stroke.inputs["From Max"].default_value = 0.44
-    nt.links.new(img.outputs["Color"], stroke.inputs["Value"])
-    # overspray: a fine noise eats into the paint so it reads as sprayed
-    spray = nt.nodes.new("ShaderNodeTexNoise")
-    spray.inputs["Scale"].default_value = 90.0
-    spray.inputs["Detail"].default_value = 4.0
-    nt.links.new(coord.outputs["Object"], spray.inputs["Vector"])
-    bite = nt.nodes.new("ShaderNodeMapRange")
-    bite.inputs["From Min"].default_value = 0.30
-    bite.inputs["From Max"].default_value = 0.55
-    bite.inputs["To Min"].default_value = 0.72
-    bite.inputs["To Max"].default_value = 1.0
-    nt.links.new(spray.outputs["Fac"], bite.inputs["Value"])
-    nsep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(coord.outputs["Normal"], nsep.inputs["Vector"])
-    front = nt.nodes.new("ShaderNodeMath")
-    front.operation = "LESS_THAN"
-    front.inputs[1].default_value = -0.9
-    nt.links.new(nsep.outputs["Y"], front.inputs[0])
-    fac = nt.nodes.new("ShaderNodeMath")
-    fac.operation = "MULTIPLY"
-    nt.links.new(stroke.outputs["Result"], fac.inputs[0])
-    nt.links.new(front.outputs["Value"], fac.inputs[1])
-    fac2 = nt.nodes.new("ShaderNodeMath")
-    fac2.operation = "MULTIPLY"
-    nt.links.new(fac.outputs["Value"], fac2.inputs[0])
-    nt.links.new(bite.outputs["Result"], fac2.inputs[1])
-    paint = nt.nodes.new("ShaderNodeMix")
-    paint.data_type = "RGBA"
-    _sock(paint.inputs, "B_Color").default_value = (0.022, 0.020, 0.019, 1.0)
-    nt.links.new(fac2.outputs["Value"], _sock(paint.inputs, "Factor_Float"))
-    nt.links.new(base, _sock(paint.inputs, "A_Color"))
-    nt.links.new(_sock(paint.outputs, "Result_Color"), bsdf.inputs["Base Color"])
-    nt.nodes.active = bsdf
+def place(at=(0, 0, 0), axis=(0, 0, 1), turn=0.0):
+    """Matrix that stands local Z along ``axis`` at ``at``."""
+    q = Vector((0, 0, 1)).rotation_difference(Vector(axis))
+    return Matrix.Translation(at) @ q.to_matrix().to_4x4() @ Matrix.Rotation(turn, 4, "Z")
 
 
-def eevee_engine_id():
-    """EEVEE id: 'BLENDER_EEVEE' on 5.0+, 'BLENDER_EEVEE_NEXT' on 4.2-4.5.
-
-    Mapping matches examples/swatch-grid.get_eevee_engine_id, which asserts it
-    against the running build (copied, not imported). The old form here keyed
-    on >= (4, 2, 0) and so returned 'BLENDER_EEVEE_NEXT' on 5.x, where that id
-    does not exist — the render path raised TypeError on 5.1 and 5.2.
-    """
-    return "BLENDER_EEVEE" if bpy.app.version >= (5, 0, 0) else "BLENDER_EEVEE_NEXT"
+def smooth_path(ctrl, per=6, closed=False):
+    """Catmull-Rom through the control points."""
+    p = [Vector(c) for c in ctrl]
+    n = len(p)
+    out = []
+    for k in range(n if closed else n - 1):
+        if closed:
+            a, b, c, d = p[k - 1], p[k], p[(k + 1) % n], p[(k + 2) % n]
+        else:
+            b, c = p[k], p[k + 1]
+            a = p[k - 1] if k else b * 2 - c
+            d = p[k + 2] if k + 2 < n else c * 2 - b
+        for i in range(per):
+            t = i / per
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                              + (3 * b - a - 3 * c + d) * t ** 3))
+    return out if closed else out + [p[-1]]
 
 
 def fail(msg, code):
@@ -291,629 +305,264 @@ def evaluated_triangle_count(obj):
         ev.to_mesh_clear()
 
 
-def add_box(bm, loc, scale, mat_idx):
-    geo = bmesh.ops.create_cube(bm, size=1.0)
-    verts = geo["verts"]
-    for v in verts:
-        v.co.x = v.co.x * scale[0] + loc[0]
-        v.co.y = v.co.y * scale[1] + loc[1]
-        v.co.z = v.co.z * scale[2] + loc[2]
-    faces = {f for v in verts for f in v.link_faces}
-    for f in faces:
-        f.material_index = mat_idx
-    return verts
+def pack_uvs(bm, ctx, margin=0.06):
+    """One grid cell per UV island: strip islands by their layer tag, else a face each."""
+    uv, isl = ctx["uv"], ctx["isl"]
+    bm.faces.index_update()
+    islands, order = {}, []
+    for face in bm.faces:
+        key = ("s", face[isl]) if face[isl] else ("f", face.index)
+        if key not in islands:
+            islands[key] = []
+            order.append(key)
+        islands[key].append(face)
+    cols = max(1, math.ceil(math.sqrt(len(order))))
+    rows = max(1, math.ceil(len(order) / cols))
+    cw, ch = 1.0 / cols, 1.0 / rows
+    pu, pv = margin * cw * 0.5, margin * ch * 0.5
+    for idx, key in enumerate(order):
+        faces = islands[key]
+        coords = {}
+        for face in faces:
+            if face[isl]:
+                coords[face.index] = [tuple(loop[uv].uv) for loop in face.loops]
+                continue
+            nrm = face.normal
+            ax, ay, az = abs(nrm.x), abs(nrm.y), abs(nrm.z)
+            pts = []
+            for loop in face.loops:
+                co = loop.vert.co
+                if az >= ax and az >= ay:
+                    pts.append((co.x, co.y))
+                elif ax >= ay:
+                    pts.append((co.y, co.z))
+                else:
+                    pts.append((co.x, co.z))
+            coords[face.index] = pts
+        allc = [c for cs in coords.values() for c in cs]
+        minx, maxx = min(c[0] for c in allc), max(c[0] for c in allc)
+        miny, maxy = min(c[1] for c in allc), max(c[1] for c in allc)
+        dx, dy = max(maxx - minx, 1e-8), max(maxy - miny, 1e-8)
+        ou, ov = (idx % cols) * cw + pu, (idx // cols) * ch + pv
+        for face in faces:
+            for loop, (x, y) in zip(face.loops, coords[face.index]):
+                loop[uv].uv = (ou + (x - minx) / dx * (cw - 2 * pu),
+                               ov + (y - miny) / dy * (ch - 2 * pv))
 
 
-def _bridge_rings(bm, a, b, mat_idx):
-    segs = len(a)
-    for k in range(segs):
-        kn = (k + 1) % segs
-        face = bm.faces.new((a[k], a[kn], b[kn], b[k]))
-        face.material_index = mat_idx
-
-
-def loft_rings(bm, rings, mat_idx, cap_start=True, cap_end=True):
-    verts = [v for ring in rings for v in ring]
-    n = len(rings)
-    for i in range(n - 1):
-        _bridge_rings(bm, rings[i], rings[i + 1], mat_idx)
-    if cap_start and len(rings[0]) > 1:
-        ring = rings[0]
-        c = bm.verts.new(sum((v.co for v in ring), Vector((0, 0, 0))) / len(ring))
-        verts.append(c)
-        for k in range(len(ring)):
-            kn = (k + 1) % len(ring)
-            face = bm.faces.new((c, ring[kn], ring[k]))
-            face.material_index = mat_idx
-    if cap_end and len(rings[-1]) > 1:
-        ring = rings[-1]
-        c = bm.verts.new(sum((v.co for v in ring), Vector((0, 0, 0))) / len(ring))
-        verts.append(c)
-        for k in range(len(ring)):
-            kn = (k + 1) % len(ring)
-            face = bm.faces.new((c, ring[k], ring[kn]))
-            face.material_index = mat_idx
-    return verts
-
-
-def add_pipe_curve(bm, points, radius, segs, mat_idx):
-    rings = []
-    n = len(points)
-    for i, p in enumerate(points):
-        p = Vector(p)
-        if i < n - 1:
-            tangent = (Vector(points[i + 1]) - p).normalized()
+def assign_slots(obj, mats):
+    slots = obj.data.materials
+    for i, mat in enumerate(mats):
+        if i < len(slots):
+            slots[i] = mat
         else:
-            tangent = (p - Vector(points[i - 1])).normalized()
-        side = Vector((-tangent.y, tangent.x, 0.0))
-        if side.length < 1e-6:
-            side = Vector((1.0, 0.0, 0.0))
-        else:
-            side.normalize()
-        up = tangent.cross(side).normalized()
-        ring = []
-        for k in range(segs):
-            a = 2.0 * math.pi * k / segs
-            ring.append(
-                bm.verts.new(
-                    p + side * (radius * math.cos(a)) + up * (radius * math.sin(a))
-                )
-            )
-        rings.append(ring)
-    return loft_rings(bm, rings, mat_idx, cap_start=True, cap_end=True)
+            slots.append(mat)
 
 
-def add_handle_bail(bm, x_in, x_out, y0, y1, z, radius, segs, mat_idx):
-    """U-bail with quarter-circle corners so the loft stays on the tube.
-
-    A four-point polyline puts a 90-degree tangent jump at each outer
-    corner; the ring there orients to the next span and the bar sits on
-    the mounting plate instead of entering it.
-    """
-    sign_x = 1.0 if x_out > x_in else -1.0
-    sign_y = 1.0 if y1 > y0 else -1.0
-    rad = min(0.014, abs(x_out - x_in) * 0.40, abs(y1 - y0) * 0.20)
-    pts = [
-        Vector((x_in, y0, z)),
-        Vector((x_out - sign_x * rad, y0, z)),
-    ]
-    c1 = Vector((x_out - sign_x * rad, y0 + sign_y * rad, z))
-    s1 = Vector((0.0, -sign_y * rad, 0.0))
-    e1 = Vector((sign_x * rad, 0.0, 0.0))
-    for i in range(1, 5):
-        a = (math.pi / 2.0) * i / 4.0
-        pts.append(c1 + s1 * math.cos(a) + e1 * math.sin(a))
-    pts.append(Vector((x_out, y1 - sign_y * rad, z)))
-    c2 = Vector((x_out - sign_x * rad, y1 - sign_y * rad, z))
-    s2 = Vector((sign_x * rad, 0.0, 0.0))
-    e2 = Vector((0.0, sign_y * rad, 0.0))
-    for i in range(1, 5):
-        a = (math.pi / 2.0) * i / 4.0
-        pts.append(c2 + s2 * math.cos(a) + e2 * math.sin(a))
-    pts.append(Vector((x_in, y1, z)))
-    add_pipe_curve(bm, pts, radius, segs, mat_idx)
+def triangulate_ngons(bm):
+    faces = [f for f in bm.faces if len(f.verts) > 4]
+    if faces:
+        bmesh.ops.triangulate(bm, faces=faces)
 
 
-def pack_uvs(bm, margin=0.08):
-    uv = bm.loops.layers.uv.new("UVMap")
-    faces = list(bm.faces)
-    n = len(faces)
-    cols = max(1, math.ceil(math.sqrt(n)))
-    rows = max(1, math.ceil(n / cols))
-    cell_w = 1.0 / cols
-    cell_h = 1.0 / rows
-    pad_u = margin * cell_w * 0.5
-    pad_v = margin * cell_h * 0.5
-    usable_w = cell_w - 2.0 * pad_u
-    usable_h = cell_h - 2.0 * pad_v
-    for i, face in enumerate(faces):
-        col = i % cols
-        row = i // cols
-        nrm = face.normal
-        ax, ay, az = abs(nrm.x), abs(nrm.y), abs(nrm.z)
-        coords = []
-        for loop in face.loops:
-            co = loop.vert.co
-            if az >= ax and az >= ay:
-                coords.append((co.x, co.y))
-            elif ax >= ay:
-                coords.append((co.y, co.z))
-            else:
-                coords.append((co.x, co.z))
-        xs = [c[0] for c in coords]
-        ys = [c[1] for c in coords]
-        minx, maxx = min(xs), max(xs)
-        miny, maxy = min(ys), max(ys)
-        dx = max(maxx - minx, 1e-8)
-        dy = max(maxy - miny, 1e-8)
-        origin_u = col * cell_w + pad_u
-        origin_v = row * cell_h + pad_v
-        for loop, (x, y) in zip(face.loops, coords):
-            loop[uv].uv = (
-                origin_u + (x - minx) / dx * usable_w,
-                origin_v + (y - miny) / dy * usable_h,
-            )
+# --- surface ----------------------------------------------------------------
 
 
-def _span_layout(count, span, rng):
-    """Uneven slat widths that still fill `span` with named gaps."""
-    raw = [1.0 + rng.uniform(-SLAT_JITTER, SLAT_JITTER) for _ in range(count)]
-    s = sum(raw)
-    gap = 0.010
-    usable = span - gap * (count + 1)
-    widths = [usable * r / s for r in raw]
-    pos = -span / 2.0 + gap
-    centres = []
-    for w in widths:
-        centres.append(pos + w / 2.0)
-        pos += w + gap
-    return centres, widths
-
-
-def build_crate_mesh(
-    name,
-    short_skids=False,
-    float_handle=False,
-    omit_slats=False,
-    float_nails=False,
-    straddle_handle=False,
-):
-    ix, iy, iz = INNER
-    hx = ix / 2.0 + POST / 2.0
-    hy = iy / 2.0 + POST / 2.0
-    post_h = iz + RAIL_H
-    top_z = SKID_H + post_h
-    rng = random.Random(SLAT_SEED)
-    bm = bmesh.new()
-    wood_verts = []
-    try:
-        skid_z0 = 0.055 if short_skids else 0.0
-        if short_skids:
-            geo = bmesh.ops.create_cube(bm, size=1.0)
-            for v in geo["verts"]:
-                v.co.x *= 0.024
-                v.co.y *= 0.024
-                v.co.z *= 0.006
-                v.co.z += 0.003
-            for f in {f for v in geo["verts"] for f in v.link_faces}:
-                f.material_index = WOOD_IDX
-        # Skids sit under the posts, not inset at the inner wall line —
-        # that left a cave at the outer corner.
-        skid_ys = (-hy, 0.0, hy)
-        for sy in skid_ys:
-            wood_verts.extend(
-                add_box(
-                    bm,
-                    (0.0, sy, skid_z0 + SKID_H / 2.0),
-                    (ix + 2.0 * POST, SKID_W, SKID_H),
-                    WOOD_IDX,
-                )
-            )
-        for sxn in (-1.0, 1.0):
-            for syn in (-1.0, 1.0):
-                wood_verts.extend(
-                    add_box(
-                        bm,
-                        (sxn * hx, syn * hy, SKID_H - TENON + (post_h + TENON) / 2.0),
-                        (POST, POST, post_h + TENON),
-                        WOOD_IDX,
-                    )
-                )
-        # Top rails tenon into the posts — overlapping, not sharing a plane.
-        wood_verts.extend(
-            add_box(
-                bm, (0.0, hy, top_z - RAIL_H / 2.0),
-                (ix + 2.0 * TENON, POST, RAIL_H), WOOD_IDX,
-            )
-        )
-        wood_verts.extend(
-            add_box(
-                bm, (0.0, -hy, top_z - RAIL_H / 2.0),
-                (ix + 2.0 * TENON, POST, RAIL_H), WOOD_IDX,
-            )
-        )
-        wood_verts.extend(
-            add_box(
-                bm, (hx, 0.0, top_z - RAIL_H / 2.0),
-                (POST, iy + 2.0 * TENON, RAIL_H), WOOD_IDX,
-            )
-        )
-        wood_verts.extend(
-            add_box(
-                bm, (-hx, 0.0, top_z - RAIL_H / 2.0),
-                (POST, iy + 2.0 * TENON, RAIL_H), WOOD_IDX,
-            )
-        )
-        # Bottom sill tenons into the skid so the shared z=SKID_H plane
-        # is not two coplanar faces (z-fight).
-        sill_h = RAIL_H + TENON
-        sill_z = SKID_H - TENON + sill_h / 2.0
-        wood_verts.extend(
-            add_box(
-                bm, (0.0, hy, sill_z),
-                (ix + 2.0 * TENON, POST, sill_h), WOOD_IDX,
-            )
-        )
-        wood_verts.extend(
-            add_box(
-                bm, (0.0, -hy, sill_z),
-                (ix + 2.0 * TENON, POST, sill_h), WOOD_IDX,
-            )
-        )
-        wood_verts.extend(
-            add_box(
-                bm, (hx, 0.0, sill_z),
-                (POST, iy + 2.0 * TENON, sill_h), WOOD_IDX,
-            )
-        )
-        wood_verts.extend(
-            add_box(
-                bm, (-hx, 0.0, sill_z),
-                (POST, iy + 2.0 * TENON, sill_h), WOOD_IDX,
-            )
-        )
-
-        floor_c, floor_w = _span_layout(N_FLOOR, ix, rng)
-        for c, w in zip(floor_c, floor_w):
-            wood_verts.extend(
-                add_box(
-                    bm,
-                    (c, 0.0, SKID_H + SLAT_T / 2.0),
-                    (w, iy + TENON, SLAT_T),
-                    WOOD_IDX,
-                )
-            )
-        lid_c, lid_w = _span_layout(N_LID, ix + POST * 0.5, rng)
-        for c, w in zip(lid_c, lid_w):
-            wood_verts.extend(
-                add_box(
-                    bm,
-                    (c, 0.0, top_z + SLAT_T / 2.0),
-                    (w, iy + POST, SLAT_T),
-                    WOOD_IDX,
-                )
-            )
-
-        if not omit_slats:
-            long_c, long_w = _span_layout(N_LONG, iz - 0.04, rng)
-            for sign in (-1.0, 1.0):
-                y = sign * (iy / 2.0 + POST - SLAT_T / 2.0 - 0.001)
-                for c, w in zip(long_c, long_w):
-                    wood_verts.extend(
-                        add_box(
-                            bm,
-                            (0.0, y, SKID_H + 0.02 + iz / 2.0 + c),
-                            (ix + TENON, SLAT_T, w),
-                            WOOD_IDX,
-                        )
-                    )
-        end_c, end_w = _span_layout(N_END, iz - 0.04, rng)
-        end_z0 = SKID_H + 0.02 + iz / 2.0
-        for sign in (-1.0, 1.0):
-            x = sign * (ix / 2.0 + POST - SLAT_T / 2.0 - 0.001)
-            for c, w in zip(end_c, end_w):
-                wood_verts.extend(
-                    add_box(
-                        bm,
-                        (x, 0.0, SKID_H + 0.02 + iz / 2.0 + c),
-                        (SLAT_T, iy + TENON, w),
-                        WOOD_IDX,
-                    )
-                )
-
-        if wood_verts:
-            edges = list({e for v in wood_verts for e in v.link_edges if v.is_valid})
-            if edges:
-                bmesh.ops.bevel(
-                    bm,
-                    geom=edges,
-                    offset=0.002,
-                    segments=1,
-                    profile=0.5,
-                    affect="EDGES",
-                    clamp_overlap=True,
-                )
-
-        # L-straps: one extruded L-section shell per corner, biting into the
-        # post. Two boxes put a seam down the outer corner and, flush on
-        # the post, shared the post's face plane.
-        strap_z0 = 0.006
-        strap_h = top_z - strap_z0
-        px = hx + POST / 2.0 + IRON_T - IRON_BITE
-        py = hy + POST / 2.0 + IRON_T - IRON_BITE
-        iron = []
-        for sxn in (-1.0, 1.0):
-            for syn in (-1.0, 1.0):
-                iron.extend(add_strap(bm, sxn, syn, px, py, strap_z0, strap_h))
-                for fz in NAIL_ZS:
-                    z = strap_z0 + strap_h * fz
-                    add_nail(bm, Vector((sxn * px, syn * (py - IRON_WRAP * 0.5), z)),
-                             Vector((sxn, 0.0, 0.0)), float_nails)
-                    add_nail(bm, Vector((sxn * (px - IRON_WRAP * 0.5), syn * py, z)),
-                             Vector((0.0, syn, 0.0)), float_nails)
-
-        # The handle rides on the end board nearest mid-height, centred on
-        # it, so its mounting plates are screwed to wood, not to a gap.
-        # --straddle-handle puts it on the gap between two boards instead.
-        want = SKID_H + post_h * 0.52
-        k = min(range(N_END), key=lambda i: abs(end_z0 + end_c[i] - want))
-        hz = end_z0 + end_c[k]
-        if straddle_handle:
-            j = k + 1 if k + 1 < N_END else k - 1
-            hz = end_z0 + 0.5 * (end_c[k] + end_c[j])
-        for sxn in (-1.0, 1.0):
-            x_plate = sxn * (ix / 2.0 + POST - SLAT_T / 2.0)
-            x_in = sxn * (ix / 2.0 + POST - SLAT_T - 0.008)
-            x_out = sxn * (ix / 2.0 + POST + HANDLE_OUT)
-            y0, y1 = -0.11, 0.11
-            iron.extend(add_box(
-                bm, (x_plate, y0, hz),
-                (SLAT_T + IRON_T * 2.0, 0.034, PLATE_H), METAL_IDX,
-            ))
-            iron.extend(add_box(
-                bm, (x_plate, y1, hz),
-                (SLAT_T + IRON_T * 2.0, 0.034, PLATE_H), METAL_IDX,
-            ))
-            if float_handle:
-                add_box(
-                    bm, (x_out, 0.0, hz), (0.020, 0.020, 0.020), METAL_IDX,
-                )
-            else:
-                add_handle_bail(
-                    bm, x_in, x_out, y0, y1, hz, HANDLE_R, 8, METAL_IDX,
-                )
-
-        # Chamfer the straps and mounting plates at their own offset; the
-        # flat diagonal inside each L cap is not a corner. material= keeps
-        # the chamfer faces iron (bevel otherwise hands them slot 0).
-        iron_edges = [
-            e for e in {e for v in iron if v.is_valid for e in v.link_edges}
-            if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 1e-3
-        ]
-        if iron_edges:
-            bmesh.ops.bevel(
-                bm, geom=iron_edges, offset=IRON_BEVEL, segments=1, profile=0.5,
-                affect="EDGES", clamp_overlap=True, material=METAL_IDX,
-            )
-
-        pack_uvs(bm)
-        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-        for face in bm.faces:
-            face.smooth = True
-        for edge in bm.edges:
-            edge.smooth = True
-            if edge.is_manifold and len(edge.link_faces) == 2:
-                if edge.calc_face_angle() > math.radians(35.0):
-                    edge.smooth = False
-        me = bpy.data.meshes.new(name)
-        bm.to_mesh(me)
-        me.update()
-    finally:
-        bm.free()
-    paint_planks(me)
-    obj = bpy.data.objects.new(name, me)
-    bpy.context.collection.objects.link(obj)
-    return obj
-
-
-def add_strap(bm, sxn, syn, px, py, z0, h):
-    """One L-section corner strap as a single closed shell (copied from crate-stack).
-
-    Each cap is two convex quads meeting on the inner-corner diagonal, so
-    there is no n-gon; the bottom cap is wound opposite the top.
-    """
-    outline = [
-        (px, py - IRON_WRAP),
-        (px, py),
-        (px - IRON_WRAP, py),
-        (px - IRON_WRAP, py - IRON_T),
-        (px - IRON_T, py - IRON_T),
-        (px - IRON_T, py - IRON_WRAP),
-    ]
-    rings = [[bm.verts.new((sxn * x, syn * y, z)) for x, y in outline] for z in (z0, z0 + h)]
-    lo, hi = rings
-    faces = []
-    for ring, flip in ((lo, True), (hi, False)):
-        for quad in ((0, 1, 4, 5), (1, 2, 3, 4)):
-            vs = [ring[k] for k in quad]
-            faces.append(bm.faces.new(vs[::-1] if flip else vs))
-    for i in range(len(outline)):
-        j = (i + 1) % len(outline)
-        faces.append(bm.faces.new((lo[i], lo[j], hi[j], hi[i])))
-    for f in faces:
-        f.material_index = METAL_IDX
-    return lo + hi
-
-
-def add_nail(bm, face_pt, nrm, lift=False):
-    """A frustum nail head seated NAIL_BITE into the plate at *face_pt*."""
-    geo = bmesh.ops.create_cone(
-        bm, cap_ends=True, cap_tris=True, segments=NAIL_SEGS,
-        radius1=NAIL_R, radius2=NAIL_R_TOP, depth=NAIL_H,
-    )
-    orient = nrm.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    up = FLOAT_NAIL_LIFT if lift else 0.0
-    seat = Matrix.Translation(face_pt + nrm * up) @ orient @ Matrix.Translation(
-        (0.0, 0.0, NAIL_H / 2.0 - NAIL_BITE)
-    )
-    for v in geo["verts"]:
-        v.co = seat @ v.co
-    for f in {f for v in geo["verts"] for f in v.link_faces}:
-        f.material_index = METAL_IDX
-
-
-def _long_axis(pts):
-    """Principal axis of a point set, by power iteration on its covariance."""
-    c = sum(pts, Vector()) / len(pts)
-    cov = [[0.0] * 3 for _ in range(3)]
-    for p in pts:
-        d = p - c
-        for i in range(3):
-            for j in range(3):
-                cov[i][j] += d[i] * d[j]
-    v = Vector((1.0, 0.3, 0.1))
-    for _ in range(30):
-        w = Vector([sum(cov[i][j] * v[j] for j in range(3)) for i in range(3)])
-        if w.length < 1e-12:
-            break
-        v = w.normalized()
-    return v
-
-
-def paint_planks(me):
-    """Per-shell ``PlankTone`` and ``GrainDir`` face attributes for the wood shader."""
-    tone = [0.5] * len(me.polygons)
-    grain = [(1.0, 0.0, 0.0)] * len(me.polygons)
-    owner = {}
-    rng = random.Random(TONE_SEED)
-    for g in shells(me):
-        pts = [me.vertices[i].co.copy() for i in g]
-        d = _long_axis(pts) if len(pts) > 2 else Vector((1.0, 0.0, 0.0))
-        t = 0.5 + rng.uniform(-PLANK_TONE_JITTER, PLANK_TONE_JITTER)
-        for i in g:
-            owner[i] = (t, tuple(d))
-    for poly in me.polygons:
-        t, d = owner[poly.vertices[0]]
-        tone[poly.index] = t
-        grain[poly.index] = d
-    a = me.attributes.new("PlankTone", "FLOAT", "FACE")
-    a.data.foreach_set("value", tone)
-    b = me.attributes.new("GrainDir", "FLOAT_VECTOR", "FACE")
-    b.data.foreach_set("vector", [c for v in grain for c in v])
-
-
-def _sock(sockets, identifier):
-    """A Mix-node socket by identifier; its A/B/Result names repeat per type."""
-    return next(sk for sk in sockets if sk.identifier == identifier)
-
-
-def wood_material(name):
-    """Grain along each board (``GrainDir``), tone per board (``PlankTone``)."""
+def new_material(name, color=(0.5, 0.5, 0.5), metallic=0.0, roughness=0.6):
     mat = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         mat.use_nodes = True
-    nt = mat.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    gdir = nt.nodes.new("ShaderNodeAttribute")
-    gdir.attribute_name = "GrainDir"
-    tone = nt.nodes.new("ShaderNodeAttribute")
-    tone.attribute_name = "PlankTone"
-    dot = nt.nodes.new("ShaderNodeVectorMath")
-    dot.operation = "DOT_PRODUCT"
-    nt.links.new(coord.outputs["Object"], dot.inputs[0])
-    nt.links.new(gdir.outputs["Vector"], dot.inputs[1])
-    squash = nt.nodes.new("ShaderNodeMath")
-    squash.operation = "MULTIPLY"
-    squash.inputs[1].default_value = 0.94
-    nt.links.new(dot.outputs["Value"], squash.inputs[0])
-    along = nt.nodes.new("ShaderNodeVectorMath")
-    along.operation = "SCALE"
-    nt.links.new(gdir.outputs["Vector"], along.inputs[0])
-    nt.links.new(squash.outputs["Value"], along.inputs["Scale"])
-    grain_co = nt.nodes.new("ShaderNodeVectorMath")
-    grain_co.operation = "SUBTRACT"
-    nt.links.new(coord.outputs["Object"], grain_co.inputs[0])
-    nt.links.new(along.outputs["Vector"], grain_co.inputs[1])
-    shift = nt.nodes.new("ShaderNodeVectorMath")
-    shift.operation = "ADD"
-    nt.links.new(grain_co.outputs["Vector"], shift.inputs[0])
-    nt.links.new(tone.outputs["Fac"], shift.inputs[1])
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 30.0
-    noise.inputs["Detail"].default_value = 6.0
-    noise.inputs["Roughness"].default_value = 0.62
-    nt.links.new(shift.outputs["Vector"], noise.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.30
-    ramp.color_ramp.elements[0].color = (0.12, 0.052, 0.018, 1.0)
-    ramp.color_ramp.elements[1].position = 0.72
-    ramp.color_ramp.elements[1].color = (0.38, 0.18, 0.065, 1.0)
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    gain = nt.nodes.new("ShaderNodeMath")
-    gain.operation = "MULTIPLY_ADD"
-    gain.inputs[1].default_value = 1.1
-    gain.inputs[2].default_value = 0.45
-    nt.links.new(tone.outputs["Fac"], gain.inputs[0])
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    mix.blend_type = "MULTIPLY"
-    _sock(mix.inputs, "Factor_Float").default_value = 1.0
-    nt.links.new(ramp.outputs["Color"], _sock(mix.inputs, "A_Color"))
-    nt.links.new(gain.outputs["Value"], _sock(mix.inputs, "B_Color"))
-    nt.links.new(_sock(mix.outputs, "Result_Color"), bsdf.inputs["Base Color"])
-    rough = nt.nodes.new("ShaderNodeMapRange")
-    rough.inputs["To Min"].default_value = 0.72
-    rough.inputs["To Max"].default_value = 0.52
-    nt.links.new(noise.outputs["Fac"], rough.inputs["Value"])
-    nt.links.new(rough.outputs["Result"], bsdf.inputs["Roughness"])
+    b = mat.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1.0)
+    b.inputs["Metallic"].default_value = metallic
+    b.inputs["Roughness"].default_value = roughness
     return mat
 
 
-def crate_materials():
-    """(wood, iron): shared by the check, the render and inspection."""
-    wood = wood_material("CrateWood")
-    add_stencil(wood)
-    metal = principled(
-        "CrateMetal", (0.17, 0.165, 0.155, 1.0), 0.80, 0.46,
-        noise_scale=18.0, wear=(0.20, 0.085, 0.032, 1.0),
-    )
-    return wood, metal
-
-
-def principled(name, color, metallic, roughness, noise_scale=0.0, wear=None):
-    mat = bpy.data.materials.new(name)
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        mat.use_nodes = True
+def grapher(mat):
+    """A node adder: ``add(kind, {input: value or socket}, **props)``."""
     nt = mat.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = color
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if noise_scale > 0.0 and wear is not None:
-        tex = nt.nodes.new("ShaderNodeTexNoise")
-        tex.inputs["Scale"].default_value = noise_scale
-        tex.inputs["Detail"].default_value = 8.0
-        tex.inputs["Roughness"].default_value = 0.55
-        mix = nt.nodes.new("ShaderNodeMix")
-        mix.data_type = "RGBA"
-        mix.inputs["A"].default_value = color
-        mix.inputs["B"].default_value = wear
-        fac = mix.inputs.get("Factor") or mix.inputs.get("Fac")
-        nt.links.new(tex.outputs["Fac"], fac)
-        nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
-        rmix = nt.nodes.new("ShaderNodeMix")
-        rmix.data_type = "FLOAT"
-        rmix.inputs["A"].default_value = roughness
-        rmix.inputs["B"].default_value = min(1.0, roughness + 0.18)
-        rfac = rmix.inputs.get("Factor") or rmix.inputs.get("Fac")
-        nt.links.new(tex.outputs["Fac"], rfac)
-        nt.links.new(rmix.outputs["Result"], bsdf.inputs["Roughness"])
-    return mat
+
+    def add(kind, inputs=(), **props):
+        node = nt.nodes.new(kind)
+        for k, v in props.items():
+            setattr(node, k, v)
+        for k, v in dict(inputs).items():
+            if isinstance(v, bpy.types.NodeSocket):
+                nt.links.new(v, node.inputs[k])
+            else:
+                node.inputs[k].default_value = v
+        node.select = False                               # the bake writes to the selected image node only
+        return node
+    return add
 
 
-def assign_slots(obj, wood, metal):
-    mats = obj.data.materials
-    wanted = (wood, metal)
-    for i, mat in enumerate(wanted):
-        if i < len(mats):
-            mats[i] = mat
+def color_ramp(add, fac, stops):
+    node = add("ShaderNodeValToRGB", {"Fac": fac})
+    el = node.color_ramp.elements
+    while len(el) < len(stops):
+        el.new(0.5)
+    for e, (pos, col) in zip(el, stops):
+        e.position, e.color = pos, (*col, 1.0)
+    return node.outputs["Color"]
+
+
+def blend(add, fac, a, b, mode="MIX"):
+    node = add("ShaderNodeMix", data_type="RGBA", blend_type=mode)
+    nt = node.id_data
+    for ident, v in (("Factor_Float", fac), ("A_Color", a), ("B_Color", b)):
+        sock = next(s for s in node.inputs if s.identifier == ident)
+        if isinstance(v, bpy.types.NodeSocket):
+            nt.links.new(v, sock)
         else:
-            mats.append(mat)
+            sock.default_value = v if ident == "Factor_Float" else (*v, 1.0)
+    return next(s for s in node.outputs if s.identifier == "Result_Color")
+
+
+def wood_material(name, dark, light, scale=1.0, rough=(0.45, 0.70), coat=0.0, wear=0.35, bump=0.25,
+                  paint=None, ink=(0.02, 0.018, 0.016)):
+    """Timber whose figure runs along each part's own GrainDir.
+
+    Growth rings are bands of a stretched noise, pores a much finer one. Each
+    part is cut from its own place in the tree (Tone), end grain is darker, and
+    ``paint`` is a mask image laid on through the Paint UVs.
+    """
+    mat = new_material(name, light)
+    add = grapher(mat)
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    co = add("ShaderNodeTexCoord").outputs["Object"]
+    d = add("ShaderNodeAttribute", attribute_name="GrainDir").outputs["Vector"]
+    tone = add("ShaderNodeAttribute", attribute_name="Tone").outputs["Fac"]
+
+    def vmath(op, x, y=None, **kw):
+        node = add("ShaderNodeVectorMath", {0: x} if y is None else {0: x, 1: y}, operation=op)
+        if "scale" in kw:
+            if isinstance(kw["scale"], bpy.types.NodeSocket):
+                nt.links.new(kw["scale"], node.inputs["Scale"])
+            else:
+                node.inputs["Scale"].default_value = kw["scale"]
+        return node
+
+    def fmath(op, x, y=0.0, z=0.0):
+        return add("ShaderNodeMath", {0: x, 1: y, 2: z}, operation=op).outputs[0]
+
+    along = vmath("DOT_PRODUCT", co, d).outputs["Value"]
+    q = vmath("SUBTRACT", co, vmath("SCALE", d, scale=fmath("MULTIPLY", along, 0.965)).outputs[0]).outputs[0]
+    seed = add("ShaderNodeTexWhiteNoise", {"W": tone}, noise_dimensions="1D").outputs["Color"]
+    q = vmath("ADD", q, vmath("SCALE", seed, scale=7.0).outputs[0]).outputs[0]
+    broad = add("ShaderNodeTexNoise", {"Vector": q, "Scale": 9.0 * scale, "Detail": 3.0, "Roughness": 0.5,
+                                       "Distortion": 0.6}).outputs["Fac"]
+    rings = fmath("MULTIPLY_ADD", fmath("SINE", fmath("MULTIPLY", broad, 90.0)), 0.5, 0.5)
+    pores = add("ShaderNodeTexNoise", {"Vector": q, "Scale": 260.0 * scale, "Detail": 4.0, "Roughness": 0.65}).outputs["Fac"]
+    fig = fmath("ADD", fmath("MULTIPLY", rings, 0.36), fmath("MULTIPLY_ADD", pores, 0.90, fmath("MULTIPLY", broad, 0.25)))
+    mid = tuple((x + y) * 0.5 for x, y in zip(dark, light))
+    col = color_ramp(add, fig, ((0.42, dark), (0.62, mid), (0.92, light)))
+    # tone per part, dirt in broad patches, darker end grain
+    gain = fmath("MULTIPLY_ADD", tone, 0.42, 0.74)
+    col = vmath("SCALE", col, scale=gain).outputs[0]
+    dirt = add("ShaderNodeTexNoise", {"Vector": co, "Scale": 5.5 * scale, "Detail": 6.0, "Roughness": 0.62}).outputs["Fac"]
+    dirt = add("ShaderNodeMapRange", {"Value": dirt, "From Min": 0.48, "From Max": 0.75}).outputs[0]
+    col = blend(add, fmath("MULTIPLY", dirt, wear), col, tuple(c * 0.35 for c in dark))
+    nrm = add("ShaderNodeTexCoord").outputs["Normal"]
+    end = fmath("ABSOLUTE", vmath("DOT_PRODUCT", nrm, d).outputs["Value"])
+    end = add("ShaderNodeMapRange", {"Value": end, "From Min": 0.75, "From Max": 0.95}).outputs[0]
+    col = blend(add, fmath("MULTIPLY", end, 0.45), col, tuple(c * 0.6 for c in dark))
+    if paint is not None:
+        uv = add("ShaderNodeUVMap", uv_map="Paint").outputs[0]
+        img = add("ShaderNodeTexImage", {"Vector": uv}, image=paint, extension="CLIP", interpolation="Cubic")
+        spray = add("ShaderNodeTexNoise", {"Vector": co, "Scale": 95.0, "Detail": 5.0}).outputs["Fac"]
+        bite = add("ShaderNodeMapRange", {"Value": spray, "From Min": 0.30, "From Max": 0.50,
+                                          "To Min": 0.45, "To Max": 0.95}).outputs[0]
+        col = blend(add, fmath("MULTIPLY", img.outputs["Color"], bite), col, ink)
+    nt.links.new(col, b.inputs["Base Color"])
+    ro = add("ShaderNodeMapRange", {"Value": fig, "From Min": 0.3, "From Max": 0.9, "To Min": rough[1], "To Max": rough[0]})
+    nt.links.new(ro.outputs[0], b.inputs["Roughness"])
+    b.inputs["Coat Weight"].default_value = coat
+    b.inputs["Coat Roughness"].default_value = 0.25
+    bp = add("ShaderNodeBump", {"Height": fig, "Strength": bump, "Distance": 0.0012}, name="TimberBump")
+    nt.links.new(bp.outputs[0], b.inputs["Normal"])
+    return mat
+
+
+def mottled(name, dark, light, scale=30.0, metallic=0.0, rough=(0.4, 0.6), bump=0.0, spots=(0.35, 0.70)):
+    """Two colors through a fine noise that also drives roughness: iron, brass, clay, leather."""
+    mat = new_material(name, light, metallic)
+    add = grapher(mat)
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    co = add("ShaderNodeTexCoord").outputs["Object"]
+    n = add("ShaderNodeTexNoise", {"Vector": co, "Scale": scale, "Detail": 8.0, "Roughness": 0.6}).outputs["Fac"]
+    nt.links.new(color_ramp(add, n, ((spots[0], dark), (spots[1], light))), b.inputs["Base Color"])
+    ro = add("ShaderNodeMapRange", {"Value": n, "From Min": 0.3, "From Max": 0.7, "To Min": rough[1], "To Max": rough[0]})
+    nt.links.new(ro.outputs[0], b.inputs["Roughness"])
+    if bump:
+        bp = add("ShaderNodeBump", {"Height": n, "Strength": bump, "Distance": 0.001})
+        nt.links.new(bp.outputs[0], b.inputs["Normal"])
+    return mat
+
+
+def text_mask(name, lines, width, height, stencil=0.0):
+    """Lettering drawn into a mask image: (text, x, y, cap height) in 0..1 of the height.
+
+    The glyphs come from Blender's own font as triangles and are filled here,
+    so nothing is rendered. ``stencil`` cuts the bridges a stencil plate needs,
+    as a share of the letter height.
+    """
+    buf = np.zeros((height, width), dtype=np.float32)
+    for text, cx, cy, cap in lines:
+        if not text:                                      # a rule: ``cap`` thick, nearly the full width
+            half = max(1, int(cap * height * 0.5))
+            buf[int(cy * height) - half:int(cy * height) + half, int(0.07 * width):int(0.93 * width)] = 1.0
+            continue
+        cu = bpy.data.curves.new(name, "FONT")
+        cu.body, cu.align_x, cu.align_y, cu.resolution_u = text, "CENTER", "BOTTOM_BASELINE", 6
+        cu.space_character = 1.12
+        ob = bpy.data.objects.new(name, cu)
+        me = ob.to_mesh()
+        me.calc_loop_triangles()
+        co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+        me.vertices.foreach_get("co", co)
+        tri = np.empty(len(me.loop_triangles) * 3, dtype=np.int32)
+        me.loop_triangles.foreach_get("vertices", tri)
+        p = co.reshape(-1, 3)[:, :2]
+        k = cap * height / (p[:, 1].max() - min(0.0, p[:, 1].min()))
+        p = p * k + np.array((cx * height, (cy - cap * 0.5) * height))
+        for a, b, c in p[tri.reshape(-1, 3)]:
+            x0, y0 = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int), 0)
+            x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 1
+            yy, xx = np.mgrid[y0:min(y1, height), x0:min(x1, width)] + 0.5
+            side = [(q[0] - r[0]) * (yy - r[1]) - (q[1] - r[1]) * (xx - r[0]) for r, q in ((a, b), (b, c), (c, a))]
+            hit = np.all([s >= 0 for s in side], axis=0) | np.all([s <= 0 for s in side], axis=0)
+            buf[y0:min(y1, height), x0:min(x1, width)][hit] = 1.0
+        if stencil:
+            mid = int(cy * height)
+            half = max(1, int(stencil * cap * height * 0.5))
+            x0, x1 = int(p[:, 0].min()), int(p[:, 0].max())
+            buf[mid - half:mid + half, max(x0, 0):x1] = 0.0
+        ob.to_mesh_clear()
+        bpy.data.objects.remove(ob)
+        bpy.data.curves.remove(cu)
+    img = bpy.data.images.new(name, width, height, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(np.repeat(buf.ravel(), 4))
+    img.pack()
+    return img
+
+
+# --- measurement ------------------------------------------------------------
 
 
 def world_bbox(obj):
     corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
-    xs = [c.x for c in corners]
-    ys = [c.y for c in corners]
-    zs = [c.z for c in corners]
+    xs, ys, zs = [c.x for c in corners], [c.y for c in corners], [c.z for c in corners]
     return (min(xs), min(ys), min(zs), max(xs), max(ys), max(zs))
 
 
 def uv_stats(mesh):
     uv = mesh.uv_layers.active
     if uv is None:
-        return 0.0, 0.0, 1.0, 1.0, 0, 1.0
+        return 0.0, 0.0, 1.0, 1.0, 0.0, 0
     data = uv.data
     us = [loop.uv[0] for loop in data]
     vs = [loop.uv[1] for loop in data]
@@ -922,40 +571,43 @@ def uv_stats(mesh):
         pu = [data[i].uv[0] for i in poly.loop_indices]
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
+    span = max(1e-6, max(a[2] - a[0] for a in aabbs), max(a[3] - a[1] for a in aabbs))
+    buckets = {}
+    for i, a in enumerate(aabbs):
+        for c in range(int(a[0] // span), int(a[2] // span) + 1):
+            for r in range(int(a[1] // span), int(a[3] // span) + 1):
+                buckets.setdefault((c, r), []).append(i)
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
-        for j in range(i + 1, len(aabbs)):
-            b = aabbs[j]
-            x0 = max(a[0], b[0])
-            y0 = max(a[1], b[1])
-            x1 = min(a[2], b[2])
-            y1 = min(a[3], b[3])
-            overlap += max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    seen = set()
+    for members in buckets.values():
+        for ii in range(len(members)):
+            for jj in range(ii + 1, len(members)):
+                i, j = members[ii], members[jj]
+                key = (i, j) if i < j else (j, i)
+                if key in seen:
+                    continue
+                seen.add(key)
+                a, b = aabbs[i], aabbs[j]
+                overlap += max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(
+                    0.0, min(a[3], b[3]) - max(a[1], b[1]))
     return min(us), min(vs), max(us), max(vs), overlap, len(aabbs)
 
 
 def face_area(me, poly):
     idxs = poly.vertices
-    if len(idxs) < 3:
-        return 0.0
     v0 = me.vertices[idxs[0]].co
     area = 0.0
     for i in range(1, len(idxs) - 1):
-        vs = (me.vertices[idxs[i]].co, me.vertices[idxs[i + 1]].co)
-        area += (vs[0] - v0).cross(vs[1] - v0).length * 0.5
+        area += (me.vertices[idxs[i]].co - v0).cross(me.vertices[idxs[i + 1]].co - v0).length * 0.5
     return area
 
 
 def hygiene_audit(me):
-    nv, ne, nf = len(me.vertices), len(me.edges), len(me.polygons)
     ngons = sum(1 for p in me.polygons if len(p.vertices) > 4)
     zero_area = sum(1 for p in me.polygons if face_area(me, p) <= AREA_EPS)
     bm = bmesh.new()
     try:
         bm.from_mesh(me)
-        bm.verts.ensure_lookup_table()
-        bm.edges.ensure_lookup_table()
         loose_v = sum(1 for v in bm.verts if len(v.link_edges) == 0)
         loose_e = sum(1 for e in bm.edges if len(e.link_faces) == 0)
         nonman = sum(1 for e in bm.edges if not e.is_manifold)
@@ -963,32 +615,8 @@ def hygiene_audit(me):
         doubles = len(ret.get("targetmap") or {})
     finally:
         bm.free()
-    return {
-        "nv": nv, "ne": ne, "nf": nf, "ngons": ngons,
-        "loose_v": loose_v, "loose_e": loose_e, "nonman": nonman,
-        "zero_area": zero_area, "doubles": doubles, "euler": nv - ne + nf,
-    }
-
-
-def zfight_pairs(me):
-    data = [
-        (p.center.copy(), p.normal.copy(), frozenset(p.vertices))
-        for p in me.polygons
-    ]
-    eps2 = ZFIGHT_EPS * ZFIGHT_EPS
-    count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
-            cj, nj, vj = data[j]
-            if (cj - ci).length_squared > eps2:
-                continue
-            if abs(ni.dot(nj)) <= ZFIGHT_COS:
-                continue
-            if vi & vj:
-                continue
-            count += 1
-    return count
+    return {"ngons": ngons, "loose_v": loose_v, "loose_e": loose_e,
+            "nonman": nonman, "zero_area": zero_area, "doubles": doubles}
 
 
 def shells(me):
@@ -1006,9 +634,9 @@ def shells(me):
         stack = [start]
         group = []
         while stack:
-            current = stack.pop()
-            group.append(current)
-            for nxt in neighbors[current]:
+            cur = stack.pop()
+            group.append(cur)
+            for nxt in neighbors[cur]:
                 if not seen[nxt]:
                     seen[nxt] = True
                     stack.append(nxt)
@@ -1016,209 +644,134 @@ def shells(me):
     return groups
 
 
-def shell_aabb(me, group):
-    pts = [me.vertices[i].co for i in group]
-    return (
-        min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts),
-        max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts),
-    )
+def zfight_pairs(me):
+    """Coplanar face pairs from *different shells* (copied from showcase/grindstone)."""
+    owner = {}
+    for si, g in enumerate(shells(me)):
+        for vi in g:
+            owner[vi] = si
+    faces = [(p.normal.copy(), p.center.copy(), owner.get(p.vertices[0], -1))
+             for p in me.polygons]
+    kd = KDTree(len(faces))
+    for i, (_n, c, _s) in enumerate(faces):
+        kd.insert(c, i)
+    kd.balance()
+    hits = 0
+    for i, (ni, ci, si) in enumerate(faces):
+        for _co, j, _d in kd.find_range(ci, COPLANAR_CENTRE_MAX):
+            if j <= i:
+                continue
+            nj, cj, sj = faces[j]
+            if si == sj:
+                continue
+            if abs(abs(ni.dot(nj)) - 1.0) > COPLANAR_NORMAL_EPS:
+                continue
+            if abs(ni.dot(cj - ci)) > COPLANAR_PLANE_EPS:
+                continue
+            hits += 1
+    return hits
 
 
-def mat_of(me, group):
-    member = set(group)
+def read_parts(me, names):
+    """{part name: {pts, polys, mat, grain}} read back from the finished mesh."""
+    npoly = len(me.polygons)
+    ids = [0] * npoly
+    me.attributes["Part"].data.foreach_get("value", ids)
+    grain = [0.0] * (npoly * 3)
+    me.attributes["GrainDir"].data.foreach_get("vector", grain)
+    out = {}
     for p in me.polygons:
-        if all(i in member for i in p.vertices):
-            return p.material_index
-    return None
+        name = names[ids[p.index] - 1]
+        rec = out.setdefault(name, {"remap": {}, "pts": [], "polys": [], "mat": p.material_index,
+                                    "grain": Vector(grain[p.index * 3:p.index * 3 + 3])})
+        poly = []
+        for i in p.vertices:
+            if i not in rec["remap"]:
+                rec["remap"][i] = len(rec["pts"])
+                rec["pts"].append(me.vertices[i].co.copy())
+            poly.append(rec["remap"][i])
+        rec["polys"].append(poly)
+    for rec in out.values():
+        rec["lo"] = Vector([min(p[a] for p in rec["pts"]) for a in range(3)])
+        rec["hi"] = Vector([max(p[a] for p in rec["pts"]) for a in range(3)])
+        rec["mid"] = (rec["lo"] + rec["hi"]) * 0.5
+    return out
 
 
-def support_audit(me):
-    groups = shells(me)
-    skids = []
-    for g in groups:
-        if mat_of(me, g) != WOOD_IDX:
+def touching(parts, a, b):
+    """True when the surfaces of two parts pass through each other."""
+    for k in (a, b):
+        if "tree" not in parts[k]:
+            parts[k]["tree"] = BVHTree.FromPolygons(parts[k]["pts"], parts[k]["polys"])
+    return bool(parts[a]["tree"].overlap(parts[b]["tree"]))
+
+
+def named(parts, prefix):
+    return sorted(k for k in parts if k.startswith(prefix))
+
+
+def grain_errors(parts):
+    """Wooden parts at least 1.6 times longer than wide whose grain is off their length."""
+    bad, seen = [], 0
+    for name, rec in parts.items():
+        if rec["mat"] not in WOODS:
             continue
-        a = shell_aabb(me, g)
-        dx, dy, dz = a[3] - a[0], a[4] - a[1], a[5] - a[2]
-        if a[2] < 0.01 and dx > 0.6 and dy < 0.12 and dz < 0.08:
-            skids.append(a)
-    skid_z = min((a[2] for a in skids), default=99.0)
-    return {"skids": len(skids), "skid_z": skid_z}
-
-
-def body_audit(me):
-    wood_ids = set()
-    for p in me.polygons:
-        if p.material_index == WOOD_IDX:
-            wood_ids.update(p.vertices)
-    pts = [
-        me.vertices[i].co for i in wood_ids
-        if me.vertices[i].co.z > SKID_H + 0.01
-    ]
-    if not pts:
-        return {"dx": 0.0, "dy": 0.0, "dz": 0.0}
-    xs, ys, zs = [p.x for p in pts], [p.y for p in pts], [p.z for p in pts]
-    return {
-        "dx": max(xs) - min(xs),
-        "dy": max(ys) - min(ys),
-        "dz": max(zs) - min(zs),
-    }
-
-
-def _bvh_gap(me, hosts, guests):
-    if not hosts or not guests:
-        return 99.0
-    bm_h = bmesh.new()
-    try:
-        bm_h.from_mesh(me)
-        keep = set()
-        for g in hosts:
-            keep.update(g)
-        drop = [
-            f for f in bm_h.faces
-            if not all(v.index in keep for v in f.verts)
-        ]
-        if drop:
-            bmesh.ops.delete(bm_h, geom=drop, context="FACES")
-        if not bm_h.faces:
-            return 99.0
-        tree = BVHTree.FromBMesh(bm_h)
-        worst = 0.0
-        for g in guests:
-            bm_g = bmesh.new()
-            try:
-                bm_g.from_mesh(me)
-                member = set(g)
-                drop_g = [
-                    f for f in bm_g.faces
-                    if not all(v.index in member for v in f.verts)
-                ]
-                if drop_g:
-                    bmesh.ops.delete(bm_g, geom=drop_g, context="FACES")
-                if not bm_g.faces:
-                    worst = max(worst, 99.0)
-                    continue
-                tree_g = BVHTree.FromBMesh(bm_g)
-                if tree.overlap(tree_g):
-                    continue
-                best = 99.0
-                for i in g:
-                    hit = tree.find_nearest(me.vertices[i].co)
-                    if hit[0] is None:
-                        continue
-                    best = min(best, hit[3])
-                if best > worst:
-                    worst = best
-            finally:
-                bm_g.free()
-        return worst
-    finally:
-        bm_h.free()
-
-
-def handle_join(me):
-    groups = shells(me)
-    ends, handles = [], []
-    for g in groups:
-        a = shell_aabb(me, g)
-        dx, dy, dz = a[3] - a[0], a[4] - a[1], a[5] - a[2]
-        if mat_of(me, g) == WOOD_IDX and dx < 0.04 and dy > 0.40 and 0.03 < dz < 0.18:
-            ends.append(g)
-        elif mat_of(me, g) == METAL_IDX and dz < 0.12 and max(dx, dy) > 0.15:
-            handles.append(g)
-    return _bvh_gap(me, ends, handles)
-
-
-def slat_join(me):
-    groups = shells(me)
-    posts, slats = [], []
-    for g in groups:
-        if mat_of(me, g) != WOOD_IDX:
+        co = np.array(rec["pts"])
+        co = co - co.mean(axis=0)
+        val, vec = np.linalg.eigh(co.T @ co)
+        if val[2] < 1.6 ** 2 * val[1]:
             continue
-        a = shell_aabb(me, g)
-        dx, dy, dz = a[3] - a[0], a[4] - a[1], a[5] - a[2]
-        if dz > 0.30 and dx < 0.08 and dy < 0.08:
-            posts.append(g)
-        elif 0.04 < dz < 0.16 and dx > 0.40 and dy < 0.030:
-            slats.append(g)
-    return _bvh_gap(me, posts, slats)
+        seen += 1
+        if abs(float(np.dot(vec[:, 2], rec["grain"]))) < 0.97:
+            bad.append(name)
+    return bad, seen
 
 
-def nail_audit(me):
-    """Seat of every nail head in its strap (copied from crate-stack).
+def balance_margin(parts, group):
+    """How far inside its own footprint a free-standing group's centre of mass falls (m)."""
+    mass, moment, foot = 0.0, Vector(), []
+    for name in (k for p in group for k in named(parts, p)):
+        rec = parts[name]
+        o = rec["mid"]
+        vol, mom = 0.0, Vector()
+        for poly in rec["polys"]:
+            a = rec["pts"][poly[0]] - o
+            for i in range(1, len(poly) - 1):
+                b, c = rec["pts"][poly[i]] - o, rec["pts"][poly[i + 1]] - o
+                v = a.dot(b.cross(c)) / 6.0
+                vol += v
+                mom += (a + b + c) * (v / 4.0)
+        m = abs(vol) * DENSITY[rec["mat"]]
+        mass += m
+        moment += (o + (mom / vol if abs(vol) > 1e-12 else Vector())) * m
+        foot += rec["pts"]
+    com = moment / mass
+    low = min(p.z for p in foot)
+    foot = [Vector((p.x, p.y)) for p in foot if p.z < low + 0.003]
+    ring = [foot[i] for i in convex_hull_2d(foot)]
+    at, core = Vector((com.x, com.y)), sum(ring, Vector((0.0, 0.0))) / len(ring)
+    margin = 1e9
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        if (b - a).length > 1e-6:
+            side = Vector((a.y - b.y, b.x - a.x)).normalized()
+            side = side if side.dot(core - a) > 0 else -side
+            margin = min(margin, side.dot(at - a))
+    return margin, mass
 
-    Nails are the small iron shells; every other iron shell is a host.
-    Signed distance to the host surface per nail vertex: the deepest is
-    the bite (banded), the highest is how proud the head stands.
-    """
-    nails, hosts = [], []
-    for g in shells(me):
-        if mat_of(me, g) != METAL_IDX:
-            continue
-        a = shell_aabb(me, g)
-        ext = max(a[3] - a[0], a[4] - a[1], a[5] - a[2])
-        (nails if ext < NAIL_EXTENT_MAX else hosts).append(g)
-    if not nails or not hosts:
-        return {"n": len(nails), "bite_min": 0.0, "bite_max": 0.0, "proud_min": 0.0}
+
+def square_wood_edges(me):
+    """Edges between two wood faces that meet within 5 degrees of 90."""
+    count = 0
     bm = bmesh.new()
     try:
         bm.from_mesh(me)
-        keep = {i for g in hosts for i in g}
-        drop = [f for f in bm.faces if not all(v.index in keep for v in f.verts)]
-        bmesh.ops.delete(bm, geom=drop, context="FACES")
-        tree = BVHTree.FromBMesh(bm)
+        for e in bm.edges:
+            if (len(e.link_faces) == 2 and all(f.material_index in WOODS for f in e.link_faces)
+                    and abs(e.calc_face_angle(0.0) - math.pi / 2.0) <= math.radians(5.0)):
+                count += 1
     finally:
         bm.free()
-    bites, prouds = [], []
-    for g in nails:
-        signed = []
-        for i in g:
-            co = me.vertices[i].co
-            loc, nrm, _idx, _d = tree.find_nearest(co)
-            signed.append(99.0 if loc is None else (co - loc).dot(nrm))
-        bites.append(-min(signed))
-        prouds.append(max(signed))
-    return {"n": len(nails), "bite_min": min(bites), "bite_max": max(bites),
-            "proud_min": min(prouds)}
-
-
-def plate_board_audit(me):
-    """Worst clearance of a handle mounting plate inside a single end board.
-
-    End boards are the thin wood shells standing across an end of the
-    crate; mounting plates are the iron shells PLATE_H tall. For each plate
-    the clearance is how far its z-range sits inside the best-fitting
-    board's z-range, at both edges. Negative means the plate hangs over a
-    board edge, onto the gap.
-    """
-    boards, plates = [], []
-    for g in shells(me):
-        a = shell_aabb(me, g)
-        dx, dy, dz = a[3] - a[0], a[4] - a[1], a[5] - a[2]
-        m = mat_of(me, g)
-        if m == WOOD_IDX and dx < SLAT_T * 2.5 and dy > INNER[1] * 0.8 and dz < INNER[2] * 0.5:
-            boards.append(a)
-        elif m == METAL_IDX and abs(dz - PLATE_H) < 0.004 and dy < 0.05:
-            plates.append(a)
-    worst = 99.0
-    for pa in plates:
-        side = [b for b in boards if abs(0.5 * (b[0] + b[3]) - 0.5 * (pa[0] + pa[3])) < 0.05]
-        best = max(
-            (min(pa[2] - b[2], b[5] - pa[5]) for b in side), default=-99.0
-        )
-        worst = min(worst, best)
-    return {"plates": len(plates), "boards": len(boards), "clear": worst}
-
-
-def add_stray_vert(me):
-    bm = bmesh.new()
-    try:
-        bm.from_mesh(me)
-        bm.verts.new((0.0, 0.0, 0.40))
-        bm.to_mesh(me)
-        me.update()
-    finally:
-        bm.free()
+    return count
 
 
 def make_lod(obj, name, ratio, skip_decimate):
@@ -1233,41 +786,7 @@ def make_lod(obj, name, ratio, skip_decimate):
     return lod
 
 
-def convex_hull_collider(obj, name):
-    # bmesh.ops.convex_hull can list the same element in geom_interior and
-    # geom_unused; once deleted it is invalid and a second delete raises
-    # ReferenceError. Filter on is_valid before each delete.
-    mesh = bpy.data.meshes.new(name)
-    bm = bmesh.new()
-    try:
-        bm.from_mesh(obj.data)
-        # Hull the points, not the surface: convex_hull keeps source faces
-        # lying on the hull, which made colliders non-manifold (#386).
-        for edge in list(bm.edges):
-            bm.edges.remove(edge)
-        result = bmesh.ops.convex_hull(bm, input=list(bm.verts))
-        interior = [g for g in result.get("geom_interior") or [] if g.is_valid]
-        if interior:
-            bmesh.ops.delete(bm, geom=interior, context="VERTS")
-        unused = [g for g in result.get("geom_unused") or [] if g.is_valid]
-        if unused:
-            bmesh.ops.delete(bm, geom=unused, context="VERTS")
-        loose = [v for v in bm.verts if v.is_valid and not v.link_faces]
-        if loose:
-            bmesh.ops.delete(bm, geom=loose, context="VERTS")
-        bm.to_mesh(mesh)
-        mesh.update()
-    finally:
-        bm.free()
-    collider = bpy.data.objects.new(name, mesh)
-    bpy.context.collection.objects.link(collider)
-    collider.matrix_world = obj.matrix_world.copy()
-    return collider
-
-
-def setup_bake_image(obj, target_mat, size=BAKE_RES):
-    if not obj.data.uv_layers:
-        return None, None
+def setup_bake_image(obj, target_mat, size):
     img = bpy.data.images.new("CrateNrm", size, size, alpha=True, float_buffer=False)
     img.colorspace_settings.name = "Non-Color"
     nodes = target_mat.node_tree.nodes
@@ -1291,15 +810,9 @@ def bake_normal(high, low):
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
     return bpy.ops.object.bake(
-        type="NORMAL",
-        use_selected_to_active=True,
-        cage_extrusion=CAGE_EXTRUSION,
-        use_cage=False,
-        normal_space="TANGENT",
-        margin=4,
-        margin_type="ADJACENT_FACES",
-        use_clear=True,
-        target="IMAGE_TEXTURES",
+        type="NORMAL", use_selected_to_active=True, cage_extrusion=CAGE_EXTRUSION,
+        use_cage=False, normal_space="TANGENT", margin=4,
+        margin_type="ADJACENT_FACES", use_clear=True, target="IMAGE_TEXTURES",
     )
 
 
@@ -1314,361 +827,446 @@ def export_unity(path, objects):
                               export_animations=False)
 
 
-def check(
-    skip_decimate,
-    lift_z=False,
-    stray_vert=False,
-    short_skids=False,
-    float_handle=False,
-    omit_slats=False,
-    float_nails=False,
-    straddle_handle=False,
-):
+def hull_collider(me, names, name):
+    """One convex hull for each group in HULLS, joined in a single mesh."""
+    parts = read_parts(me, names)
+    bm = bmesh.new()
+    try:
+        for group in HULLS:
+            vs = [bm.verts.new(p) for pre in group for k in named(parts, pre) for p in parts[k]["pts"]]
+            ret = bmesh.ops.convex_hull(bm, input=vs)
+            drop = {v for v in ret["geom_interior"] + ret["geom_unused"] if isinstance(v, bmesh.types.BMVert)}
+            bmesh.ops.delete(bm, geom=[v for v in vs if v in drop], context="VERTS")
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(6.0), verts=list(bm.verts), edges=list(bm.edges))
+        bmesh.ops.triangulate(bm, faces=list(bm.faces))
+        mesh = bpy.data.meshes.new(name)
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    col = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(col)
+    return col
+
+
+# --- the crate --------------------------------------------------------------
+
+
+def wobble(k, amount):
+    """Closed-form offset: no two boards sit at quite the same depth."""
+    return amount * (2.0 * frac(k * 0.7548776662 + 0.31) - 1.0)
+
+
+def bottle_profile(h):
+    r, n = BOTTLE_R, 0.0145
+    s = h / 0.300
+    return [(0.022, 0.004), (r - 0.004, 0.0), (r - 0.001, 0.0012), (r, 0.004), (r, 0.10 * s), (r, 0.186 * s),
+            (r * 0.985, 0.194 * s), (r * 0.93, 0.202 * s), (r * 0.82, 0.210 * s), (r * 0.66, 0.218 * s), (r * 0.52, 0.226 * s),
+            (r * 0.43, 0.235 * s), (n + 0.0004, 0.246 * s), (n, 0.262 * s), (n, 0.288 * s), (n + 0.0016, 0.289 * s),
+            (n + 0.0016, 0.297 * s), (n, h - 0.0012), (n - 0.002, h)]
+
+
+def add_bottle(kit, name, at, h, turn, lean=(0.0, 0.0), segs=20):
+    xf = place(at, (lean[0], lean[1], 1.0), turn)
+    kit.lathe(f"Bottle{name}", GLASS_IDX, bottle_profile(h), xf, segs, crease=60.0)
+    n, z = 0.0145, h
+
+    def drips(k, r, zz, a):                               # the lower edge runs in tongues
+        run = 0.0055 * math.sin(3 * a + turn) + 0.0040 * math.sin(7 * a + 2.1 * turn) + 0.0018 * math.sin(11 * a)
+        return r, zz + (run if k < 3 else 0.0)
+    kit.lathe(f"Wax{name}", WAX_IDX,
+              [(n - 0.001, z - 0.036), (n + 0.0014, z - 0.0365), (n + 0.0024, z - 0.034), (n + 0.0020, z - 0.020),
+               (n + 0.0022, z - 0.0125), (n + 0.0036, z - 0.0105), (n + 0.0036, z - 0.003), (n + 0.0024, z + 0.0004),
+               (n - 0.001, z + 0.0016)], xf, segs, crease=60.0, shape=drips)
+    return xf
+
+
+def add_label(kit, name, xf, z0, z1, front, half=math.radians(52)):
+    """A paper label curved round the bottle, with its lettering in the Paint UVs."""
+    rings = []
+    for i in range(17):
+        a = front - half + 2 * half * i / 16
+        rings.append([xf @ Vector((r * math.cos(a), r * math.sin(a), z))
+                      for r, z in ((BOTTLE_R - 0.0004, z0), (BOTTLE_R + 0.0005, z0), (BOTTLE_R + 0.0005, z1), (BOTTLE_R - 0.0004, z1))])
+    inv = xf.inverted()
+
+    def uv(co):
+        p = inv @ co
+        return ((math.atan2(p.y, p.x) - front + math.pi) % math.tau - math.pi + half) / (2 * half), (p.z - z0) / (z1 - z0)
+    face = xf.to_3x3() @ Vector((math.cos(front), math.sin(front), 0.0))
+    kit.skin(f"Label{name}", PAPER_IDX, rings, crease=30.0, paint=(uv, face))
+
+
+def add_nail(kit, target, at, axis, k):
+    """A round head seated in ``target``, very slightly off square."""
+    ax = Vector(axis) + Vector((wobble(k, 0.05), wobble(k + 40, 0.05), wobble(k + 80, 0.05)))
+    kit.lathe(f"Nail{k}@{target}", IRON_IDX, [(0.0016, -0.004), (0.0030, 0.0), (0.0034, 0.0005), (0.0030, 0.0012), (0.0014, 0.0017)],
+              place(at, ax.normalized()), 9, crease=40.0)
+    return k + 1
+
+
+def add_straw(kit, rng, k, at, direction, length, sag):
+    """One stalk: a thin three-sided tube with a bend in it."""
+    d = Vector(direction).normalized()
+    side = d.cross(Vector((0, 0, 1)))
+    side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+    bend = side * rng.uniform(-0.35, 0.35) + Vector((0, 0, sag))
+    pts = [Vector(at) + d * (length * t) + bend * (length * 1.6 * t * (1 - t)) for t in (0.0, 0.35, 0.7, 1.0)]
+    r = rng.uniform(0.0007, 0.0012)
+    if at[2] < 0.01:                                      # on the ground: every stalk at its own height
+        pts = [Vector((p.x, p.y, max(p.z, r + 0.0002 + 0.0009 * frac(k * 0.618 + 0.3 * i)))) for i, p in enumerate(pts)]
+    kit.tube(f"Stalk{k}", STRAW_IDX, pts, [r, r, r * 0.9, r * 0.6], 3, crease=180.0)
+
+
+def build_mesh(name, broken=""):
+    kit = Kit(broken)
+    rng = random.Random(SEED)
+    ix, iy = INNER
+    xe, yo = ix / 2 + END_T, iy / 2 + SIDE_T              # outer face of the ends, of the sides
+    board_z = [WALL_Z0 + BOARD_H / 2 + k * (BOARD_H + BOARD_GAP) for k in range(N_BOARDS)]
+    nail = 0
+
+    for k, (lo, hi) in enumerate(((-1, 1), (1, -1))):     # skids run front to back
+        x = lo * (ix / 2 - 0.05)
+        if broken == "shift_skids":
+            x = 0.06 + 0.10 * k
+        z0 = 0.004 if broken == "float_skid" and k else 0.0
+        kit.board(f"Skid{k}", WOOD_IDX, (x, -yo + 0.004, (z0 + SKID_H) / 2), (x, yo - 0.004, (z0 + SKID_H) / 2), 0.045, SKID_H - z0, bevel=0.003)
+    fw = (iy - 3 * 0.004) / 4
+    for k in range(4):
+        y = -iy / 2 + fw / 2 + k * (fw + 0.004)
+        kit.board(f"Floor{k}", WOOD_IDX, (-ix / 2 - 0.004, y, SKID_H + FLOOR_T / 2 - BITE), (ix / 2 + 0.004, y, SKID_H + FLOOR_T / 2 - BITE + wobble(k, 0.0002)),
+                  fw, FLOOR_T)
+    for s, sx in (("L", -1), ("R", 1)):
+        for k, z in enumerate(board_z):
+            x = sx * (ix / 2 + END_T / 2 + wobble(k + 3, 0.0004))
+            kit.board(f"End{s}{k}", WOOD_IDX, (x, -iy / 2 + wobble(k, 0.0004), z), (x, iy / 2 + wobble(k + 9, 0.0004), z), BOARD_H, END_T, up=(1, 0, 0))
+        for c, sy in enumerate((-1, 1)):
+            x, y = sx * (xe + CLEAT_T / 2 - BITE), sy * (yo - CLEAT_W / 2 - 0.0006)
+            kit.board(f"Cleat{s}{c}", WOOD_IDX, (x, y, WALL_Z0 - 0.0014), (x, y, WALL_Z0 + WALL_H + 0.0011), CLEAT_W, CLEAT_T, up=(1, 0, 0), bevel=0.0025)
+            for k, z in enumerate(board_z):
+                nail = add_nail(kit, f"Cleat{s}{c}", (sx * (xe + CLEAT_T - BITE), y + wobble(nail, 0.004), z + wobble(nail + 5, 0.012)), (sx, 0, 0), nail)
+        yc = yo - CLEAT_W                                 # rope from cleat to cleat, hanging clear of the boards
+        loop = [(sx * (xe + 0.009), -yc - 0.018, 0.262), (sx * (xe + 0.0095), -yc + 0.004, 0.260), (sx * (xe + 0.020), -yc * 0.80, 0.236),
+                (sx * (xe + 0.026), -yc * 0.42, 0.205), (sx * (xe + 0.027), 0.0, 0.196), (sx * (xe + 0.026), yc * 0.42, 0.205),
+                (sx * (xe + 0.020), yc * 0.80, 0.236), (sx * (xe + 0.0095), yc - 0.004, 0.260), (sx * (xe + 0.009), yc + 0.018, 0.262)]
+        lobes = [(1.0 + 0.16 * math.cos(3 * a), a) for a in (math.tau * i / 18 for i in range(18))]
+        kit.tube(f"Rope{s}", ROPE_IDX, smooth_path(loop, 7), 0.0062, closed=False, twist=0.42,
+                 section=[(r * math.cos(a), r * math.sin(a)) for r, a in lobes], crease=70.0)
+    reach = xe - (END_T + 0.003 if broken == "short_sides" else 0.0004)
+
+    def front_uv(co):
+        return (co.x + xe) / (2 * xe), (co.z - WALL_Z0) / WALL_H
+    for s, sy in (("F", -1), ("B", 1)):
+        for k, z in enumerate(board_z):
+            y = sy * (iy / 2 + SIDE_T / 2 - BITE + wobble(k + 6 * (sy > 0), 0.0006))
+            kit.board(f"Side{s}{k}", WOOD_IDX, (-reach + wobble(k, 0.0003), y, z), (reach + wobble(k + 4, 0.0003), y, z), BOARD_H, SIDE_T, up=(0, 1, 0),
+                      paint=(front_uv, (0, -1, 0)) if sy < 0 else None)
+            for sx in (-1, 1):
+                for dz in (-0.021, 0.021):
+                    nail = add_nail(kit, f"Side{s}{k}", (sx * (xe - 0.009 + wobble(nail, 0.002)), sy * (iy / 2 + SIDE_T - BITE), z + dz + wobble(nail + 2, 0.004)),
+                                    (0, sy, 0), nail)
+
+    pitch = 0.072 if broken == "crowd_bottles" else PITCH
+    h = BOTTLE_H + (0.020 if broken == "tall_bottles" else 0.0)
+    stand = SKID_H + FLOOR_T - BITE - 0.0004
+    for i in range(4):
+        for j in range(3):
+            if (i, j) != (3, 0):
+                n = i * 3 + j
+                add_bottle(kit, n, ((i - 1.5) * pitch + wobble(n, 0.002), (j - 1) * pitch + wobble(n + 7, 0.002), stand), h, n * 2.4,
+                           (wobble(n + 2, 0.008), wobble(n + 5, 0.008)))
+    kit.board("StrawBed", STRAW_IDX, (-ix / 2 + 0.002, 0, (stand + STRAW_Z) / 2 + 0.002), (ix / 2 - 0.002, 0, (stand + STRAW_Z) / 2 + 0.002),
+              iy - 0.004, STRAW_Z - stand - 0.004)
+    k = 0
+    for _ in range(760):                                  # the top: stalks every way, heaped at the walls and in the empty place
+        x, y = rng.uniform(-ix / 2 + 0.01, ix / 2 - 0.01), rng.uniform(-iy / 2 + 0.01, iy / 2 - 0.01)
+        a = rng.uniform(0, math.tau)
+        z = STRAW_Z + rng.uniform(-0.004, 0.022)
+        ln = min(rng.uniform(0.035, 0.085), 0.9 * max(0.03, min(
+            (ix / 2 - x * math.copysign(1, math.cos(a))) / max(abs(math.cos(a)), 1e-3),
+            (iy / 2 - y * math.copysign(1, math.sin(a))) / max(abs(math.sin(a)), 1e-3))))
+        add_straw(kit, rng, k, (x, y, z), (math.cos(a), math.sin(a), rng.uniform(-0.15, 0.22)), ln, rng.uniform(-0.10, 0.25))
+        k += 1
+    for _ in range(170):                                  # ends poking out between the boards
+        gap = rng.randrange(N_BOARDS - 1)
+        z = WALL_Z0 + (gap + 1) * BOARD_H + (gap + 0.5) * BOARD_GAP + rng.uniform(-0.002, 0.002)
+        if z > STRAW_Z + 0.01:
+            z -= BOARD_H + BOARD_GAP
+        if rng.random() < 0.62:
+            sy = -1 if rng.random() < 0.7 else 1
+            at, out = (rng.uniform(-ix / 2 + 0.02, ix / 2 - 0.02), sy * (iy / 2 - 0.012), z), (rng.uniform(-1.6, 1.6), sy, rng.uniform(-0.05, 0.05))
+        else:
+            sx = -1 if rng.random() < 0.7 else 1
+            at, out = (sx * (ix / 2 - 0.012), rng.uniform(-0.085, 0.085), z), (sx, rng.uniform(-1.4, 1.4), rng.uniform(-0.05, 0.05))
+        add_straw(kit, rng, k, at, out, rng.uniform(0.028, 0.060), rng.uniform(-0.25, 0.0))
+        k += 1
+    for _ in range(46):                                   # and some on the ground
+        a, r = rng.uniform(0, math.tau), rng.uniform(0.0, 0.10)
+        at = (rng.uniform(-0.20, 0.40), -0.255 - r, 0.0016 + rng.uniform(0, 0.001))
+        add_straw(kit, rng, k, at, (math.cos(a), math.sin(a), 0.0), rng.uniform(0.03, 0.07), 0.05)
+        k += 1
+
+    # The lid, right way up on its battens, and what was left on it.
+    lid = Matrix.Translation(LID_AT) @ Matrix.Rotation(LID_TURN, 4, "Z")
+
+    def at(x, y, z):
+        return lid @ Vector((x, y, z))
+    lw = (2 * yo - 2 * 0.004) / 3
+    for b, sx in enumerate((-1, 1)):
+        kit.board(f"Batten{b}", WOOD_IDX, at(sx * 0.125, -yo + 0.022, 0.0075), at(sx * 0.125, yo - 0.022, 0.0075), 0.036, 0.015, bevel=0.0025)
+    for b in range(3):
+        y = -yo + lw / 2 + b * (lw + 0.004)
+        z = 0.015 + LID_T / 2 - BITE
+        kit.board(f"LidBoard{b}", WOOD_IDX, at(-xe + wobble(b, 0.0015), y, z), at(xe + wobble(b + 3, 0.0015), y, z + wobble(b, 0.0003)), lw, LID_T)
+        for sx in (-1, 1):
+            for dy in (-0.028, 0.028):
+                nail = add_nail(kit, f"LidBoard{b}", at(sx * 0.125 + wobble(nail, 0.006), y + dy, 0.015 + LID_T - BITE), (0, 0, 1), nail)
+    xf = add_bottle(kit, "Out", at(0.075, 0.030, 0.015 + LID_T - BITE - 0.0006), BOTTLE_H, 1.0, segs=32)
+    add_label(kit, "Out", xf, 0.062, 0.150, math.radians(-122.0) - 1.0)
+
+    # A 380 mm crowbar of 16 mm hexagon steel, lying on its flats.
+    bar = smooth_path([(-0.215, -0.335, 0.0075), (-0.13, -0.318, 0.0075), (-0.02, -0.296, 0.0075), (0.075, -0.277, 0.0075), (0.118, -0.272, 0.0075),
+                       (0.146, -0.284, 0.0075), (0.152, -0.310, 0.0075), (0.143, -0.332, 0.0075)], 6)
+    n = len(bar)
+    flat = [0.0086 * min(1.0, 0.42 + 0.58 * min(t / 5.0, (n - 1 - t) / 6.0)) for t in range(n)]
+    hexa = [(math.sin(math.radians(60 * i)), math.cos(math.radians(60 * i))) for i in range(6)]
+    kit.tube("Crowbar", IRON_IDX, [(p.x, p.y, 0.866 * r) for p, r in zip(bar, flat)], flat, up=(0, 0, 1), section=hexa, crease=25.0)
+    return kit.finish(name), kit.names
+
+
+def joints(parts):
+    out = []
+    for k in range(N_BOARDS):
+        out += [(f"Side{s}{k}", f"End{e}{k}") for s in "FB" for e in "LR"]
+        out += [(f"End{e}{k}", f"Cleat{e}{c}") for e in "LR" for c in (0, 1)]
+    out += [(f"Floor{k}", f"Skid{s}") for k in range(4) for s in (0, 1)]
+    out += [(f"LidBoard{k}", f"Batten{b}") for k in range(3) for b in (0, 1)]
+    out += [(f"Rope{e}", f"Cleat{e}{c}") for e in "LR" for c in (0, 1)]
+    out += [(w, "Bottle" + w[3:]) for w in named(parts, "Wax")] + [("LabelOut", "BottleOut"), ("BottleOut", "LidBoard1")]
+    return out + [(n, n.split("@")[1]) for n in named(parts, "Nail")]
+
+
+def clearances(parts):
+    bottles = [b for b in named(parts, "Bottle") if b != "BottleOut"]
+    walls = named(parts, "Side") + named(parts, "End")
+    return ([(a, b) for i, a in enumerate(bottles) for b in bottles[i + 1:]] + [(b, w) for b in bottles for w in walls]
+            + [("Crowbar", b) for b in named(parts, "LidBoard") + named(parts, "Side")])
+
+
+def real_sizes(parts):
+    b = parts["BottleOut"]
+    inside = [parts[k] for k in named(parts, "Wax") if k != "WaxOut"]
+    room = min(parts[k]["hi"].z for k in ("SideF3", "SideB3", "EndL3", "EndR3")) - max(p["hi"].z for p in inside)
+    return [("bottle_h", b["hi"].z - b["lo"].z, 0.289, 0.311), ("bottle_d", b["hi"].x - b["lo"].x, 0.0735, 0.0765),
+            ("under_lid", room, 0.004, 0.030)]
+
+
+def glass_material(name):
+    """Dark green glass, full of wine: black through the middle, green at the edge."""
+    mat = new_material(name, roughness=0.05)
+    add = grapher(mat)
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    face = add("ShaderNodeLayerWeight", {"Blend": 0.42}).outputs["Facing"]
+    nt.links.new(color_ramp(add, face, ((0.05, (0.006, 0.012, 0.005)), (0.55, (0.020, 0.058, 0.018)), (1.0, (0.075, 0.170, 0.050)))),
+                 b.inputs["Base Color"])
+    b.inputs["Coat Weight"].default_value = 1.0
+    b.inputs["Coat Roughness"].default_value = 0.03
+    return mat
+
+
+def paper_material(name, mask):
+    mat = mottled(name, (0.60, 0.50, 0.33), (0.80, 0.73, 0.57), 40.0, rough=(0.8, 0.9))
+    add = grapher(mat)
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    img = add("ShaderNodeTexImage", {"Vector": add("ShaderNodeUVMap", uv_map="Paint").outputs[0]}, image=mask, extension="CLIP")
+    nt.links.new(blend(add, img.outputs["Color"], b.inputs["Base Color"].links[0].from_socket, (0.17, 0.018, 0.014)), b.inputs["Base Color"])
+    return mat
+
+
+def straw_material(name):
+    mat = new_material(name, roughness=0.6)
+    add = grapher(mat)
+    nt = mat.node_tree
+    tone = add("ShaderNodeAttribute", attribute_name="Tone").outputs["Fac"]
+    nt.links.new(color_ramp(add, tone, ((0.0, (0.30, 0.175, 0.050)), (0.5, (0.52, 0.34, 0.11)), (1.0, (0.72, 0.53, 0.22)))),
+                 nt.nodes["Principled BSDF"].inputs["Base Color"])
+    return mat
+
+
+def prop_materials():
+    aspect = 2 * (INNER[0] / 2 + END_T) / WALL_H
+    row = [(BOARD_H / 2 + k * (BOARD_H + BOARD_GAP)) / WALL_H for k in range(N_BOARDS)]
+    marks = text_mask("CrateStencil", [("PORT ROYAL", aspect / 2, row[2], 0.108), ("VIN ROUGE", aspect / 2, row[1], 0.090),
+                                       ("No 17", aspect / 2, row[0], 0.090)], int(900 * aspect), 900, stencil=0.09)
+    lab = 2 * math.radians(52) * BOTTLE_R / 0.088
+    label = text_mask("CrateLabel", [("CHATEAU", lab / 2, 0.80, 0.085), ("Port Royal", lab / 2, 0.58, 0.125), ("1847", lab / 2, 0.34, 0.12),
+                                     ("GRAND VIN", lab / 2, 0.14, 0.055), ("", 0, 0.94, 0.012), ("", 0, 0.055, 0.012), ("", 0, 0.225, 0.006)],
+                      int(700 * lab), 700)
+    return (wood_material("CrateWood", (0.20, 0.095, 0.036), (0.56, 0.35, 0.17), paint=marks),
+            mottled("CrateIron", (0.030, 0.026, 0.024), (0.17, 0.155, 0.145), 60.0, metallic=0.85, rough=(0.38, 0.62), bump=0.3),
+            glass_material("CrateGlass"), new_material("CrateWax", (0.33, 0.012, 0.010), 0.0, 0.30), straw_material("CrateStraw"),
+            mottled("CrateRope", (0.17, 0.105, 0.045), (0.46, 0.33, 0.17), 160.0, rough=(0.8, 0.9), bump=0.5),
+            paper_material("CratePaper", label))
+
+
+def check(broken=""):
+    """Build, run the pipeline, measure everything, and return the first broken budget."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    flags = dict(
-        short_skids=short_skids,
-        float_handle=float_handle,
-        omit_slats=omit_slats,
-        float_nails=float_nails,
-        straddle_handle=straddle_handle,
-    )
-    low = build_crate_mesh("CrateLow", **flags)
-    high = build_crate_mesh("CrateHigh", **flags)
-    wood, metal = crate_materials()
-    assign_slots(low, wood, metal)
-    assign_slots(high, wood, metal)
-    if stray_vert:
-        add_stray_vert(low.data)
-    if lift_z:
-        _co = [0.0] * (len(low.data.vertices) * 3)
-        low.data.vertices.foreach_get("co", _co)
-        _co[2::3] = [z + LIFT_Z for z in _co[2::3]]
-        low.data.vertices.foreach_set("co", _co)
-        low.data.update()
-        bpy.context.view_layer.update()
-
-    if low.data is None or len(low.data.polygons) < 6:
-        return fail("crate mesh did not build", 3), None, None, None, None, None
-
-    base_tris = triangle_count(low.data)
-    mats = [s for s in low.data.materials if s is not None]
-    nmat = len(mats)
-    distinct_mats = len({id(s) for s in mats})
-    idx_counts = {}
-    for poly in low.data.polygons:
-        idx_counts[poly.material_index] = idx_counts.get(poly.material_index, 0) + 1
-    print(f"measured mat_index_counts={idx_counts}")
-    u0, v0, u1, v1, overlap, nfaces = uv_stats(low.data)
-    bb = world_bbox(low)
-    size_x = bb[3] - bb[0]
-    size_y = bb[4] - bb[1]
-    size_z = bb[5] - bb[2]
-
-    img, tex = setup_bake_image(low, wood)
-    if img is None:
-        return fail("crate has no UV layer", 3), None, None, None, None, None
-    bake_result = bake_normal(high, low)
-
-    lod1 = make_lod(low, "CrateLOD1", LOD1_TARGET, skip_decimate)
-    lod2 = make_lod(low, "CrateLOD2", LOD2_TARGET, skip_decimate)
+    nothing = (None,) * 4
+    low, names = build_mesh(f"{PIECE}Low", broken)
+    high, _names = build_mesh(f"{PIECE}High", "" if broken == "stray_vert" else broken)
+    mats = prop_materials()
+    assign_slots(low, mats)
+    assign_slots(high, mats)
+    if broken == "lift_z":
+        low.data.transform(Matrix.Translation((0, 0, 0.05)))
     bpy.context.view_layer.update()
-    lod1_tris = evaluated_triangle_count(lod1)
-    lod2_tris = evaluated_triangle_count(lod2)
-    r1 = lod1_tris / base_tris if base_tris else 0.0
-    r2 = lod2_tris / base_tris if base_tris else 0.0
+    if len(low.data.polygons) < 6 or not low.data.uv_layers:
+        return (fail("mesh did not build, or has no UV layer", 3),) + nothing
 
-    collider_src = build_crate_mesh("CrateColSrc", **flags)
-    collider = convex_hull_collider(collider_src, "CrateCollider")
-    bpy.data.objects.remove(collider_src, do_unlink=True)
+    base = triangle_count(low.data)
+    slots = [s for s in low.data.materials if s is not None]
+    counts = [0] * len(mats)
+    for p in low.data.polygons:
+        counts[p.material_index] += 1
+    u0, v0, u1, v1, overlap, _n = uv_stats(low.data)
+    bb = world_bbox(low)
+    size = tuple(bb[k + 3] - bb[k] for k in range(3))
+
+    img, tex = setup_bake_image(low, mats[WOOD_IDX], BAKE_RES)
+    bake = bake_normal(high, low)
+    lods = [make_lod(low, f"{PIECE}LOD{k + 1}", r, broken == "skip_decimate") for k, r in enumerate(LOD_TARGETS)]
+    bpy.context.view_layer.update()
+    ratios = [evaluated_triangle_count(o) / base for o in lods]
+    collider = hull_collider(high.data, names, f"{PIECE}Collider")
     col_tris = triangle_count(collider.data)
 
-    export_path = os.path.join(
-        tempfile.gettempdir(),
-        f"bdt_shipping_crate_{os.getpid()}.glb",
-    )
-    if os.path.exists(export_path):
-        os.remove(export_path)
-    export_unity(export_path, [low, collider])
-    export_size = os.path.getsize(export_path) if os.path.isfile(export_path) else 0
-    # Blender points TMPDIR at its own temp preference, which on a portable
-    # build is the working directory, so the export must not outlive this.
-    if os.path.isfile(export_path):
-        os.remove(export_path)
+    path = os.path.join(tempfile.gettempdir(), f"bdt_{PIECE.lower()}_{os.getpid()}.glb")
+    export_unity(path, [low, collider])
+    nbytes = os.path.getsize(path) if os.path.isfile(path) else 0
+    if nbytes:
+        os.remove(path)
 
     hyg = hygiene_audit(low.data)
     zf = zfight_pairs(low.data)
-    sup = support_audit(low.data)
-    body = body_audit(low.data)
-    hj = handle_join(low.data)
-    sj = slat_join(low.data)
-    nails = nail_audit(low.data)
-    pb = plate_board_audit(low.data)
+    parts = read_parts(low.data, names)
+    loose = [(a, b) for a, b in joints(parts) if not touching(parts, a, b)]
+    hits = [(a, b) for a, b in clearances(parts) if touching(parts, a, b)]
+    feet = {k: parts[k]["lo"].z for pre in SUPPORTS for k in named(parts, pre)}
+    sizes = real_sizes(parts)
+    margins = [balance_margin(parts, g) for g in STANDING]
+    grain_bad, grain_n = grain_errors(parts)
+    square = square_wood_edges(low.data)
 
-    print(f"blender={tuple(bpy.app.version)} skip_decimate={skip_decimate}")
-    print(
-        f"measured base_tris={base_tris} lod1_tris={lod1_tris} "
-        f"lod2_tris={lod2_tris} r1={r1:.4f} r2={r2:.4f}"
-    )
-    print(
-        f"measured nmat={nmat} uv=({u0:.4f},{v0:.4f})-({u1:.4f},{v1:.4f}) "
-        f"overlap={overlap:.6f} nfaces={nfaces}"
-    )
-    print(
-        f"measured bbox=({size_x:.4f},{size_y:.4f},{size_z:.4f}) "
-        f"outer={OUTER_SIZE} zmin={bb[2]:.4f}"
-    )
-    print(
-        f"measured collider_tris={col_tris} bake={bake_result} "
-        f"bake_has_data={img.has_data} export_bytes={export_size}"
-    )
-    print(
-        f"measured hygiene loose_v={hyg['loose_v']} loose_e={hyg['loose_e']} "
-        f"nonman={hyg['nonman']} zero_area={hyg['zero_area']} "
-        f"doubles={hyg['doubles']} ngons={hyg['ngons']} zfight={zf}"
-    )
-    print(
-        f"measured supports skids={sup['skids']} skid_z={sup['skid_z']:.5f} "
-        f"body=({body['dx']:.4f},{body['dy']:.4f},{body['dz']:.4f}) "
-        f"handle_join={hj:.5f} slat_join={sj:.5f}"
-    )
-    print(
-        f"measured nails n={nails['n']} bite=[{nails['bite_min']:.5f}, "
-        f"{nails['bite_max']:.5f}] proud_min={nails['proud_min']:.5f} "
-        f"plates={pb['plates']} boards={pb['boards']} plate_clear={pb['clear']:.5f}"
-    )
+    print(f"blender={tuple(bpy.app.version)} broken={broken or None}")
+    print(f"measured tris={base} lod={[round(r, 4) for r in ratios]} faces={counts} parts={len(parts)}")
+    print(f"measured uv=({u0:.3f},{v0:.3f})-({u1:.3f},{v1:.3f}) overlap={overlap:.6f} bbox={tuple(round(s, 4) for s in size)} "
+          f"zmin={bb[2]:.5f} collider={col_tris} bake={bake} export={nbytes}")
+    print(f"measured hygiene={hyg} zfight={zf} joints={len(joints(parts))} loose={len(loose)} hits={len(hits)} "
+          f"feet={len(feet)} grain={grain_n} square={square}")
+    print("measured " + " ".join(f"{k}={v:.4f}" for k, v, _lo, _hi in sizes)
+          + " balance=" + ",".join(f"{m:.3f}" for m, _ in margins) + " kg=" + ",".join(f"{k:.1f}" for _, k in margins))
 
-    if not (BASE_TRIS_MIN <= base_tris <= BASE_TRIS_MAX):
-        return fail(
-            f"base tris {base_tris} not in [{BASE_TRIS_MIN}, {BASE_TRIS_MAX}]",
-            4,
-        ), None, None, None, None, None
-    if nmat != MATERIAL_COUNT or distinct_mats != MATERIAL_COUNT:
-        return fail(
-            f"material slots {nmat} distinct {distinct_mats} != {MATERIAL_COUNT}",
-            5,
-        ), None, None, None, None, None
-    if idx_counts.get(METAL_IDX, 0) < METAL_FACES_MIN:
-        return fail(
-            f"metal faces {idx_counts.get(METAL_IDX, 0)} < {METAL_FACES_MIN}",
-            5,
-        ), None, None, None, None, None
-    if idx_counts.get(WOOD_IDX, 0) < WOOD_FACES_MIN:
-        return fail(
-            f"wood faces {idx_counts.get(WOOD_IDX, 0)} < {WOOD_FACES_MIN}",
-            5,
-        ), None, None, None, None, None
-    if u0 < -UV_EPS or v0 < -UV_EPS or u1 > 1.0 + UV_EPS or v1 > 1.0 + UV_EPS:
-        return fail(
-            f"UVs outside 0..1: ({u0:.4f},{v0:.4f})-({u1:.4f},{v1:.4f})",
-            6,
-        ), None, None, None, None, None
-    if overlap > UV_OVERLAP_MAX:
-        return fail(
-            f"UV AABB overlap {overlap:.6f} > {UV_OVERLAP_MAX}",
-            7,
-        ), None, None, None, None, None
-    if (
-        abs(size_x - OUTER_SIZE[0]) > BBOX_TOL
-        or abs(size_y - OUTER_SIZE[1]) > BBOX_TOL
-        or abs(size_z - OUTER_SIZE[2]) > BBOX_TOL
-    ):
-        return fail(
-            f"bbox ({size_x:.4f},{size_y:.4f},{size_z:.4f}) "
-            f"off outer {OUTER_SIZE}",
-            8,
-        ), None, None, None, None, None
-    if not (LOD1_RATIO_MIN <= r1 <= LOD1_RATIO_MAX):
-        return fail(
-            f"LOD1 ratio {r1:.4f} not in [{LOD1_RATIO_MIN}, {LOD1_RATIO_MAX}] "
-            "(--skip-decimate is the designed fail)",
-            9,
-        ), None, None, None, None, None
-    if not (LOD2_RATIO_MIN <= r2 <= LOD2_RATIO_MAX):
-        return fail(
-            f"LOD2 ratio {r2:.4f} not in [{LOD2_RATIO_MIN}, {LOD2_RATIO_MAX}]",
-            9,
-        ), None, None, None, None, None
+    def no(msg, code):
+        return (fail(msg, code),) + nothing
+    if not TRIS[0] <= base <= TRIS[1]:
+        return no(f"base tris {base} not in {TRIS}", 4)
+    if len(slots) != len(mats) or len(set(slots)) != len(mats) or min(counts) == 0:
+        return no(f"{len(set(slots))} materials of {len(mats)}, faces {counts}", 5)
+    if min(u0, v0) < -1e-4 or max(u1, v1) > 1.0 + 1e-4:
+        return no("UVs outside 0..1", 6)
+    if overlap > 1e-5:
+        return no(f"UV overlap {overlap:.6f}", 7)
+    if any(abs(a - b) > BBOX_TOL for a, b in zip(size, OUTER_SIZE)):
+        return no(f"bbox {tuple(round(s, 4) for s in size)} off {OUTER_SIZE}", 8)
+    if any(not lo <= r <= hi for r, (lo, hi) in zip(ratios, LOD_BANDS)):
+        return no(f"LOD ratios {ratios} outside {LOD_BANDS} (--skip-decimate is the designed fail)", 9)
     if col_tris > COLLIDER_TRIS_MAX:
-        return fail(
-            f"collider tris {col_tris} > {COLLIDER_TRIS_MAX}",
-            11,
-        ), None, None, None, None, None
-    if bake_result != {"FINISHED"} or not img.has_data:
-        return fail(
-            f"bake failed result={bake_result} has_data={img.has_data}",
-            12,
-        ), None, None, None, None, None
-    if export_size <= 0:
-        return fail("export file missing or empty", 13), None, None, None, None, None
-    if (
-        hyg["loose_v"] or hyg["loose_e"] or hyg["nonman"]
-        or hyg["zero_area"] or hyg["doubles"] or hyg["ngons"] or zf
-    ):
-        return fail(
-            f"hygiene loose_v={hyg['loose_v']} loose_e={hyg['loose_e']} "
-            f"nonman={hyg['nonman']} zero_area={hyg['zero_area']} "
-            f"doubles={hyg['doubles']} ngons={hyg['ngons']} zfight={zf}",
-            15,
-        ), None, None, None, None, None
-    if abs(bb[2]) > ZMIN_EPS:
-        return fail(
-            f"zmin {bb[2]:.6f} not within {ZMIN_EPS} of 0 "
-            "(--lift-z is the designed fail)",
-            16,
-        ), None, None, None, None, None
-    if sup["skids"] < 3 or sup["skid_z"] > SKID_Z_MAX:
-        return fail(
-            f"skid supports {sup['skids']} skid_z={sup['skid_z']:.5f} "
-            "(--short-skids is the designed fail)",
-            16,
-        ), None, None, None, None, None
-    if hj > HANDLE_JOIN:
-        return fail(
-            f"handle-end gap {hj:.5f} > {HANDLE_JOIN} "
-            "(--float-handle is the designed fail)",
-            17,
-        ), None, None, None, None, None
-    if sj > SLAT_JOIN:
-        return fail(
-            f"slat-post gap {sj:.5f} > {SLAT_JOIN} "
-            "(--omit-slats is the designed fail)",
-            18,
-        ), None, None, None, None, None
-    if (
-        nails["n"] != N_NAILS
-        or nails["bite_min"] < NAIL_BITE_MIN
-        or nails["bite_max"] > NAIL_BITE_MAX
-        or nails["proud_min"] < NAIL_PROUD_MIN
-    ):
-        return fail(
-            f"nail seat: {nails['n']} of {N_NAILS} nails, bite "
-            f"[{nails['bite_min']:.5f}, {nails['bite_max']:.5f}] outside "
-            f"[{NAIL_BITE_MIN}, {NAIL_BITE_MAX}] or proud "
-            f"{nails['proud_min']:.5f} < {NAIL_PROUD_MIN} "
-            "(--float-nails is the designed fail)",
-            18,
-        ), None, None, None, None, None
-    if abs(body["dx"] - BODY_X) > BODY_TOL:
-        return fail(f"body dx {body['dx']:.4f} off {BODY_X}", 19), None, None, None, None, None
-    if abs(body["dy"] - BODY_Y) > BODY_TOL:
-        return fail(f"body dy {body['dy']:.4f} off {BODY_Y}", 19), None, None, None, None, None
-    if pb["plates"] != 4 or pb["clear"] < PLATE_BOARD_MARGIN:
-        return fail(
-            f"handle plates {pb['plates']} clear of board edges by "
-            f"{pb['clear']:.5f} < {PLATE_BOARD_MARGIN} "
-            "(--straddle-handle is the designed fail)",
-            20,
-        ), None, None, None, None, None
-    return 0, low, high, wood, tex, collider
+        return no(f"collider tris {col_tris} > {COLLIDER_TRIS_MAX}", 11)
+    if bake != {"FINISHED"} or not img.has_data:
+        return no(f"bake failed: {bake}", 12)
+    if nbytes <= 0:
+        return no("export file missing or empty", 13)
+    if any(hyg.values()) or zf:
+        return no(f"hygiene {hyg} zfight={zf} (--stray-vert is the designed fail)", 15)
+    if abs(bb[2]) > ZMIN_EPS or max(feet.values()) > SUPPORT_Z:
+        high_foot = max(feet, key=feet.get)
+        return no(f"zmin {bb[2]:.5f}, highest foot {high_foot} at {feet[high_foot]:.5f} "
+                  f"({FAILS[16]} are the designed fails)", 16)
+    if loose:
+        return no(f"{len(loose)} joints do not meet, first {loose[0]} ({FAILS[17]} is the designed fail)", 17)
+    if hits:
+        return no(f"{len(hits)} parts run into each other, first {hits[0]} ({FAILS[18]} is the designed fail)", 18)
+    off = [f"{k} {v:.4f} not in [{lo}, {hi}]" for k, v, lo, hi in sizes if not lo <= v <= hi]
+    if off:
+        return no(f"size: {'; '.join(off)} ({FAILS[19]} is the designed fail)", 19)
+    if min(m for m, _ in margins) < BALANCE_MIN:
+        return no(f"centre of mass only {min(m for m, _ in margins):.4f} m inside the feet, need {BALANCE_MIN} "
+                  f"({FAILS[20]} is the designed fail)", 20)
+    if grain_bad or not grain_n:
+        return no(f"grain runs across {grain_bad[:4]} (--cross-grain is the designed fail)", 21)
+    if square:
+        return no(f"{square} unbevelled wood edges (--sharp-board is the designed fail)", 22)
+    return 0, low, mats, tex, names
 
 
 def wire_normal(mat, tex):
     nt = mat.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
     nrm = nt.nodes.new("ShaderNodeNormalMap")
-    nrm.inputs["Strength"].default_value = 1.0
     nt.links.new(tex.outputs["Color"], nrm.inputs["Color"])
-    nt.links.new(nrm.outputs["Normal"], bsdf.inputs["Normal"])
+    bump = nt.nodes.get("TimberBump")
+    target = bump.inputs["Normal"] if bump else nt.nodes["Principled BSDF"].inputs["Normal"]
+    nt.links.new(nrm.outputs["Normal"], target)
 
 
-def render_still(low, wood, tex, path, engine):
+def render_still(low, mats, tex, path, engine):
     scene = bpy.context.scene
-    wire_normal(wood, tex)
+    wire_normal(mats[WOOD_IDX], tex)
     for ob in list(scene.objects):
         if ob.type == "MESH" and ob != low:
-            ob.hide_render = True
-            ob.hide_viewport = True
+            ob.hide_render = ob.hide_viewport = True
+    low.rotation_euler.z = math.radians(SHOT["turn"])
+    k = SHOT["scale"]                                     # the subject's size in metres: the lights scale with it
 
-    # The camera sits at about -51 deg azimuth. Turning the crate +15 deg puts
-    # the stencilled long side (-Y) 24 deg off the view axis and the handle
-    # end (+X) 66 deg off it: a three-quarter view led by the lettering. At
-    # -48 the side was edge-on; at -20 it was 59 deg off-axis and the
-    # stencil foreshortened into a steep italic that read as a mapping error.
-    low.rotation_euler.z = math.radians(15.0)
-    low.rotation_euler.x = math.radians(4.0)
-
-    floor_me = bpy.data.meshes.new("Floor")
-    bm = bmesh.new()
-    try:
-        bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=60.0)
-        bm.to_mesh(floor_me)
-    finally:
-        bm.free()
-    fmat = bpy.data.materials.new("Floor")
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        fmat.use_nodes = True
-    fb = fmat.node_tree.nodes["Principled BSDF"]
-    fb.inputs["Base Color"].default_value = (0.03, 0.032, 0.037, 1.0)
-    fb.inputs["Roughness"].default_value = 0.7
-    floor_me.materials.append(fmat)
-    floor = bpy.data.objects.new("Floor", floor_me)
-    scene.collection.objects.link(floor)
-    wall = bpy.data.objects.new("Wall", floor_me.copy())
-    wall.location = (0.0, 8.5, 0.0)
-    wall.rotation_euler = (math.radians(90), 0.0, 0.0)
-    scene.collection.objects.link(wall)
-
+    me = bpy.data.meshes.new("Studio")
+    me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)])
+    me.materials.append(new_material("Studio", (0.03, 0.032, 0.037), 0.0, 0.7))
+    floor, wall = bpy.data.objects.new("Floor", me), bpy.data.objects.new("Wall", me)
+    wall.location, wall.rotation_euler = (0.0, 16.0 * k, 0.0), (math.pi / 2, 0.0, 0.0)
     world = bpy.data.worlds.new("World")
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value = (
-        0.02, 0.021, 0.025, 1.0,
-    )
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.021, 0.025, 1.0)
     scene.world = world
+    for o in (floor, wall):
+        scene.collection.objects.link(o)
 
-    def light(name, loc, energy, size, col, rot):
+    aim = Vector(SHOT["aim"])
+    for name, at, watts, size, color in SHOT["lights"]:
         ld = bpy.data.lights.new(name, "AREA")
-        ld.energy = energy
-        ld.size = size
-        ld.color = col
+        ld.energy, ld.size, ld.color = watts * k * k, size * k, color
         ob = bpy.data.objects.new(name, ld)
-        ob.location = loc
-        ob.rotation_euler = tuple(math.radians(a) for a in rot)
+        ob.location = Vector(at) * k
+        look = Vector((4.0 * k, 16.0 * k, 1.0 * k)) if name == "Wedge" else aim
+        ob.rotation_euler = (look - ob.location).to_track_quat("-Z", "Y").to_euler()
         scene.collection.objects.link(ob)
-
-    light("Key", (-3.6, -5.0, 5.8), 880.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 48.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
-    light("Wedge", (2.4, 4.2, 4.1), 640.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
-
     cam_data = bpy.data.cameras.new("Cam")
-    cam_data.lens = 50.0
+    cam_data.lens, cam_data.clip_start = SHOT["lens"], 0.01
     cam = bpy.data.objects.new("Cam", cam_data)
-    cam.location = (1.96, -2.44, 1.32)
+    cam.location = SHOT["camera"]
+    cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(cam)
-    aim = bpy.data.objects.new("Aim", None)
-    aim.location = (0.0, 0.0, 0.30)
-    scene.collection.objects.link(aim)
-    con = cam.constraints.new("TRACK_TO")
-    con.target = aim
-    con.track_axis = "TRACK_NEGATIVE_Z"
-    con.up_axis = "UP_Y"
     scene.camera = cam
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=128)
+    bpy.context.view_layer.update()
 
-    scene.render.engine = "CYCLES" if engine == "cycles" else eevee_engine_id()
-    if engine == "cycles":
-        scene.cycles.samples = 32
-        scene.cycles.device = "CPU"
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = (
-        "WEBP" if path.lower().endswith(".webp") else "PNG"
-    )
-    if path.lower().endswith(".webp"):
-        scene.render.image_settings.quality = 90
-    scene.render.filepath = path
-    scene.view_settings.view_transform = "Standard"
-
-    fcode = gallery_framing.check_framing(
-        scene, cam, hero=[low], elements=[low], stage=[floor, wall],
-    )
-    if fcode:
-        return fcode
-    # asset-quality floors (examples/gallery_asset_quality.py) return 11,
-    # which this piece's numbering already spends; remap at the call site
+    code = gallery_framing.check_framing(scene, cam, hero=[low], elements=[low], stage=[floor, wall])
+    if code:
+        return code
     if gallery_asset_quality.check_asset_quality(scene, cam, [low], stage=[floor, wall]):
-        return 21
+        return 23
     bpy.ops.render.render(write_still=True)
     if not (os.path.exists(path) and os.path.getsize(path) > 0):
         return fail("render produced no file", 14)
@@ -1680,34 +1278,29 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--output", default=None)
     p.add_argument("--engine", default="eevee", choices=("eevee", "cycles"))
-    p.add_argument("--skip-decimate", action="store_true")
-    p.add_argument("--lift-z", action="store_true")
-    p.add_argument("--stray-vert", action="store_true")
-    p.add_argument("--short-skids", action="store_true")
-    p.add_argument("--float-handle", action="store_true")
-    p.add_argument("--omit-slats", action="store_true")
-    p.add_argument("--float-nails", action="store_true")
-    p.add_argument("--straddle-handle", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--skip-decimate", action="store_true", help="LODs keep every triangle (exit 9)")
+    group.add_argument("--stray-vert", action="store_true", help="a loose vertex (exit 15)")
+    group.add_argument("--lift-z", action="store_true", help="the whole prop 5 cm off the ground (exit 16)")
+    group.add_argument("--float-skid", action="store_true", help="one skid 4 mm short (exit 16)")
+    group.add_argument("--short-sides", action="store_true", help="side boards that stop before the ends (exit 17)")
+    group.add_argument("--crowd-bottles", action="store_true", help="bottles set 72 mm apart (exit 18)")
+    group.add_argument("--tall-bottles", action="store_true", help="bottles too tall for the lid (exit 19)")
+    group.add_argument("--shift-skids", action="store_true", help="both skids under one half (exit 20)")
+    group.add_argument("--cross-grain", action="store_true", help="one board's grain runs across it (exit 21)")
+    group.add_argument("--sharp-board", action="store_true", help="one board without bevels (exit 22)")
     args = p.parse_args(argv)
+    broken = next((k for k, on in vars(args).items() if on is True), "")
 
-    code, low, _high, wood, tex, _col = check(
-        args.skip_decimate,
-        lift_z=args.lift_z,
-        stray_vert=args.stray_vert,
-        short_skids=args.short_skids,
-        float_handle=args.float_handle,
-        omit_slats=args.omit_slats,
-        float_nails=args.float_nails,
-        straddle_handle=args.straddle_handle,
-    )
+    code, low, mats, tex, _names = check(broken)
     if code:
         return code
     if args.output:
-        rcode = render_still(low, wood, tex, os.path.abspath(args.output), args.engine)
-        if rcode:
-            return rcode
+        code = render_still(low, mats, tex, os.path.abspath(args.output), args.engine)
+        if code:
+            return code
         print(f"rendered still {args.output}")
-    print("shipping-crate OK")
+    print(f"{PIECE} OK")
     return 0
 
 

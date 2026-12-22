@@ -111,7 +111,7 @@
   {"name": "asset-library-publish", "script": "examples/asset-library-publish/asset_library_publish.py", "falsifiers": [{"args": ["--skip-mark"], "expect_exit": 3}, {"args": ["--stray-uuid"], "expect_exit": 4}, {"args": ["--no-version"], "expect_exit": 5}, {"args": ["--mark-late"], "expect_exit": 6}]},
   {"name": "extension-template-lifecycle", "script": "tests/smoke/check_extension_template.py", "falsifiers": [{"args": ["--skip-unregister"], "expect_exit": 4}]},
   {"name": "gallery-gates", "script": "tests/smoke/check_gallery_gates.py", "falsifiers": [{"args": ["--too-close"], "expect_exit": 10, "expect_output": "framing violation"}, {"args": ["--bare-cube"], "expect_exit": 11, "expect_output": "asset-quality violation"}]},
-  {"name": "shipping-crate", "script": "showcase/shipping-crate/shipping_crate.py", "falsifiers": [{"args": ["--short-skids"], "expect_exit": 16, "expect_output": "--short-skids is the designed fail"}]},
+  {"name": "shipping-crate", "script": "showcase/shipping-crate/shipping_crate.py", "falsifiers": [{"args": ["--float-skid"], "expect_exit": 16}, {"args": ["--crowd-bottles"], "expect_exit": 18}]},
   {"name": "stone-well", "script": "showcase/stone-well/stone_well.py", "falsifiers": [{"args": ["--stand-posts"], "expect_exit": 15, "expect_output": "--stand-posts is the designed fail"}]},
   {"name": "wooden-barrel", "script": "showcase/wooden-barrel/wooden_barrel.py", "falsifiers": [{"args": ["--short-staves"], "expect_exit": 16}]},
   {"name": "campfire", "script": "showcase/campfire/campfire.py", "falsifiers": [{"args": ["--short-stones"], "expect_exit": 16}]},
