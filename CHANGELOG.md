@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.165.1] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (1 commit): CI, tests, site, examples, showcase, docs</summary>
+
+- fix(site): new social card, 5.3 in the runs-on line, IK and F-Curve titles ([`2f871c3`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2f871c3fcf86013716603902b2249793fd176cbc))
+
+</details>
+
+[Release v0.165.1](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.165.1)
+
 ## [0.165.0] - 2026-12-22
 
 ### For agents and users
