@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.168.0] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (1 commit): CI, tests, site, examples, showcase, docs</summary>
+
+- feat(showcase): rework the shipping crate as an opened case of wine ([`62bd6fd`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/62bd6fd31045e52f9fdf9ba9be43431a07dfe4d3))
+
+</details>
+
+[Release v0.168.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.168.0)
+
 ## [0.167.0] - 2026-12-22
 
 ### For agents and users
