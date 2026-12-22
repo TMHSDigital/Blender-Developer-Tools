@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.164.1] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (1 commit): CI, tests, site, examples, showcase, docs</summary>
+
+- fix: exit 2 on a bad --blender path, start smoke runs with --factory-startup (#626) ([`2c9935f`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/2c9935f9ea99b09564986fa280349dd0a20e96ba))
+
+</details>
+
+[Release v0.164.1](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.164.1)
+
 ## [0.164.0] - 2026-12-21
 
 ### For agents and users
