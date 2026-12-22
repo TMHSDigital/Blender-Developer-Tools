@@ -49,8 +49,18 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     blender = str(Path(args.blender).resolve())
-    version = subprocess.run([blender, "--version"], capture_output=True, text=True,
-                             encoding="utf-8", errors="replace").stdout.splitlines()[0]
+    try:
+        probe = subprocess.run([blender, "--version"], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace")
+    except OSError as exc:
+        print(f"error: cannot run Blender at {blender}: {exc}", file=sys.stderr)
+        return 2
+    lines = probe.stdout.splitlines()
+    if probe.returncode != 0 or not lines:
+        print(f"error: `{blender} --version` failed (exit {probe.returncode}) or printed nothing",
+              file=sys.stderr)
+        return 2
+    version = lines[0]
     print(f"# renderer: {blender}\n# version: {version}", flush=True)
 
     by_name = {e["name"]: e for e in entries()}

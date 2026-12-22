@@ -358,23 +358,30 @@ def check_runtime(blender, only=None, shard=None):
             out = ""
             try:
                 proc = subprocess.run(
-                    [blender, "--background", "--python-exit-code", "1", "--python", script,
+                    [blender, "--background", "--factory-startup", "--python-exit-code", "1", "--python", script,
                      "--", flag],
                     capture_output=True,
                     timeout=RUN_TIMEOUT,
                 )
                 got = proc.returncode
                 out = (proc.stdout + proc.stderr).decode("utf-8", errors="replace")
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as exc:
                 # subprocess.run kills Blender on expiry; record it and move on so
                 # one hang cannot stall the weekly sweep.
                 got = f"timeout after {RUN_TIMEOUT}s"
+                out = ((exc.stdout or b"") + (exc.stderr or b"")).decode(
+                    "utf-8", errors="replace")
             ok, detail = judge(want, got, out, marker)
             secs = time.monotonic() - started
             how = "code+message" if marker else "code"
             print(f"  {'ok' if ok else 'MISMATCH':9} {name} {flag}: want {want} ({how}), "
                   f"got {got} ({secs:.0f}s) {last_error_line(out)}", flush=True)
             if not ok:
+                tail = out.strip().splitlines()[-20:]
+                if tail:
+                    print("    last output lines:", flush=True)
+                    for line in tail:
+                        print(f"      {line}", flush=True)
                 failures.append((name, f"{flag} {detail}"))
     return failures, checked
 
