@@ -133,7 +133,7 @@
   {"name": "chopping-block", "script": "showcase/chopping-block/chopping_block.py", "falsifiers": [{"args": ["--fat-haft"], "expect_exit": 17, "expect_output": "--fat-haft is the designed fail"}]},
   {"name": "wooden-bucket", "script": "showcase/wooden-bucket/wooden_bucket.py", "falsifiers": [{"args": ["--short-staves"], "expect_exit": 16, "expect_output": "--short-staves is the designed fail"}]},
   {"name": "wall-torch", "script": "showcase/wall-torch/wall_torch.py", "falsifiers": [{"args": ["--float-arm"], "expect_exit": 17}]},
-  {"name": "tavern-stool", "script": "showcase/tavern-stool/tavern_stool.py", "falsifiers": [{"args": ["--short-legs"], "expect_exit": 16, "expect_output": "--short-legs is the designed fail"}]},
+  {"name": "tavern-stool", "script": "showcase/tavern-stool/tavern_stool.py", "falsifiers": [{"args": ["--short-stretchers"], "expect_exit": 17}, {"args": ["--tuck-legs"], "expect_exit": 20}]},
   {"name": "iron-cauldron", "script": "showcase/iron-cauldron/iron_cauldron.py", "falsifiers": [{"args": ["--short-legs"], "expect_exit": 16, "expect_output": "--short-legs is the designed fail"}]},
   {"name": "wooden-ladder", "script": "showcase/wooden-ladder/wooden_ladder.py", "falsifiers": [{"args": ["--twin-sole"], "expect_exit": 15}]},
   {"name": "hay-bale", "script": "showcase/hay-bale/hay_bale.py", "falsifiers": [{"args": ["--float-belts"], "expect_exit": 16, "expect_output": "--float-belts is the designed fail"}]},
