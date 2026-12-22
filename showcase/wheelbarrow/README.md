@@ -29,16 +29,16 @@ edge and 0.22 m deep.
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 2300–2800 | 2440 / 2440 / 2440 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2197 / 0.2197 / 0.2057 |
-| Materials | exactly 2 distinct; ≥700 wood, ≥180 metal faces | 2 slots; 1085 / 214 |
+| Base triangles | 2700–3100 | 2888 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2195 / 0.2078 |
+| Materials | exactly 2 distinct; ≥700 wood, ≥180 metal faces | 2 slots; 1205 / 334 |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
 | Outer AABB | (1.563, 0.594, 0.577) m ± 0.015 | (1.5630, 0.5938, 0.5773), zmin 0 |
-| Collider tris | ≤ 220 | 64 |
-| Export | written, size > 0 | 183984 / 183984 / 183976 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Collider tris | ≤ 220 | 100 |
+| Export | written, size > 0 | 219472 / 219464 bytes (4.5.14 / 5.2.1) |
 
 ### Hygiene
 
@@ -116,7 +116,8 @@ sits `WALL_T·sin(RAKE)` below its inner one, and at 12 mm it would have
 broken through the underside of the 22 mm floor. The handle-join budget
 is gone, because the handle no longer joins anything: it is the shaft.
 The shaft-run budget replaces it. Base triangles went from 2536 to 2440,
-and the collider from 90 to 80.
+and the collider from 90 to 80. The wheel then went from 16 segments to 40,
+smooth-shaded, so it reads as round: 2888 and 100.
 
 ### Walls, wood and iron
 
@@ -130,8 +131,8 @@ and grain per board and shaft; the iron is dark and rusted. The temp
 
 ### Falsifiers
 
-Each violates one named budget. All eleven were run on 4.5.11, 5.1.2
-and 5.2.1 and returned the same code on each.
+Each violates one named budget. All eleven were run on 4.5.14 and
+5.2.1 and returned the same code on each.
 
 | Flag | Budget violated | Exit |
 | --- | --- | --- |

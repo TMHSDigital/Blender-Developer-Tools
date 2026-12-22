@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A supply crate exported to glTF and loaded back, to prove that nothing changed on the way." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/gltf-export-roundtrip/gltf_export_roundtrip.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/gltf-export-roundtrip/gltf_export_roundtrip.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>A sci-fi supply crate exported to glTF and re-imported, verifying the round-trip against the depsgraph-evaluated mesh within float tolerances. Positions, loop normals, box-mapped UVs, and per-triangle material bindings must all survive; the on-disk JSON proves the +Y-up conversion and the V-flipped UV layout.</p>
         <details><summary>The details it proves</summary><p>export_yup bakes (x, y, z) -&gt; (x, z, -y) into the vertex data with no node rotation (probed identical on 4.5.11 and 5.1.2); export_apply ships the evaluated mesh, not the base cage; exporter/importer RNA is guarded so a future kwarg rename fails loudly.</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 9.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gltf-export-roundtrip/gltf_export_roundtrip.py -- --no-yup</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/gltf-export-roundtrip/gltf_export_roundtrip.py <span>--</span> <span>--no-yup</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

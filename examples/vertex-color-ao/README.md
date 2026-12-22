@@ -20,9 +20,10 @@ For an unoccluded flat surface the integral is exactly **1**.
 **The asset, for reuse:** `Well.Stone`, a 2.5 m stone village well — three
 courses of 16-17 chamfered masonry blocks of irregular width on a 16-slab
 paved apron, a 15-slab coping
-ring, a lined bore, two braced timber posts with a crossbeam, an iron-banded
-windlass with a crank, and a hanging bucket. 11 parts, 11 materials, 15678
-vertices. Origin at the ground contact centre (`z == 0` is where it rests),
+ring, an open lined shaft with water at the bottom, two braced timber posts
+standing on the coping under a crossbeam, an iron-banded windlass with a crank
+and turns of rope, and an open pail on a bent bail. 11 parts, 12 materials,
+16800 vertices. Origin at the ground contact centre (`z == 0` is where it rests),
 identity transforms, datablocks under `Well.Stone.*`. Every part ships with the
 AO baked into two colour attributes, and `default_color_name` points at the
 linear one so an engine reads the right channel.
@@ -55,9 +56,9 @@ topology gates in [`mesh-hygiene-audit`](../mesh-hygiene-audit/).
 ## Hazards found while authoring
 
 - **`BYTE_COLOR` is sRGB-encoded 8-bit, not linear 8-bit.** Writing linear
-  0.735 reads back **0.7379107**. The round-trip error peaks at **3.782e-03**,
+  0.735 reads back **0.7379107**. The round-trip error peaks at **4.063e-03**,
   and the readback matches an independent
-  encode → quantise → decode model to **3.189e-07** — so the encoding is
+  encode → quantise → decode model to **3.247e-07** — so the encoding is
   confirmed, not guessed. Darks get more precision than a linear ramp would
   give and midtones get less. An exporter that hands the raw bytes to an
   engine expecting linear occlusion ships visibly wrong shadows. Store AO in
@@ -97,8 +98,8 @@ The exit-7 probe earned its keep twice: the depsgraph check originally compared
 attribute reported a clean **0.0** deviation and the probe exited **0**. The
 length guard was added because the falsification pass failed to fail.
 
-**Version witness:** check output is byte-identical on Blender 4.5.11 LTS and
-5.1.2 — same 15678 vertices, same closed-form errors to every printed digit,
+**Version witness:** check output is byte-identical on Blender 4.5.14 LTS and
+5.2.1 LTS — same 16800 vertices, same closed-form errors to every printed digit,
 same storage deviations.
 
 **Render as proof:** the well on the dark stage, lit only by the studio rig,
@@ -131,10 +132,10 @@ blender --background --python vertex_color_ao.py -- --falsify inverted.png
 ```
 
 The `--output` render path additionally gates framing via
-`examples/gallery_framing.py` (fill **0.839y**, margins
-**0.241/0.238/0.072/0.089**, no edge touched) and the asset floors via
-`examples/gallery_asset_quality.py` (11 materials, `edge90`
-**0.152**, no default names).
+`examples/gallery_framing.py` (fill **0.833y**, margins
+**0.241/0.241/0.078/0.089**, no edge touched) and the asset floors via
+`examples/gallery_asset_quality.py` (12 materials, `edge90`
+**0.039**, no default names).
 
 ## Exit codes
 

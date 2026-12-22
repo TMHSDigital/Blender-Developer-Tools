@@ -39,6 +39,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 # Showcase lives at repo-root/showcase/, not under examples/. The framing
 # helper is the repo's only shared import and lives next to the examples;
@@ -125,8 +126,8 @@ POST_SIZE_TOL = (0.02, 0.04)
 # cage became a fluted column with collars, a ladder bar, arm scrolls, a hook
 # ring and a banded lantern: 4726 measured. The band brackets that with the
 # same ~±10% slack the old band gave.
-BASE_TRIS_MIN = 4200
-BASE_TRIS_MAX = 5200
+BASE_TRIS_MIN = 5200
+BASE_TRIS_MAX = 5800
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
@@ -136,7 +137,7 @@ LOD2_TARGET = 0.22
 MATERIAL_COUNT = 3
 UV_EPS = 1e-4
 UV_OVERLAP_MAX = 1e-5
-COLLIDER_TRIS_MAX = 120
+COLLIDER_TRIS_MAX = 140
 BAKE_RES = 256
 CAGE_EXTRUSION = 0.06
 GLASS_FACES_MIN = 8
@@ -474,7 +475,7 @@ def build_lantern_mesh(
             0.100,
             0.072,
             0.056,
-            12,
+            28,
             BRASS_IDX,
         )
         # cast-iron column: tapered, with POST_FLUTES concave channels
@@ -499,7 +500,7 @@ def build_lantern_mesh(
                 collar_r,
                 collar_r,
                 COLLAR_H,
-                12,
+                28,
                 BRASS_IDX,
             )
         # the lamplighter's ladder bar, through the neck, with ball ends
@@ -513,7 +514,7 @@ def build_lantern_mesh(
         )
         for sx in (-1.0, 1.0):
             ball = bmesh.ops.create_uvsphere(
-                bm, u_segments=8, v_segments=6, radius=LADDER_BALL_R
+                bm, u_segments=12, v_segments=8, radius=LADDER_BALL_R
             )
             for v in ball["verts"]:
                 v.co += Vector((sx * LADDER_BAR_HALF, 0.0, bar_z))
@@ -525,7 +526,7 @@ def build_lantern_mesh(
             CAP_R,
             CAP_R,
             CAP_H,
-            12,
+            28,
             BRASS_IDX,
         )
         add_cone(
@@ -534,10 +535,10 @@ def build_lantern_mesh(
             0.028,
             0.005,
             POST_FINIAL_H,
-            8,
+            20,
             BRASS_IDX,
         )
-        ball = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=0.019)
+        ball = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.019)
         for v in ball["verts"]:
             v.co += Vector((0.0, 0.0, post_top + CAP_H / 2.0 + 0.012))
         for f in {f for v in ball["verts"] for f in v.link_faces}:
@@ -551,7 +552,7 @@ def build_lantern_mesh(
             ARM_R,
             ARM_R,
             arm_y1 - arm_y0,
-            8,
+            16,
             METAL_IDX,
             euler=(math.radians(90.0), 0.0, 0.0),
         )
@@ -697,7 +698,7 @@ def build_lantern_mesh(
             0.024,
             0.018,
             0.048,
-            8,
+            20,
             BRASS_IDX,
         )
 
@@ -727,7 +728,7 @@ def build_lantern_mesh(
             0.004,
             0.030,
             0.048,
-            8,
+            20,
             BRASS_IDX,
         )
 
@@ -745,7 +746,7 @@ def build_lantern_mesh(
             0.014,
             0.014,
             FINIAL_H * 0.44,
-            8,
+            20,
             BRASS_IDX,
         )
         add_cone(
@@ -754,7 +755,7 @@ def build_lantern_mesh(
             0.020,
             0.006,
             FINIAL_H * 0.40,
-            8,
+            20,
             BRASS_IDX,
         )
 
@@ -794,7 +795,7 @@ def build_lantern_mesh(
         pack_uvs(bm)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
         for face in bm.faces:
-            face.smooth = face.material_index == GLASS_IDX
+            face.smooth = True
         for edge in bm.edges:
             mats = {f.material_index for f in edge.link_faces}
             if GLASS_IDX in mats:
@@ -806,7 +807,7 @@ def build_lantern_mesh(
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         me.update()
-        me.polygons.foreach_set("use_smooth", [poly.material_index == GLASS_IDX for poly in me.polygons])
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     finally:
         bm.free()
     obj = bpy.data.objects.new(name, me)
@@ -897,11 +898,15 @@ def uv_stats(mesh):
         pu = [data[i].uv[0] for i in poly.loop_indices]
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
+    aabbs.sort()
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
+    for i, a in enumerate(aabbs):
         for j in range(i + 1, len(aabbs)):
             b = aabbs[j]
+            if b[0] >= a[2]:
+                break
+            if b[1] >= a[3] or a[1] >= b[3]:
+                continue
             x0 = max(a[0], b[0])
             y0 = max(a[1], b[1])
             x1 = min(a[2], b[2])
@@ -958,10 +963,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1610,8 +1620,8 @@ def render_still(low, metal, tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.8), 520.0, 3.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 40.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.8), 950.0, 3.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.6, 2.6), 110.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
     light("Rim", (-1.5, 3.0, 3.2), 160.0, 2.5, (0.62, 0.78, 1.0), (-55, 0, 200))
     light("Wedge", (2.4, 4.2, 4.1), 520.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 

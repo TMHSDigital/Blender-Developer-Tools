@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A lighthouse scene that Blender outlines in black ink, like a comic panel." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/gp-lineart-contour/gp_lineart_contour.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/gp-lineart-contour/gp_lineart_contour.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius.</p>
         <details><summary>The details it proves</summary><p>AI code still sets LINEART.thickness on 5.1 (AttributeError) or hand-draws strokes / enables Freestyle instead of modifiers.new(..., &#x27;LINEART&#x27;). Clearing source_object or leaving every edge type off silently yields an empty drawing — the check proves both failure modes and recovery.</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 5.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gp-lineart-contour/gp_lineart_contour.py -- --no-contour</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/gp-lineart-contour/gp_lineart_contour.py <span>--</span> <span>--no-contour</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

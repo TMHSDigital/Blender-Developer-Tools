@@ -392,7 +392,18 @@ KING_PROFILE = [
     (0.155, 0.99), (0.075, 1.02), (0.0, 1.03),
 ]
 KING_BAND = (0.57, 0.65)
-KING_SEGS = 48
+KING_SEGS = 96
+
+
+def turned(profile, passes=2):
+    """The profile with its corners cut twice, so the lathe leaves curves."""
+    for _ in range(passes):
+        out = [profile[0]]
+        for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+            out += [(0.75 * r0 + 0.25 * r1, 0.75 * z0 + 0.25 * z1),
+                    (0.25 * r0 + 0.75 * r1, 0.25 * z0 + 0.75 * z1)]
+        profile = out + [profile[-1]]
+    return profile
 
 
 def chess_king(sc, name, x, z0, coll, body_m, gilt_m):
@@ -400,7 +411,7 @@ def chess_king(sc, name, x, z0, coll, body_m, gilt_m):
     bm = bmesh.new()
     try:
         rings = []
-        for r, z in KING_PROFILE:
+        for r, z in turned(KING_PROFILE):
             if r == 0.0:
                 rings.append([bm.verts.new((0.0, 0.0, z))])
             else:

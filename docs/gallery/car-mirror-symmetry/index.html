@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A 1960s-style city car modeled as one half. Blender mirrors the other side." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/car-mirror-symmetry/car_mirror_symmetry.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/car-mirror-symmetry/car_mirror_symmetry.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>A 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph. Wheels, lamps, grille and bumpers mirror about object origins parked on the symmetry plane; grille and bumpers are authored as halves and welded on it.</p>
         <details><summary>The details it proves</summary><p>Mirror is a modifier, not applied data: the original keeps the authored half while the evaluated mesh is the welded, watertight, exactly symmetric whole.</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 5.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/car-mirror-symmetry/car_mirror_symmetry.py -- --no-mirror</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/car-mirror-symmetry/car_mirror_symmetry.py <span>--</span> <span>--no-mirror</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

@@ -32,6 +32,7 @@ import traceback
 import bmesh
 import bpy
 from mathutils import Euler, Vector
+from mathutils.kdtree import KDTree
 
 # Showcase lives at repo-root/showcase/, not under examples/. The framing
 # helper is the repo's only shared import and lives next to the examples;
@@ -787,10 +788,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1416,13 +1422,17 @@ def render_still(low, wood, tex, path, engine):
         ld.energy = energy
         ld.size = size
         ld.color = col
+        # the rim edges the shape; its mirror image reads as a white patch
+        ld.specular_factor = 0.0 if name == "Rim" else 1.0
         ob = bpy.data.objects.new(name, ld)
         ob.location = loc
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.8), 680.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 48.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.8), 1156.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.6, 2.6), 115.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.4, 4.2, 4.1), 640.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     bb = world_bbox(low)

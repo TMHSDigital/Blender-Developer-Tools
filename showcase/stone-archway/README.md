@@ -54,18 +54,18 @@ the end.
 
 | Budget | Band | Measured |
 | --- | --- | --- |
-| Base triangles | 950–1450 | 1140 |
+| Base triangles | 1900–2100 | 1972 |
 | LOD1 ratio | 0.32–0.62 | 0.5000 |
-| LOD2 ratio | 0.10–0.35 | 0.2140 (5.2) / 0.2193 (4.5, 5.1) |
+| LOD2 ratio | 0.10–0.35 | 0.2191 / 0.2008 |
 | Material slots | exactly 3, distinct | 3 |
-| Dressed faces (keystone, imposts, plinth and head courses) | ≥ 100 | 182 |
-| Ashlar faces | ≥ 280 | 364 |
-| Mortar faces | ≥ 100 | 108 |
+| Dressed faces (keystone, imposts, plinth and head courses) | ≥ 100 | 214 |
+| Ashlar faces | ≥ 280 | 620 |
+| Mortar faces | ≥ 100 | 236 |
 | UV bounds | inside 0..1 | (0.0015, 0.0015)–(0.9985, 0.9985) |
 | UV AABB overlap | ≤ 1e-5 | 0.000000 |
-| Outer AABB | 1.644 × 0.510 × 2.057 m ± 0.020 | 1.6440 × 0.5100 × 2.0568 |
+| Outer AABB | 1.644 × 0.510 × 2.069 m ± 0.020 | 1.6440 × 0.5100 × 2.0686 |
 | Clear opening | 1.200 m ± 0.015, measured between the pier faces | 1.2033 |
-| Collider triangles | ≤ 260 | 132 |
+| Collider triangles | ≤ 400 | 276 |
 | Normal bake | `{'FINISHED'}` with image data | `{'FINISHED'}`, `has_data=True` |
 | glTF export | file written, non-empty | ~100 kB |
 | Hygiene | all zero | loose 0/0, non-manifold 0, zero-area 0, doubles 0, n-gons 0, coplanar cross-shell pairs 0 |
@@ -74,8 +74,8 @@ the end.
 | Keystone proud of the wall face | ≥ 0.020 m | 0.03500 |
 | Springing joint | overlap, surface gap ≤ 1e-4 | 0.00000 |
 | Mortar joints | every adjacent pair in 0.006–0.017 m | all eight at 0.00970 |
-| Intrados circle fit | every vertex within 0.004 m of R = 0.60 | 0.00097 |
-| Intrados arc span | ≥ 168° | 178.0° |
+| Intrados circle fit | every vertex within 0.004 m of R = 0.60 | 0.00017 |
+| Intrados arc span | ≥ 168° | 177.9° |
 | Mortar contact | 18 joints, each overlapping exactly 2 stones | 18, all 2 |
 
 Real-world size: a 1.20 m clear opening under a semicircular head, 1.64 m
@@ -102,6 +102,14 @@ measures stone against stone.
 exactly two stones. `--short-mortar` stops every joint 1 mm shy of both
 blocks, so each shell touches none, and the piece exits 18.
 
+## Curved wedges
+
+Each wedge used to be a six-sided block with straight edges, so the arch
+read as a nine-sided polygon. Every wedge and the mortar behind it now
+follows the circle in five steps (`WEDGE_STEPS`), only its outer edges are
+chamfered, and the curved faces are smooth-shaded. The crown rises 12 mm to
+the true circle, so the declared height went from 2.057 to 2.069 m.
+
 ## Surface
 
 The stone used to read as wood. Its noise-driven colour mix streaked at
@@ -116,15 +124,15 @@ under the bump (`wire_normal`) rather than replacing it.
 ## Determinism
 
 Fixed seed 23; no unseeded randomness. Every measured value above is
-byte-identical on 4.5.11, 5.1.2 and 5.2.1 **except** LOD2, where
-`DECIMATE COLLAPSE` produces 244 triangles on 5.2 and 250 on 4.5 and 5.1.
-That is why the LOD gate is a ratio band (0.10–0.35, measured 0.2140 and
-0.2193) and not an exact count.
+byte-identical on 4.5.14 and 5.2.1 **except** LOD2, where
+`DECIMATE COLLAPSE` produces 396 triangles on 5.2 and 432 on 4.5.
+That is why the LOD gate is a ratio band (0.10–0.35, measured 0.2008 and
+0.2191) and not an exact count.
 
 ## Falsifiers
 
 Each breaks one pipeline stage so a **named** budget fails. All eight were
-run on 4.5.11, 5.1.2 and 5.2.1 and produced the same exit code on all three.
+run on 4.5.14 and 5.2.1 and produced the same exit code on both.
 
 | Flag | Breaks | Exit |
 | --- | --- | --- |
@@ -222,15 +230,14 @@ Smoke runs the check-only path. It does not pass `--output` or any falsifier.
 
 ## Cross-version measurements
 
-| Value | 4.5.11 | 5.1.2 | 5.2.1 |
-| --- | --- | --- | --- |
-| Base triangles | 1140 | 1140 | 1140 |
-| LOD1 tris / ratio | 570 / 0.5000 | 570 / 0.5000 | 570 / 0.5000 |
-| LOD2 tris / ratio | 250 / 0.2193 | 250 / 0.2193 | 244 / 0.2140 |
-| Face counts (ashlar / dressed / mortar) | 364 / 182 / 108 | same | same |
-| Outer AABB | 1.6440 × 0.5100 × 2.0568 | same | same |
-| Collider tris | 132 | 132 | 132 |
-| Intrados deviation | 0.00097 | 0.00097 | 0.00097 |
-| Mortar joints | all 0.00970 | all 0.00970 | all 0.00970 |
-| Mortar contact | 18 × 2 stones | same | same |
-| Check wall-clock | ~1.11 s | ~1.18 s | ~1.37 s |
+| Value | 4.5.14 | 5.2.1 |
+| --- | --- | --- |
+| Base triangles | 1972 | 1972 |
+| LOD1 tris / ratio | 986 / 0.5000 | 986 / 0.5000 |
+| LOD2 tris / ratio | 432 / 0.2191 | 396 / 0.2008 |
+| Face counts (ashlar / dressed / mortar) | 620 / 214 / 236 | same |
+| Outer AABB | 1.6440 × 0.5100 × 2.0686 | same |
+| Collider tris | 276 | 276 |
+| Intrados deviation | 0.00017 | 0.00017 |
+| Mortar joints | all 0.00970 | all 0.00970 |
+| Mortar contact | 18 × 2 stones | same |

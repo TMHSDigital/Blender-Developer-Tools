@@ -37,6 +37,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -1020,10 +1021,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue

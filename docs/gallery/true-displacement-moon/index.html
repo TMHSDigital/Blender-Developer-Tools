@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="Two moons with the same craters: one only looks bumpy, the other really has a rough outline." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/true-displacement-moon/true_displacement_moon.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/true-displacement-moon/true_displacement_moon.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>Material.displacement_method decides whether a height field moves the surface or only shades it; the default is BUMP. Measured from rendered silhouettes.</p>
         <details><summary>The details it proves</summary><p>With the default BUMP the rendered outline stays a circle to 0.00000 R while DISPLACEMENT roughens it, and a constant height of 0.10 grows the radius by 0.0999; --default-method exits 4, and the Displacement node&#x27;s default Midlevel of 0.5 shrinks that sphere by 0.40 (--midlevel exits 5).</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 4.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/true-displacement-moon/true_displacement_moon.py -- --default-method</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/true-displacement-moon/true_displacement_moon.py <span>--</span> <span>--default-method</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

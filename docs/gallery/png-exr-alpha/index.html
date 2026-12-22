@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="The same dark, see-through image saved two ways: PNG washes it out, EXR keeps it right." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/png-exr-alpha/png_exr_alpha.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/png-exr-alpha/png_exr_alpha.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>Float-image PNG save trap — float_buffer=True Image.save() writes RGBA16 and unpremultiplies as if associated-alpha, clamping straight-authored dark values at low alpha to white (closed-form err 0.98 at RGB 0.02 / a=1/255).</p>
         <details><summary>The details it proves</summary><p>float→PNG IHDR is RGBA16 and matches q16(min(1, c/q16(a))); OpenEXR round-trips within 1e-5; byte→PNG is straight RGBA8; EXR color_mode=RGB drops alpha to opaque.</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 5.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/png-exr-alpha/png_exr_alpha.py -- --opaque-alpha</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/png-exr-alpha/png_exr_alpha.py <span>--</span> <span>--opaque-alpha</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

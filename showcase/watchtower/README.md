@@ -37,20 +37,23 @@ witness an API contract. "It rendered without error" is not a check.
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 6200–8200 | 6840 / 6840 / 6840 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2199 / 0.2199 / 0.2187 |
+| Base triangles | 7100–8100 | 7596 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2199 |
 | Materials | exactly 3 distinct; ≥80 metal, ≥40 roof faces | 3 slots; 300 metal, 126 roof |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
 | Outer AABB | (1.594, 1.594, 2.973) m ± 0.01 | (1.5940, 1.5940, 2.9731), zmin 0 |
 | Collider tris | ≤ 180 | 122 |
-| Export | written, size > 0, removed after measuring | 492624 / 492624 / 492616 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Export | written, size > 0, removed after measuring | 545544 / 545536 bytes (4.5.14 / 5.2.1) |
 
 Base triangles rose from **5220 to 6408** in the first quality pass (a
 taller eave-true roof and coursed shakes) and to **6840** in the second
-(four deck girts), not hidden interior faces.
+(four deck girts). The third pass took it to **7596**: wall plates tie the
+four post heads together under the roof, the deck is planked on both sides
+of the hatch, and the front kick board runs post to post. None of it is
+hidden interior faces.
 
 ### Hygiene
 
@@ -88,8 +91,8 @@ not a gated axis.
 
 ### Falsifiers
 
-Each violates one named budget. Every falsifier was run on 4.5.11,
-5.1.2 and 5.2.1 and returned the same code on each.
+Each violates one named budget. Every falsifier was run on 4.5.14 and
+5.2.1 and returned the same code on each.
 
 | Flag | Budget violated | Exit |
 | --- | --- | --- |

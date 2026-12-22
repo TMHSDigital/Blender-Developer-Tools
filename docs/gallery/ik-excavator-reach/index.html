@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="An excavator arm that works out its own joint angles to put the bucket on a target." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/ik-excavator-reach/ik_excavator_reach.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/ik-excavator-reach/ik_excavator_reach.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.</p>
         <details><summary>The details it proves</summary><p>The stick&#x27;s tip lands within 2.5e-7 m and the elbow within 1e-6 m of the law of cosines on three targets, and an unreachable one is missed by exactly 1.2621 m; the default chain_count of 0 pulls in the root bone (--whole-chain exits 4) and a pole target without pole_angle folds the arm out of its plane (--no-pole-angle exits 4).</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/ik-excavator-reach/ik_excavator_reach.py -- --no-ik</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/ik-excavator-reach/ik_excavator_reach.py <span>--</span> <span>--no-ik</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

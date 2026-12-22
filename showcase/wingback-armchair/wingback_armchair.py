@@ -2335,7 +2335,7 @@ def render_still(low, path, engine):
     # low right, cool rim behind, warm wedge pooled on the back wall.
     light("Key", (-2.2, -2.6, 2.3), 136.0, 1.4, (1.0, 0.95, 0.90), spread=30.0)
     light("Fill", (2.8, -1.9, 0.5), 13.0, 3.0, (0.72, 0.82, 1.0))
-    light("Rim", (-0.9, 1.6, 1.4), 70.0, 1.2, (0.62, 0.78, 1.0))
+    light("Rim", (-0.9, 1.6, 1.4), 30.0, 1.2, (0.62, 0.78, 1.0))
     light("Wedge", (2.4, 2.4, 1.0), 150.0, 2.0, (1.0, 0.68, 0.38),
           target=(centre.x + 2.6, centre.y + WALL_Y, 0.5))
     # the reading lamp: a warm point inside its shade

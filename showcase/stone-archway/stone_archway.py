@@ -57,6 +57,7 @@ R_OUT = R_IN + T_V
 WALL_Y = 0.40
 H_SPRING = 1.20
 N_VOUSSOIR = 9
+WEDGE_STEPS = 5
 KEY_INDEX = N_VOUSSOIR // 2
 # The keystone stands proud of the wall face and rises past the extrados.
 KEY_PROUD = 0.035
@@ -86,12 +87,12 @@ CHAMFER = 0.006
 STACK_H = H_SPRING + R_OUT + KEY_RISE
 
 BBOX_TOL = 0.020
-OUTER_SIZE = (1.644, 0.510, 2.057)
+OUTER_SIZE = (1.644, 0.510, 2.069)
 SPAN_TOL = 0.015
 OPENING_W = 2.0 * R_IN
 
-BASE_TRIS_MIN = 950
-BASE_TRIS_MAX = 1450
+BASE_TRIS_MIN = 1900
+BASE_TRIS_MAX = 2100
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
@@ -101,7 +102,7 @@ LOD2_TARGET = 0.22
 MATERIAL_COUNT = 3
 UV_EPS = 1e-4
 UV_OVERLAP_MAX = 1e-5
-COLLIDER_TRIS_MAX = 260
+COLLIDER_TRIS_MAX = 400
 BAKE_RES = 256
 CAGE_EXTRUSION = 0.08
 DRESSED_FACES_MIN = 100
@@ -187,11 +188,14 @@ def add_box(bm, loc, scale, mat_idx):
 def add_wedge(bm, cz, a0, a1, r0, r1, hy, mat_idx):
     """One voussoir: a radial wedge in XZ, extruded across the wall in Y.
 
-    Eight vertices, six quads, closed. The radial end faces are what the
+    Cut to the curve in WEDGE_STEPS arcs, all quads, closed: one flat chord
+    per stone made a nine-sided opening. The radial end faces are what the
     mortar-joint budget measures, so they stay flat and parallel to the
     neighbour's rather than being bevelled away.
     """
-    prof = ((a0, r0), (a1, r0), (a1, r1), (a0, r1))
+    n = WEDGE_STEPS
+    arc = [a0 + (a1 - a0) * k / n for k in range(n + 1)]
+    prof = [(a, r0) for a in arc] + [(a, r1) for a in reversed(arc)]
     rows = []
     for y in (-hy, hy):
         rows.append(
@@ -200,9 +204,14 @@ def add_wedge(bm, cz, a0, a1, r0, r1, hy, mat_idx):
                 for a, r in prof
             ]
         )
-    faces = [bm.faces.new(rows[0]), bm.faces.new(tuple(reversed(rows[1])))]
-    for k in range(4):
-        kn = (k + 1) % 4
+    m = len(prof)
+    faces = []
+    for k in range(n):
+        q = (k, k + 1, m - 2 - k, m - 1 - k)
+        faces.append(bm.faces.new([rows[0][i] for i in q]))
+        faces.append(bm.faces.new([rows[1][i] for i in reversed(q)]))
+    for k in range(m):
+        kn = (k + 1) % m
         faces.append(
             bm.faces.new((rows[0][k], rows[0][kn], rows[1][kn], rows[1][k]))
         )
@@ -429,7 +438,9 @@ def build_arch_mesh(
             wide_mortar=wide_mortar,
         )
         blocks.extend(bl)
-        edges = list(bm.edges)
+        # arrises only: the seams along a curved face are not corners
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        edges = [e for e in bm.edges if e.calc_face_angle(0.0) > math.radians(20.0)]
         if edges:
             bmesh.ops.bevel(
                 bm,
@@ -450,7 +461,9 @@ def build_arch_mesh(
         pack_uvs(bm)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
         for face in bm.faces:
-            face.smooth = False
+            face.smooth = True
+        for edge in bm.edges:
+            edge.smooth = edge.calc_face_angle(math.pi) < math.radians(20.0)
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         me.update()
@@ -1337,8 +1350,8 @@ def render_still(low, ashlar, tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-4.0, -4.6, 6.0), 640.0, 5.0, (1.0, 0.96, 0.90), (42, 0, -40))
-    light("Fill", (4.6, -3.2, 2.0), 108.0, 9.0, (0.75, 0.85, 1.00), (70, 0, 54))
+    light("Key", (-4.0, -4.6, 6.0), 1150.0, 5.0, (1.0, 0.96, 0.90), (42, 0, -40))
+    light("Fill", (4.6, -3.2, 2.0), 240.0, 9.0, (0.75, 0.85, 1.00), (70, 0, 54))
     light("Rim", (-2.2, 3.8, 3.4), 420.0, 3.5, (0.60, 0.78, 1.00), (-60, 0, 202))
     light("Wedge", (1.35, 4.4, 2.35), 640.0, 6.0, (1.0, 0.70, 0.36), (-94, 0, 194))
 

@@ -42,6 +42,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -56,6 +57,7 @@ import gallery_asset_quality  # noqa: E402
 RIM_MAJOR = 0.170
 RIM_RADIAL = 0.014
 RIM_W = 0.042
+WHEEL_SEGS = 40                   # rim and tyre; 16 showed as a polygon
 TYRE_T = 0.007
 TYRE_BITE = 0.002
 TYRE_W = 0.046
@@ -133,8 +135,8 @@ BBOX_TOL = 0.015
 OUTER_SIZE = (1.563, 0.594, 0.577)
 TRAY_SIZE = (0.939, 0.578, 0.225)
 TRAY_SIZE_TOL = (0.02, 0.02, 0.02)
-BASE_TRIS_MIN = 2300
-BASE_TRIS_MAX = 2800
+BASE_TRIS_MIN = 2700
+BASE_TRIS_MAX = 3100
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
@@ -384,7 +386,7 @@ def add_wheel(bm, loc, wood, metal, pipe_rim, spoke_t):
     else:
         wood.extend(
             add_ring(
-                bm, loc, RIM_MAJOR, RIM_RADIAL, RIM_W, 16, WOOD_IDX,
+                bm, loc, RIM_MAJOR, RIM_RADIAL, RIM_W, WHEEL_SEGS, WOOD_IDX,
                 euler=(math.pi / 2.0, 0.0, 0.0),
             )
         )
@@ -393,13 +395,13 @@ def add_wheel(bm, loc, wood, metal, pipe_rim, spoke_t):
                 bm, loc,
                 RIM_MAJOR + RIM_RADIAL + TYRE_T / 2.0 - TYRE_BITE / 2.0,
                 TYRE_T / 2.0 + TYRE_BITE / 2.0,
-                TYRE_W, 16, METAL_IDX,
+                TYRE_W, WHEEL_SEGS, METAL_IDX,
                 euler=(math.pi / 2.0, 0.0, 0.0),
             )
         )
     wood.extend(
         add_cyl(
-            bm, loc, HUB_R, HUB_W, 12, WOOD_IDX,
+            bm, loc, HUB_R, HUB_W, 20, WOOD_IDX,
             euler=(math.pi / 2.0, 0.0, 0.0),
         )
     )
@@ -422,7 +424,7 @@ def add_wheel(bm, loc, wood, metal, pipe_rim, spoke_t):
         )
     metal.extend(
         add_cyl(
-            bm, loc, HUB_R + 0.010, 0.016, 12, METAL_IDX,
+            bm, loc, HUB_R + 0.010, 0.016, 20, METAL_IDX,
             euler=(math.pi / 2.0, 0.0, 0.0),
         )
     )
@@ -722,12 +724,16 @@ def build_barrow_mesh(
 
         pack_uvs(bm)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        # round parts shade round; every edge over 30 degrees stays crisp
         for face in bm.faces:
-            face.smooth = False
+            face.smooth = True
+        for edge in bm.edges:
+            edge.smooth = (
+                len(edge.link_faces) == 2 and edge.calc_face_angle() < math.radians(30.0)
+            )
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         me.update()
-        me.polygons.foreach_set("use_smooth", [False] * len(me.polygons))
     finally:
         bm.free()
     out = bpy.data.objects.new(name, me)
@@ -858,10 +864,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1763,8 +1774,10 @@ def render_still(low, wood, tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.4), 660.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.4, 2.4), 46.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.4), 1122.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.4, 2.4), 110.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.2, 4.0, 3.8), 600.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     cam_data = bpy.data.cameras.new("Cam")

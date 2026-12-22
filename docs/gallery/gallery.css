@@ -167,6 +167,7 @@
     .b-side .stage-actions { margin: 0.9rem 0 1.2rem; }
     .runbox { background: var(--bg2); border-radius: 5px; padding: 0.7rem 0.8rem; }
     .runbox pre { font: 400 var(--fs-sm)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+    .runbox pre span { white-space: nowrap; }
     .runbox button { margin-top: 0.6rem; }
     @media (max-width: 1120px) {
       .b-app { grid-template-columns: 210px minmax(0, 1fr); }

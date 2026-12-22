@@ -1776,13 +1776,17 @@ def render_still(low, hero_mat, tex, path, engine):
         ld.energy = energy
         ld.size = size
         ld.color = col
+        # the rim edges the timber; off water its mirror image is a white patch
+        ld.specular_factor = 0.0 if name == "Rim" else 1.0
         ob = bpy.data.objects.new(name, ld)
         ob.location = loc
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.2, -4.4, 5.0), 940.0, 3.6, (1.0, 0.93, 0.84), (50, 0, -36))
-    light("Fill", (5.0, -3.4, 2.4), 60.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.2, -4.4, 5.0), 1598.0, 3.6, (1.0, 0.93, 0.84), (50, 0, -36))
+    light("Fill", (5.0, -3.4, 2.4), 144.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (1.6, 3.2, 3.2), 820.0, 5.0, (1.0, 0.66, 0.36), (-66, 0, 200))
 
     cam_data = bpy.data.cameras.new("Cam")

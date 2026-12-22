@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A toy train and a ring stacker built by geometry nodes loops, one wagon or ring per turn." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/gn-zone-iterate/gn_zone_iterate.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/gn-zone-iterate/gn_zone_iterate.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms.</p>
         <details><summary>The details it proves</summary><p>Repeat evaluates to W*(1+N) verts with X-centers at k*1.2; For Each to R*P verts with Z-centers at i*0.36 and ring radii on the taper to 6.3e-8. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gn-zone-iterate/gn_zone_iterate.py -- --unpair-repeat</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/gn-zone-iterate/gn_zone_iterate.py <span>--</span> <span>--unpair-repeat</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

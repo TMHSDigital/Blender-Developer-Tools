@@ -482,7 +482,9 @@ def pager_html(prev: dict | None, nxt: dict | None, pos: int, total: int) -> str
 
 
 def run_box(cmd: str, ident: str, copy_id: str) -> str:
-    return (f'<div class="runbox"><pre id="{ident}">{html.escape(cmd)}</pre>'
+    # A narrow box may wrap between words, never inside a flag's own "--".
+    shown = re.sub(r"(?<!\S)(--?[\w-]*)", r"<span>\1</span>", html.escape(cmd))
+    return (f'<div class="runbox"><pre id="{ident}">{shown}</pre>'
             f'<button class="btn quiet small" id="{copy_id}" type="button" data-copy-from="{ident}">Copy</button></div>')
 
 

@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A tablecloth that falls and settles over a round table in a real cloth simulation." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/cloth-drape-table/cloth_drape_table.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/cloth-drape-table/cloth_drape_table.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>A headless Cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest.</p>
         <details><summary>The details it proves</summary><p>Stepped frame by frame the cloth rests 0.008 m above the top with corners hanging 0.458 m, mean strain 0.0028 and under 1 mm of motion; --jump sets only the last frame and the cloth lands 4.8 m below the table with no error raised (exit 3); --short-cache freezes it mid-fall (exit 4).</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/cloth-drape-table/cloth_drape_table.py -- --jump</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/cloth-drape-table/cloth_drape_table.py <span>--</span> <span>--jump</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

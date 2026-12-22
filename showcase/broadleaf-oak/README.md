@@ -76,7 +76,7 @@ triangle as leaves.
   crown, not a hero-close one.
 
 69% of the triangles are foliage (45,040 in clusters and cores, 14,832 in
-leaves). The piece is heavier than `pine-tree` (86,700 against 45,852): a
+leaves). The piece is heavier than `pine-tree` (86,700 against 74,328): a
 broadleaf crown is a closed dome of leaf mass, where a conifer's is open
 tiers of strands.
 
@@ -112,20 +112,20 @@ export file.
 | Axis | Declared | Measured (5.2.1) |
 | --- | --- | --- |
 | Base triangles | 86250–87150 | 86700 |
-| LOD1 ratio | 0.32–0.62 of base | 0.4995 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2167 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.4999 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2200 / 0.2166 |
 | Materials | exactly 9 distinct; face floors bark ≥7110, leaf ≥14090, deadwood ≥240, nut ≥1480, cup ≥1210, soil ≥2600, grass ≥2730, litter ≥1590, canopy ≥41100 | 9 slots; 7481 / 14832 / 256 / 1566 / 1276 / 2734 / 2880 / 1680 / 43270 |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (11.529, 11.716, 8.958) m ± 0.01 | (11.5288, 11.7164, 8.9575), zmin 0 |
+| Outer AABB | (11.541, 11.737, 8.958) m ± 0.01 | (11.5407, 11.7374, 8.9576), zmin 0 |
 | Collider tris (bole hull) | ≤ 60 | 54 |
-| Export | written, size > 0, removed after measuring | 10351900 / 10351900 / 10351880 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Export | written, size > 0, removed after measuring | 10351900 / 10351880 bytes (4.5.14 / 5.2.1) |
 
 DECIMATE COLLAPSE triangle counts are not identical across Blender
-series, so the LOD gate is a ratio band, not an exact count (4.5.11 and
-5.1.2 decimate to 0.5000 / 0.2200). Bake pixels are stochastic, so the bake
+series, so the LOD gate is a ratio band, not an exact count (4.5.14
+decimates to 0.5000 / 0.2200). Bake pixels are stochastic, so the bake
 gate is `has_data` plus operator `FINISHED`, not byte-identity. The plan is
 seeded and nothing else is random; two default runs print identical
-measurements, and 4.5.11 and 5.1.2 print the same measurements as 5.2.1
+measurements, and 4.5.14 prints the same measurements as 5.2.1
 apart from the LOD counts (the glTF differs by 20 bytes).
 
 ### Hygiene
@@ -164,13 +164,13 @@ shell's geometry.
 | Taper at the fork: the five scaffolds' summed base area over the trunk's last ring under them | 0.78–0.90 | 0.8347 |
 | Nut seat: each nut's deepest vertex inside its own cup (hanging and fallen) | 0.005–0.013 m, 29 nuts | 0.0090 |
 | Trunk plumb: least-squares lean of the level ring centroids from 0.35 m to 2.05 m above the soil | ≤ 1.0° | 0.570° |
-| Crown balance: area centroid of the leaves and clusters off the trunk axis at 0.4 m, horizontally | ≤ 0.30 m | 0.2148 m (centroid at 5.32 m) |
+| Crown balance: area centroid of the leaves and clusters off the trunk axis at 0.4 m, horizontally | ≤ 0.30 m | 0.2142 m (centroid at 5.32 m) |
 | Diameter at breast height (ring nearest 1.3 m above the soil at the axis) | 1.110 m ± 0.020 | 1.1100 |
 | Trunk sealed: sectors round its foot (8) holding a trunk vertex ≥ 5 mm under the soil straight above it | 8 of 8 | 8 |
 | Roots bedded: each root's vertices outside the trunk binned every 0.25 m by distance from the axis; each bin's most-buried vertex under the soil | ≥ 0.020 m, 7 roots | ≥ 0.0437 |
 | Cushion on its carrier: each core's carrier (the branch tagged as its `Parent`), its deepest vertex inside the core | ≥ 0.040 m, 295 cores on 150 carriers | 0.0543–0.1807 |
-| Cluster in its cushion: each cluster's centroid (the mean of its points) under its core's skin | ≥ 0.010 m, 2075 clusters | 0.0176–0.1292 |
-| Leaf in its cluster: each leaf's petiole (its `Tip` = 0 vertex) inside its own cluster | ≥ 0.010 m, 618 leaves | 0.0195–0.0300 |
+| Cluster in its cushion: each cluster's centroid (the mean of its points) under its core's skin | ≥ 0.010 m, 2075 clusters | 0.0116–0.1308 |
+| Leaf in its cluster: each leaf's petiole (its `Tip` = 0 vertex) inside its own cluster | ≥ 0.010 m, 618 leaves | 0.0175–0.0300 |
 | Hanging acorns: each stalk's deepest vertex inside its branch; each pedicel's inside its stalk and inside its cup | stalk ≥ 0.010, pedicel in stalk ≥ 0.002, in cup ≥ 0.006 m; 6 stalks, 17 pedicels | 0.0204 / 0.0037 / 0.0106 |
 | Ground cover: most-buried vertex under the soil straight above it, per piece (a fallen cup and nut together) | tufts 0.045–0.080 m, leaves, acorns and sticks 0.003–0.030 m; 108 pieces | tufts 0.0588–0.0647, others 0.0080 |
 | Ground cover joined to the soil (union of shells whose BVH trees overlap) | every cover shell in the soil's component | 120 of 120 |

@@ -1951,8 +1951,8 @@ def render_still(low, steel, tex, path, engine):
 
     # Key from the camera's left and high, fill from the right, a cool rim
     # behind tracing the pole, and the warm wedge on the back wall.
-    light("Key", (-9.0, -12.0, 10.0), 960.0, 5.0, (1.0, 0.95, 0.90), spread=34.0)
-    light("Fill", (12.0, -8.5, 3.0), 120.0, 16.0, (0.72, 0.82, 1.0))
+    light("Key", (-9.0, -12.0, 10.0), 1900.0, 5.0, (1.0, 0.95, 0.90), spread=34.0)
+    light("Fill", (12.0, -8.5, 3.0), 260.0, 16.0, (0.72, 0.82, 1.0))
     light("Rim", (-3.5, 6.0, 6.0), 1000.0, 4.0, (0.62, 0.78, 1.0))
     light("Wedge", (9.0, 4.0, 6.0), 1350.0, 7.0, (1.0, 0.68, 0.38),
           target=(5.0, WALL_Y - 3.0, 0.0))

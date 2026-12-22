@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A dovetail joint joined, cut and intersected, with the amount of wood measured each time." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/boolean-exact-volume/boolean_exact_volume.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/boolean-exact-volume/boolean_exact_volume.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>The Boolean modifier on the EXACT solver: a half-lap dovetail joint whose two rails share a coplanar top face, united, cut and intersected, read back through the depsgraph and measured by the divergence theorem.</p>
         <details><summary>The details it proves</summary><p>EXACT booleans are closed-form even on coplanar faces: through translated, turned operands the union, difference and intersection measure 7.776, 5.50128 and 1.02672 m³ and are closed 2-manifolds with no loose geometry; the floating-point solver (&#x27;FAST&#x27; on 4.5, &#x27;FLOAT&#x27; on 5.x) loses the whole cross rail (6.528) and --float-solver exits 3.</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/boolean-exact-volume/boolean_exact_volume.py -- --float-solver</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/boolean-exact-volume/boolean_exact_volume.py <span>--</span> <span>--float-solver</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

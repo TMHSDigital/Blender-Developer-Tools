@@ -70,10 +70,9 @@ is no new budget.
 The second pass added a third finger (FORD, 0.46 m, pointing back the
 way of the first, below the other two) so the post reads as a crossroads,
 and painted each board's destination and distance on its front face.
-The lettering is surface: a 5×7 bitmap font painted into a small image
-covering the boards in object space, cubic-filtered and thresholded so
-the pixel glyphs round into brush strokes, masked to the front (−Y)
-faces and worn through with the paint. The third board moved the
+The lettering is surface: each letter is drawn as round-ended pen strokes into
+an image covering the boards in object space, cubic-filtered, masked to
+the front (−Y) faces and worn through with the paint. The third board moved the
 budgets it should: base triangles 376 → 432 (inside the declared
 320–480), metal faces 108 → 126 for its collar, board faces 22 → 33,
 collider 52 → 56 tris, and `boards` in the joint audit 2 → 3. The outer

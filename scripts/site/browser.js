@@ -73,7 +73,12 @@
         if (script) {
           var box = el('div', 'runbox');
           var cmd = 'blender --background --python ' + script + ' --';
-          box.appendChild(el('pre', '', cmd));
+          var pre = el('pre', '');
+          cmd.split(' ').forEach(function (w, i) {
+            if (i) pre.appendChild(document.createTextNode(' '));
+            pre.appendChild(w[0] === '-' ? el('span', '', w) : document.createTextNode(w));
+          });
+          box.appendChild(pre);
           var copy = el('button', 'btn quiet small', 'Copy command');
           copy.type = 'button'; copy.setAttribute('data-copy', cmd);
           box.appendChild(copy);

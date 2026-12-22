@@ -70,7 +70,7 @@ TYRE_SEAT = 0.004
 TYRE_SEAT_MIN = 0.0030
 TYRE_SEAT_MAX = 0.0055
 WHEEL_R = RIM_OUTER + TYRE_T
-WHEEL_SEGMENTS = 24
+WHEEL_SEGMENTS = 48
 TRACK = 0.68
 AXLE_R = 0.020
 # The axle runs past each washer, so a washer pushed out by --skew-wheel
@@ -86,7 +86,7 @@ NAVE_BAND_ZONE = 0.028
 NAVE_BAND_W = 0.016
 NAVE_BAND_T = 0.006
 NAVE_BAND_BITE = 0.002
-NAVE_SEGS = 12
+NAVE_SEGS = 20
 WASHER_R = 0.032
 WASHER_BITE = 0.003
 WASHER_T = 0.009
@@ -167,8 +167,8 @@ BBOX_TOL = 0.01
 OUTER_SIZE = (1.580, 0.842, 0.640)
 # Re-fitted for the rebuild (2856 -> 5284: naves, bands, washers, straps,
 # legs, boards). Centred on the measurement, 250 wide against the old 200.
-BASE_TRIS_MIN = 5160
-BASE_TRIS_MAX = 5410
+BASE_TRIS_MIN = 7300
+BASE_TRIS_MAX = 8300
 ZMIN_EPS = 1e-4
 DOUBLES_EPS = 1e-5
 AREA_EPS = 1e-10
@@ -910,11 +910,15 @@ def uv_stats(mesh):
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
     aabbs.sort()
+    aabbs.sort()
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
+    for i, a in enumerate(aabbs):
         for j in range(i + 1, len(aabbs)):
             b = aabbs[j]
+            if b[0] >= a[2]:
+                break
+            if b[1] >= a[3] or a[1] >= b[3]:
+                continue
             if b[0] >= a[2]:
                 break
             y0 = max(a[1], b[1])
@@ -1810,8 +1814,10 @@ def render_still(low, wood, tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.4, -4.8, 5.4), 640.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (4.8, -3.4, 2.4), 46.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.4, -4.8, 5.4), 1088.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (4.8, -3.4, 2.4), 110.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.2, 4.0, 3.8), 600.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     cam_data = bpy.data.cameras.new("Cam")

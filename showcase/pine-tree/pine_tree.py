@@ -106,8 +106,8 @@ LIMB_SIDES = 6
 TWIG_SIDES = 4
 
 # --- Needle clumps -------------------------------------------------------------
-CLUMP_GRID = 3          # the core is a cube-sphere of 3 x 3 facets a side: 108 strands
-CLUMP_CORE = 0.24       # core radius over the pad's radius
+CLUMP_GRID = 4          # the core is a cube-sphere of 4 x 4 facets a side: 192 strands
+CLUMP_CORE = 0.18       # core radius over the pad's radius
 NEEDLE_LINES = 2.0      # needle lines across a tuft facet
 SPLAY = 0.55            # tuft sideways scatter
 CLUMP_BELOW = 0.75      # the pad's underside is this much flatter than its dome
@@ -133,9 +133,9 @@ STONE_BED = 0.025       # a stone's whole underside at least this far under the 
 
 BBOX_TOL = 0.01
 # Fitted after locking geometry. Recomputed from bound_box.
-OUTER_SIZE = (9.284, 7.932, 7.659)
-BASE_TRIS_MIN = 43500
-BASE_TRIS_MAX = 46000
+OUTER_SIZE = (9.490, 7.859, 7.622)
+BASE_TRIS_MIN = 71000
+BASE_TRIS_MAX = 78000
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
@@ -2001,11 +2001,13 @@ def render_still(low, path, engine):
 
     # Key, fill, rim and the warm wedge, scaled for a 7 m tree. The key's
     # spread keeps it on the crown instead of flooding the near floor.
-    light("Key", (-11.0, -15.0, 9.0), 5200.0, 5.0, (1.0, 0.95, 0.88), spread=28.0)
+    light("Key", (-11.0, -15.0, 9.0), 5600.0, 5.0, (1.0, 0.95, 0.88), spread=28.0)
     light("Fill", (15.0, -10.0, 1.0), 520.0, 18.0, (0.72, 0.82, 1.0))
-    light("Rim", (-4.0, 6.0, 5.5), 900.0, 5.0, (0.62, 0.78, 1.0))
-    light("Wedge", (8.0, 2.5, 3.5), 2250.0, 7.0, (1.0, 0.65, 0.34),
-          target=(4.5, WALL_Y - 4.0, 0.0))
+    light("Rim", (-4.0, 6.0, 5.5), 900.0, 5.0, (0.62, 0.78, 1.0), spread=80.0)
+    # the wedge faces the wall square on: tilted, the plane of the panel cuts
+    # the wall and leaves a hard edge between lit and dark
+    light("Wedge", (3.5, 2.5, 0.0), 2300.0, 5.0, (1.0, 0.65, 0.34),
+          target=centre + Vector((3.5, WALL_Y, 0.0)))
 
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.lens = 50.0

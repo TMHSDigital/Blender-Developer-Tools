@@ -25,23 +25,24 @@ witness an API contract. "It rendered without error" is not a check.
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 1400–3600 | 2760 / 2760 / 2760 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.4993 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2196 / 0.2196 / 0.2196 |
-| Materials | exactly 3 distinct; ≥80 wood, ≥24 ash, ≥200 stone | 3 slots; 216 / 48 / 1416 |
+| Base triangles | 9800–11000 | 10376 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2199 / 0.2197 |
+| Materials | exactly 3 distinct; ≥80 wood, ≥24 ash, ≥200 stone | 3 slots; 216 / 48 / 5448 |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (0.807, 0.808, 0.404) m ± 0.015 | (0.8024, 0.8022, 0.4037), zmin 0 |
-| Collider tris | ≤ 360 | 162 |
-| Export | written, size > 0 | 231712 / 231712 / 231708 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Outer AABB | (0.807, 0.808, 0.404) m ± 0.015 | (0.8059, 0.8041, 0.4037), zmin 0 |
+| Collider tris | ≤ 360 | 270 |
+| Export | written, size > 0 | 790388 / 790380 bytes (4.5.14 / 5.2.1) |
 
 Base triangles dropped from **3616 to 2200** in the quality pass: the
 old piece stacked identical boxes with a mortar gap and a teepee that
 met at one point. The rebuild is two seated courses plus crossing
 sticks; hidden overlapping volume went away. The second pass took it to
 **2760**: each stone is now a lofted, chamfered lump instead of a
-four-sided wedge.
+four-sided wedge. The third made the stones rounder, with softer ends,
+more steps and smooth shading, for **10376**.
 
 DECIMATE COLLAPSE triangle counts are **not** guaranteed identical across
 series — the gate is a ratio band, not an exact count. Bake pixels are
@@ -64,7 +65,7 @@ Recomputed from the generated mesh, not asserted about the script.
 | Coplanar disjoint face pairs | 0 | 0 |
 | Grounded: `zmin` | within 1e-4 of 0 | 0.0000 |
 | Named supports: 14 bottom stones | each `zmin` ≤ 0.001 | 14, stone_z 0.00000 |
-| Ring plan | 0.807 m dia × 0.176 m high ± 0.04 | 0.8023 × 0.1759 |
+| Ring plan | 0.807 m dia × 0.176 m high ± 0.04 | 0.8050 × 0.1759 |
 | **Stone variation** (exit 20) | per course, spread of stone outer radius, and of crown height on the top course, each ≥ 0.006 m | 0.01269 (smallest spread) |
 
 ### Joint fit and seat
@@ -78,7 +79,7 @@ Recomputed from the generated mesh, not asserted about the script.
 
 The ring was 28 identical curved bricks: flat tops, flat faces, one
 height, one grey. It read as a concrete kerb. Each stone is now a
-chamfered octagon section lofted along its span, swelling to a seeded
+rounded, chamfered section lofted along its span, swelling to a seeded
 belly mid-stone and pinched and capped at the ends, with a seeded
 radial offset and outer-face wobble. Top-course stones get a seeded
 domed crown. The beds stay flat, and the bottom course's crown stays at
@@ -90,7 +91,7 @@ The stated ring height rose from 0.156 to 0.176 m for the crowns.
 upper bound, so the ring keeps the envelope of its widest seeded stone
 and only this budget fails (exit 20, spread 0.00000).
 
-**Fire, char and soot (render and shaders only; no budget changed).** The logs were a clean bark brown and the ring a pale concrete grey, so nothing in the still said the fire had ever been lit. A heat field (distance from a core just above the ash bed) now drives three things in the shared shaders: wood chars to near-black toward the flames, the hottest charred wood shows cracked embers (a Voronoi edge network, masked by a coarse noise so only some cracks are live), and stones are smoke-blackened where they face the fire. Stone base colours dropped to a warm dark fieldstone with a wider per-stone tone spread. The render adds a warm point light in the ember bed. Material slots and face counts are unchanged.
+**Fire, char and soot (render and shaders only; no budget changed).** The logs were a clean bark brown and the ring a pale concrete grey, so nothing in the still said the fire had ever been lit. A heat field (distance from a core just above the ash bed) now drives three things in the shared shaders: wood chars to near-black toward the fire, the hottest charred wood shows cracked embers (a Voronoi edge network, masked by a coarse noise so only some cracks are live), and stones are smoke-blackened where they face the fire. Stone base colours dropped to a warm dark fieldstone with a wider per-stone tone spread. The render adds a warm point light in the ember bed. Material slots and face counts are unchanged.
 
 Stone is isotropic mottling, speckle and pitting with a seeded tone per
 stone (`stone-archway`'s recipe, reading `PieceTone`); sticks and logs
@@ -99,7 +100,7 @@ ember glow. The temp `.glb` is removed after its size is measured.
 
 ### Falsifiers
 
-Each violates one named budget. All seven were run on 4.5.11, 5.1.2 and
+Each violates one named budget. All seven were run on 4.5.14 and
 5.2.1 and returned the same code on each.
 
 | Flag | Budget violated | Exit |

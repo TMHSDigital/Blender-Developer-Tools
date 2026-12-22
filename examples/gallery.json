@@ -814,8 +814,8 @@
       "category": "materials",
       "summary": "A stone well with soft shadows in its joints, worked out in code and stored on the mesh.",
       "teaches": "A stone well carrying baked ambient occlusion in a colour attribute, with the bake held to the closed-form hemisphere integral rather than to a captured value.",
-      "alt": "A round well of chamfered, irregular stone blocks with a timber windlass frame, every masonry joint and the shaft darkened by baked vertex-colour ambient occlusion.",
-      "witnessesFix": "Integrator matches 1 - 0.5(1 - 1/sqrt(1+k^2)) to 6.760e-04, unoccluded plate exactly 1.0, FLOAT_COLOR exact vs BYTE_COLOR sRGB-quantised (model agreement 3.189e-07), evaluated deviation 0.0.",
+      "alt": "A round well of chamfered stone blocks with a timber windlass and a wooden pail over its open shaft, every masonry joint and the shaft darkened by baked vertex-colour ambient occlusion.",
+      "witnessesFix": "Integrator matches 1 - 0.5(1 - 1/sqrt(1+k^2)) to 6.760e-04, unoccluded plate exactly 1.0, FLOAT_COLOR exact vs BYTE_COLOR sRGB-quantised (model agreement 3.247e-07), evaluated deviation 0.0.",
       "hero": "docs/gallery/assets/vertex-color-ao-hero.webp",
       "preview": "examples/vertex-color-ao/preview.webp",
       "tags": [

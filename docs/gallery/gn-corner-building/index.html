@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A Paris apartment building on a street corner, put together from fourteen parts by one node tree." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/gn-corner-building/gn_corner_building.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/gn-corner-building/gn_corner_building.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>A Geometry Nodes tree that builds a corner block from a kit: Instance on Points picks each part from a collection by index, in natural name order.</p>
         <details><summary>The details it proves</summary><p>For three sizes, every bay meets its neighbour within 1 mm and every place holds the planned part, read from depsgraph.object_instances. Collection Info sorts children by name with numbers read as numbers: indices from collection.objects (--link-order) or sorted() (--plain-sort) exit 3.</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gn-corner-building/gn_corner_building.py -- --link-order</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/gn-corner-building/gn_corner_building.py <span>--</span> <span>--link-order</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

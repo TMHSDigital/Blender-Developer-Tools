@@ -117,16 +117,24 @@ BUCKET_CLEAR_MIN = 0.085
 BUCKET_CLEAR_MAX = 0.115
 BUCKET_Z = CURB_TOP + BUCKET_CLEAR + BUCKET_H / 2.0
 BUCKET_RIM_Z = BUCKET_Z + BUCKET_H / 2.0
-HANDLE_BAR_Z = BUCKET_RIM_Z + 0.03
-ROPE_R = 0.016
+# The bail is a half circle pinned at the rim, so its crown is one radius up.
+BAIL_RADIUS = BUCKET_R_TOP + 0.006
+BAIL_Z = BUCKET_RIM_Z - 0.012
+HANDLE_BAR_Z = BAIL_Z + BAIL_RADIUS
+ROPE_R = 0.009
+# The rope's spare turns lie side by side on the windlass drum.
+COILS = 7
+# Mortar core behind the stone faces: a ring recessed this far from both
+# faces of the wall, so a joint shows mortar and not a hole into the shaft.
+MORTAR_RECESS = 0.016
 BBOX_TOL = 0.01
 # Fitted to the generated AABB after locking geometry. Recomputed from bound_box.
 OUTER_SIZE = (1.312, 1.312, 1.761)
 
 # Measured after locking geometry. DECIMATE COLLAPSE ratios diverge across
 # series — bands, not exact counts. Tightened after the first 4.5/5.1/5.2 run.
-BASE_TRIS_MIN = 8280
-BASE_TRIS_MAX = 9500
+BASE_TRIS_MIN = 10000
+BASE_TRIS_MAX = 11300
 ZMIN_EPS = 1e-4
 DOUBLES_EPS = 1e-5
 AREA_EPS = 1e-10
@@ -355,6 +363,47 @@ def add_open_bucket(bm, loc, r_bot, r_top, wall_t, depth, segments, mat_idx):
         f.material_index = mat_idx
 
 
+def add_ring(bm, r_in, r_out, z0, z1, segs, mat_idx):
+    """A closed square-section ring about Z."""
+    loops = []
+    for r, z in ((r_in, z0), (r_out, z0), (r_out, z1), (r_in, z1)):
+        loops.append([
+            bm.verts.new((r * math.cos(2.0 * math.pi * i / segs),
+                          r * math.sin(2.0 * math.pi * i / segs), z))
+            for i in range(segs)
+        ])
+    for a, b in zip(loops, loops[1:] + loops[:1]):
+        for i in range(segs):
+            j = (i + 1) % segs
+            bm.faces.new((a[i], a[j], b[j], b[i])).material_index = mat_idx
+
+
+def add_arc_rod(bm, center, radius, rod_r, segs, sides, mat_idx):
+    """A round rod bent to an upright half circle in XZ, ends capped."""
+    c = Vector(center)
+    rings = []
+    for k in range(segs + 1):
+        t = math.pi * k / segs
+        out = Vector((math.cos(t), 0.0, math.sin(t)))
+        ring = []
+        for i in range(sides):
+            a = 2.0 * math.pi * i / sides
+            ring.append(bm.verts.new(
+                c + out * (radius + rod_r * math.cos(a))
+                + Vector((0.0, rod_r * math.sin(a), 0.0))
+            ))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            bm.faces.new((a[i], a[j], b[j], b[i])).material_index = mat_idx
+    for ring in (rings[0], rings[-1]):
+        ctr = sum((v.co for v in ring), Vector()) / sides
+        hub = bm.verts.new(ctr)
+        for i in range(sides):
+            bm.faces.new((ring[i], ring[(i + 1) % sides], hub)).material_index = mat_idx
+
+
 def build_well_mesh(name, bevel_offset, bevel_segments,
                     post_seat=POST_SEAT, turn_posts=0.0):
     bm = bmesh.new()
@@ -370,21 +419,28 @@ def build_well_mesh(name, bevel_offset, bevel_segments,
                 # tops stay level so the curb seats flat.
                 wj = 0.88 + 0.10 * (hash01(row, i, 0) - 0.5)
                 rj = (hash01(row, i, 1) - 0.5) * 0.008
+                wj += 0.055
                 stone_w = 2.0 * R_MID * math.tan(math.pi / N_AROUND) * wj
                 loc = (
                     (R_MID + rj) * math.cos(ang),
                     (R_MID + rj) * math.sin(ang),
                     z,
                 )
-                stone_verts.extend(
-                    add_box(
-                        bm,
-                        loc,
-                        (STONE_D, stone_w, STONE_FACE_H),
-                        STONE_IDX,
-                        euler=(0.0, 0.0, ang),
-                    )
+                vs = add_box(
+                    bm,
+                    loc,
+                    (STONE_D, stone_w, STONE_FACE_H),
+                    STONE_IDX,
+                    euler=(0.0, 0.0, ang),
                 )
+                # Dressed as a voussoir: each side runs toward the shaft's
+                # axis, so the joints keep one width instead of opening into
+                # wedges on the outer face.
+                out = Vector((math.cos(ang), math.sin(ang), 0.0))
+                side = Vector((-out.y, out.x, 0.0))
+                for v in vs:
+                    v.co += side * v.co.dot(side) * (v.co.dot(out) / R_MID - 1.0)
+                stone_verts.extend(vs)
 
         curb_r = R_OUTER + CURB_OUT / 2.0
         curb_w = 2.0 * curb_r * math.tan(math.pi / N_AROUND) * 0.90
@@ -417,6 +473,11 @@ def build_well_mesh(name, bevel_offset, bevel_segments,
                 affect="EDGES",
                 clamp_overlap=True,
             )
+
+        add_ring(
+            bm, R_INNER + MORTAR_RECESS, R_OUTER - MORTAR_RECESS,
+            0.006, MASONRY_TOP + 0.006, 4 * N_AROUND, STONE_IDX,
+        )
 
         angles = tuple(a - turn_posts for a in POST_ANGLES)
         post_bottom = CURB_TOP - post_seat
@@ -626,20 +687,15 @@ def build_well_mesh(name, bevel_offset, bevel_segments,
                 12,
                 METAL_IDX,
             )
-        # Bail handle: legs pinned to the outside of the rim, bar across.
-        for xs in (-1.0, 1.0):
-            add_box(
-                bm,
-                (xs * (BUCKET_R_TOP + 0.006), 0.0, BUCKET_RIM_Z - 0.015),
-                (0.014, 0.014, 0.09),
-                METAL_IDX,
+        # Bail handle: one bent rod, both ends pinned to the outside of the rim.
+        add_arc_rod(bm, (0.0, 0.0, BAIL_Z), BAIL_RADIUS, 0.006, 20, 8, METAL_IDX)
+        for k in range(COILS):
+            d = (k - (COILS - 1) / 2.0) * 2.05 * ROPE_R
+            add_cylinder(
+                bm, (d * ca, d * sa, beam_z),
+                WINDLASS_R + ROPE_R * (1.30 + 0.12 * (k % 2) + 0.03 * k), 1.9 * ROPE_R,
+                20, WOOD_IDX, euler=(0.0, math.pi / 2.0, wax),
             )
-        add_box(
-            bm,
-            (0.0, 0.0, HANDLE_BAR_Z),
-            (2.0 * (BUCKET_R_TOP + 0.020), 0.014, 0.014),
-            METAL_IDX,
-        )
 
         pack_uvs(bm)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -883,11 +939,15 @@ def uv_stats(mesh):
         pu = [data[i].uv[0] for i in poly.loop_indices]
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
+    aabbs.sort()
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
+    for i, a in enumerate(aabbs):
         for j in range(i + 1, len(aabbs)):
             b = aabbs[j]
+            if b[0] >= a[2]:
+                break
+            if b[1] >= a[3] or a[1] >= b[3]:
+                continue
             x0 = max(a[0], b[0])
             y0 = max(a[1], b[1])
             x1 = min(a[2], b[2])
@@ -1595,13 +1655,17 @@ def render_still(low, stone, tex, path, engine):
         ld.energy = energy
         ld.size = size
         ld.color = col
+        # the rim edges the shape; its mirror image reads as a white patch
+        ld.specular_factor = 0.0 if name == "Rim" else 1.0
         ob = bpy.data.objects.new(name, ld)
         ob.location = loc
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.8), 680.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 48.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.8), 1156.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.6, 2.6), 115.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.4, 4.2, 4.1), 640.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     cam_data = bpy.data.cameras.new("Cam")

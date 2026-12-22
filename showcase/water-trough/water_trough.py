@@ -41,6 +41,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -1064,10 +1065,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1758,13 +1764,17 @@ def render_still(low, wood, tex, path, engine):
         ld.energy = energy
         ld.size = size
         ld.color = col
+        # the rim edges the timber; off water its mirror image is a white patch
+        ld.specular_factor = 0.0 if name == "Rim" else 1.0
         ob = bpy.data.objects.new(name, ld)
         ob.location = loc
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.4), 660.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.4, 2.4), 46.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.4), 1122.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.4, 2.4), 110.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.2, 4.0, 3.8), 600.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     cam_data = bpy.data.cameras.new("Cam")

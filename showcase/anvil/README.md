@@ -1,7 +1,7 @@
 # Anvil
 
 A showcase piece, not an example. Procedural London-pattern anvil on a
-coopered timber stump (16 jittered staves, chord-lofted iron hoops, a
+coopered timber stump (24 jittered staves, chord-lofted iron hoops, a
 sawn head, spreading foot, pinched waist, one slotted face with hardy
 and pritchel through-holes, oval-lofted horn) then the shipped
 pipeline: unique-cell UVs, Cycles high-to-low normal bake, LOD chain,
@@ -26,21 +26,22 @@ witness an API contract. "It rendered without error" is not a check.
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 2500–4500 | 3168 / 3168 / 3168 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2197 / 0.2197 / 0.2197 |
-| Materials | exactly 2 distinct; ≥400 wood, ≥400 metal faces | 2 slots; 1040 / 912 |
+| Base triangles | 4200–4700 | 4448 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2199 |
+| Materials | exactly 2 distinct; ≥400 wood, ≥400 metal faces | 2 slots; 1560 / 1200 |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
 | Outer AABB | (0.621, 0.414, 0.569) m ± 0.015 | (0.6210, 0.4137, 0.5690), zmin 0 |
-| Collider tris | ≤ 280 | 130 |
-| Export | written, size > 0 | 258408 / 258408 / 258400 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Collider tris | ≤ 280 | 118 |
+| Export | written, size > 0 | 358308 / 358300 bytes (4.5.14 / 5.2.1) |
 
 Base triangles dropped from **6616 to 2988** in the quality pass:
 overlapping face boxes and a beveled superellipse horn became one
 slotted slab plus a circular oval loft. Hidden coincident faces were
-the waste.
+the waste. The stump later went from 16 staves to 24 so it no longer
+reads as a polygon, for **4448**.
 
 DECIMATE COLLAPSE triangle counts are **not** identical across series —
 the gate is a ratio band, not an exact count. Bake pixels are
@@ -62,7 +63,7 @@ Recomputed from the generated mesh, not asserted about the script.
 | N-gons | 0 | 0 |
 | Coplanar disjoint face pairs | 0 | 0 |
 | Grounded: `zmin` | within 1e-4 of 0 | 0.0000 |
-| Named supports: 16 staves | each `zmin` ≤ 0.001 | 16, stave_z 0.00000 |
+| Named supports: 24 staves | each `zmin` ≤ 0.001 | 24, stave_z 0.00000 |
 | Body plan | 0.621 m long × 0.260 m high ± 0.05 | 0.6210 × 0.2600 |
 | **Waist form** | corner reach at the pinch ≥ 0.80 (an ellipse is 0.707) | 0.8572 |
 
@@ -120,7 +121,7 @@ plate, with a needle horn.
 
 ### Falsifiers
 
-Each violates one named budget. All seven were run on 4.5.11, 5.1.2 and
+Each violates one named budget. All seven were run on 4.5.14 and
 5.2.1 and returned the same code on each.
 
 | Flag | Budget violated | Exit |

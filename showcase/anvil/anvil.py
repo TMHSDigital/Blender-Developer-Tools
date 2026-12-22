@@ -37,6 +37,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -46,7 +47,7 @@ sys.dont_write_bytecode = True
 import gallery_framing  # noqa: E402
 import gallery_asset_quality  # noqa: E402
 
-N_STAVES = 16
+N_STAVES = 24
 STAVE_THICK = 0.028
 STAVE_SEED = 17
 STAVE_JITTER = 0.08
@@ -117,8 +118,8 @@ BODY_H = 0.260
 BBOX_TOL = 0.015
 OUTER_SIZE = (0.621, 0.414, 0.569)
 
-BASE_TRIS_MIN = 2500
-BASE_TRIS_MAX = 4500
+BASE_TRIS_MIN = 4200
+BASE_TRIS_MAX = 4700
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
@@ -587,9 +588,11 @@ def build_anvil_iron(bm, z_head, float_anvil, bevel_offset, bevel_segments, roun
         (0.20, foot_hx * 0.78, foot_hy * 0.76, 0.0),
         (0.34, foot_hx * 0.60, foot_hy * 0.58, 0.0),
         (0.48, 0.068, 0.040, 0.0),
-        (0.64, 0.082, 0.045, -0.006),
-        (0.82, 0.118, 0.051, -0.014),
-        (1.00, 0.168, hy * 0.97, -0.022),
+        (0.64, 0.078, 0.045, 0.004),
+        (0.82, 0.098, 0.051, 0.012),
+        # Ends where the heel starts to rise. Any longer and the loft's flat
+        # top cap came out under the heel as a loose plate.
+        (1.00, 0.122, hy * 0.97, 0.020),
     )
     body = []
     z_top_ring = z_body0 + 0.002
@@ -774,11 +777,15 @@ def uv_stats(mesh):
         pu = [data[i].uv[0] for i in poly.loop_indices]
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
+    aabbs.sort()
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
+    for i, a in enumerate(aabbs):
         for j in range(i + 1, len(aabbs)):
             b = aabbs[j]
+            if b[0] >= a[2]:
+                break
+            if b[1] >= a[3] or a[1] >= b[3]:
+                continue
             x0 = max(a[0], b[0])
             y0 = max(a[1], b[1])
             x1 = min(a[2], b[2])
@@ -816,10 +823,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1612,13 +1624,17 @@ def render_still(low, _wood, _tex, path, engine):
         ld.energy = energy
         ld.size = size
         ld.color = col
+        # polished steel mirrors the whole rim panel: at full strength the face burns out
+        ld.specular_factor = 0.22 if name == "Rim" else 1.0
         ob = bpy.data.objects.new(name, ld)
         ob.location = loc
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.4), 620.0, 3.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.4, 2.4), 46.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.4), 1054.0, 3.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.4, 2.4), 110.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 70.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.2, 4.0, 3.8), 600.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
     # an off-frame forge: a low warm point to one side, so the steel picks up
     # an orange edge the way an anvil does in a working smithy

@@ -30,9 +30,9 @@ crook, cone clusters and the ground cover. Per-clump and per-tuft variety
 comes from a closed-form hash of indices. No flag draws from the stream,
 so a falsifier changes only what it names.
 
-A needle clump is one closed shell: a brush of 108 long, thin needle
-strands. Its core is a small, dark, flattened cube-sphere (3 × 3 facets a
-side, 0.24 of the pad's radius), tipped up to 14° off level and lumpy.
+A needle clump is one closed shell: a brush of 192 long, thin needle
+strands. Its core is a small, dark, flattened cube-sphere (4 × 4 facets a
+side, 0.18 of the pad's radius), tipped up to 14° off level and lumpy.
 Every core facet is split in two, and each half is drawn out into one
 tapered strand. Each strand is aimed along the core's outward direction
 plus a hashed scatter, so the strands splay through the whole dome instead
@@ -48,7 +48,7 @@ carry a glaucous bloom.
 
 The strands are stylised, not botanical. A real Scots pine needle is
 1–2 mm wide and 40–70 mm long. At that size the crown would need tens of
-thousands of strands, and the triangle budget holds about 12,000. Each
+thousands of strands, and the triangle budget holds about 21,700. Each
 strand here stands for a spray of needles: about 0.4–0.8 m long and a few
 centimetres wide at its base.
 
@@ -87,14 +87,14 @@ export file.
 
 | Axis | Declared | Measured (5.2.1) |
 | --- | --- | --- |
-| Base triangles | 43500–46000 | 45852 |
+| Base triangles | 71000–78000 | 74328 |
 | LOD1 ratio | 0.32–0.62 of base | 0.5000 |
 | LOD2 ratio | 0.10–0.35 of base | 0.2200 |
-| Materials | exactly 6 distinct; face floors bark ≥2850, needle ≥35000, cone ≥950, deadwood ≥250, soil ≥820, stone ≥170 | 6 slots; 3026 / 36612 / 1024 / 274 / 878 / 192 |
+| Materials | exactly 6 distinct; face floors bark ≥2850, needle ≥35000, cone ≥950, deadwood ≥250, soil ≥820, stone ≥170 | 6 slots; 3026 / 65088 / 1024 / 274 / 878 / 192 |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (9.284, 7.932, 7.659) m ± 0.01 | (9.2837, 7.9318, 7.6586), zmin 0 |
+| Outer AABB | (9.490, 7.859, 7.622) m ± 0.01 | (9.4886, 7.8571, 7.6224), zmin 0 |
 | Collider tris (trunk hull) | ≤ 60 | 54 |
-| Export | written, size > 0, removed after measuring | 5703232 / 5703232 / 5703216 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Export | written, size > 0, removed after measuring | 9462068 / 9462052 bytes (4.5.14 / 5.2.1) |
 
 DECIMATE COLLAPSE triangle counts are not identical across Blender
 series, so the LOD gate is a ratio band, not an exact count. Bake pixels
@@ -139,9 +139,9 @@ shell's geometry.
 | Branch seat: for each of the 33 limbs and 7 seated dead members, the base ring's centre distance from the trunk axis at its height, over the trunk surface radius on the same bearing (raycast from the axis) | 0.25–0.75, and 33 limbs and 7 dead members found | 0.4259–0.4656, 33 / 7 |
 | Whorl tiers: limb bases clustered by height (split at 0.18 m) | 8 whorls of 3–5 limbs, each whorl within 0.06 m, gaps between whorls 0.32–0.60 m | 8 whorls `[5, 5, 3, 5, 5, 3, 3, 4]`, spread ≤ 0.0350, gaps 0.4037–0.4479 |
 | Trunk plumb: least-squares lean of the ring centroids from 0.8 m to 5.7 m | ≤ 1.0° | 0.489° |
-| Crown balance: needle-area centroid off the trunk axis at 0.5 m, horizontally (the tip-over check) | ≤ 0.15 m | 0.0466 m (centroid at 4.93 m) |
+| Crown balance: needle-area centroid off the trunk axis at 0.5 m, horizontally (the tip-over check) | ≤ 0.15 m | 0.0450 m (centroid at 4.93 m) |
 | Diameter at breast height (ring nearest 1.3 m above the soil at the axis) | 0.377 m ± 0.020 | 0.3768 |
-| Clump seat: for each clump, the signed depth of its own carrier's deepest vertex inside it (ray-parity inside test; the carrier is the limb, twig or leader tagged with the clump's id in a `Carry` face attribute) | ≥ 0.040 m, and 113 clumps found | 0.0592–0.1366 m, 113 |
+| Clump seat: for each clump, the signed depth of its own carrier's deepest vertex inside it (ray-parity inside test; the carrier is the limb, twig or leader tagged with the clump's id in a `Carry` face attribute) | ≥ 0.040 m, and 113 clumps found | 0.0419–0.1038 m, 113 |
 | Ground cover: each fallen cone and stick's deepest vertex under the soil straight above it | 0.004–0.040 m | cones 0.0095–0.0102, sticks 0.0097–0.0100 |
 | Ground cover: each stone's deepest vertex under the soil (the whole flat bed sits ≥ 0.025 m under) | 0.015–0.120 m | 0.0448–0.0451 |
 | Roots and foot: each root's deepest vertex under the soil, and the trunk foot's depth | roots ≥ 0.030 m, foot ≥ 0.050 m, 9 cover pieces found | roots ≥ 0.0910, foot 0.1175, 9 |

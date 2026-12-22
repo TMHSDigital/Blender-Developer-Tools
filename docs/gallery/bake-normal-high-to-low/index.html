@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A detailed carving baked into an image, so a plate with 900 triangles looks just as rich." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/bake-normal-high-to-low/bake_normal_high_to_low.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/bake-normal-high-to-low/bake_normal_high_to_low.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>A 900-tri collapse-decimated plate receiving a Cycles cage-baked tangent normal map from a 131,072-tri carved rosette</p>
         <details><summary>The details it proves</summary><p>Statistical gates not byte-identity: detail frac 0.7498 / MAD 0.20536 vs flat 0.0000 / 0.00277; --flat-source exits 5; type=NORMAL not bake_type; measured identically on 4.5.14 and 5.2.1</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 5.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/bake-normal-high-to-low/bake_normal_high_to_low.py -- --flat-source</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/bake-normal-high-to-low/bake_normal_high_to_low.py <span>--</span> <span>--flat-source</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

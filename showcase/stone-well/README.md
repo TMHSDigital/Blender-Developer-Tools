@@ -19,29 +19,29 @@ witness an API contract. "It rendered without error" is not a check.
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 8280–9500 | 9380 / 9380 / 9380 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2198 / 0.2198 / 0.2198 |
+| Base triangles | 10000–11300 | 10624 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2199 |
 | Materials | exactly 3 distinct | 3 |
 | Material faces | stone ≥ 3000, wood ≥ 600, metal ≥ 100 | all above |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (1.312, 1.312, 1.761) m ± 0.01 | (1.3120, 1.3120, 1.7606) |
-| Grounded | bbox min Z within 1e-4 of 0 | 0.0000 / 0.0000 / 0.0000 |
+| Outer AABB | (1.312, 1.312, 1.761) m ± 0.01 | (1.3120, 1.3120, 1.7606), zmin 0 |
+| Grounded | bbox min Z within 1e-4 of 0 | 0.0000 |
 | Named supports | all 12 bottom-course stones on the floor within 1e-4 | 12/12, worst 0.000000 |
 | Hygiene | loose V/E, non-manifold, zero-area, doubles @1e-5, n-gons: all 0 | 0 / 0 / 0 on every axis |
-| Z-fighting | coplanar cross-shell face pairs = 0 | 0 / 0 / 0 |
-| Post tenon | each post seats 0.015–0.022 m into the measured coping top | 0.01800 / 0.01800 / 0.01800 |
+| Z-fighting | coplanar cross-shell face pairs = 0 | 0 |
+| Post tenon | each post seats 0.015–0.022 m into the measured coping top | 0.01800 |
 | Post placement | each post within 0.02 rad, in plan, of a roof hip corner recomputed from the mesh | 0.00000 |
 | Bucket clearance | hangs 0.085–0.115 m clear of the measured coping top | 0.10000 |
-| Material-island gap | stone↔wood and metal↔wood min distance ≤ 0.008 m | 0.00000 / 0.00000 / 0.00000 |
-| Collider tris | ≤ 380 | 258 |
-| Export | written, size > 0, removed after measuring | 686472 / 686472 / 686468 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Material-island gap | stone↔wood and metal↔wood min distance ≤ 0.008 m | 0.00000 |
+| Collider tris | ≤ 380 | 264 |
+| Export | written, size > 0, removed after measuring | 783852 / 783844 bytes (4.5.14 / 5.2.1) |
 
 DECIMATE COLLAPSE triangle counts are **not** guaranteed identical across
 series — the gate is a ratio band, not an exact count. This mesh happened
-to match on 4.5.11 / 5.1.2 / 5.2.1. Bake pixels are stochastic; the gate
+to match on 4.5.14 / 5.2.1. Bake pixels are stochastic; the gate
 is `has_data` plus operator `FINISHED`, not byte-identity. Construction
 uses no RNG; the per-piece material tone is drawn from a seeded
 `random.Random(TONE_SEED)`, the same every run. glTF byte size differs by a few hundred bytes across

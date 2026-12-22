@@ -33,6 +33,7 @@ import traceback
 import bmesh
 import bpy
 from mathutils import Euler, Vector
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -66,13 +67,14 @@ SHINGLE_T = 0.016
 N_SHINGLE = 5
 N_PLANK = 6
 HATCH_PLANKS = 2
+HATCH_HALF = 0.23
 LEAN = 0.18
 RAIL_TENON = POST * 0.40
 
 BBOX_TOL = 0.01
 OUTER_SIZE = (1.594, 1.594, 2.973)
-BASE_TRIS_MIN = 6200
-BASE_TRIS_MAX = 8200
+BASE_TRIS_MIN = 7100
+BASE_TRIS_MAX = 8100
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
@@ -400,6 +402,17 @@ def build_tower_mesh(
                 )
             )
 
+        # Wall plates tie the post heads together and carry the eaves. Without
+        # them the roof sat on four bare post tops.
+        plate_z = POST_H - GIRT_H / 2.0 - 0.012
+        for sign in (-1.0, 1.0):
+            wood.extend(
+                add_box(bm, (0.0, sign * HALF, plate_z), (member, section, GIRT_H), WOOD_IDX)
+            )
+            wood.extend(
+                add_box(bm, (sign * HALF, 0.0, plate_z), (section, member, GIRT_H), WOOD_IDX)
+            )
+
         # Deck girts: the platform's bearers, tops at PLAT_Z, tenoned into
         # the posts like the girts below.
         deck_girt_z = PLAT_Z - GIRT_H / 2.0
@@ -413,7 +426,7 @@ def build_tower_mesh(
 
         # Kick sits on the sill, not on the same plane as the sill bottom.
         kick_z = SHOE_H + SILL_H + KICK_H / 2.0
-        kick_span = bay * 0.88
+        kick_span = bay + RAIL_TENON
         wood.extend(
             add_box(
                 bm,
@@ -431,17 +444,16 @@ def build_tower_mesh(
                     WOOD_IDX,
                 )
             )
-        hatch_gap = 0.32
-        kick_half = (bay * 0.92 - hatch_gap) / 2.0
-        for xoff in (-(hatch_gap / 2.0 + kick_half / 2.0), hatch_gap / 2.0 + kick_half / 2.0):
-            wood.extend(
-                add_box(
-                    bm,
-                    (xoff, -HALF + 0.020, kick_z),
-                    (kick_half, POST * 0.55, KICK_H),
-                    WOOD_IDX,
-                )
+        # The front board runs post to post like the other three: the ladder
+        # stands outside it, so nothing needs a gap here.
+        wood.extend(
+            add_box(
+                bm,
+                (0.0, -HALF + 0.020, kick_z),
+                (kick_span, POST * 0.55, KICK_H),
+                WOOD_IDX,
             )
+        )
 
         rise = GIRT_Z - (SHOE_H + SILL_H)
         run = bay
@@ -499,6 +511,21 @@ def build_tower_mesh(
                     WOOD_IDX,
                 )
             )
+        # The two hatch rows are floored on both sides of the opening; left
+        # bare, the platform had no front edge to stand on.
+        wing_x1 = plank_span_x / 2.0
+        wing_x0 = HATCH_HALF + 0.024
+        for i in range(HATCH_PLANKS):
+            y = y0 + i * plank_w
+            for xsign in (-1.0, 1.0):
+                wood.extend(
+                    add_box(
+                        bm,
+                        (xsign * 0.5 * (wing_x0 + wing_x1), y, PLAT_Z + PLANK_T / 2.0 - 0.001 * (i + 1)),
+                        (wing_x1 - wing_x0, plank_w * 0.90, PLANK_T),
+                        WOOD_IDX,
+                    )
+                )
         # Joists run front girt to back girt, both ends inside a girt; tops
         # 2 mm under PLAT_Z so they are not coplanar with the girt tops.
         if short_joists:
@@ -527,7 +554,7 @@ def build_tower_mesh(
             wood.extend(
                 add_box(
                     bm,
-                    (xsign * 0.23, 0.5 * (hatch_y1 - HALF), PLAT_Z + PLANK_T / 2.0),
+                    (xsign * HATCH_HALF, 0.5 * (hatch_y1 - HALF), PLAT_Z + PLANK_T / 2.0),
                     (0.040, hatch_y1 + HALF, PLANK_T),
                     WOOD_IDX,
                 )
@@ -866,11 +893,15 @@ def uv_stats(mesh):
         pu = [data[i].uv[0] for i in poly.loop_indices]
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
+    aabbs.sort()
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
+    for i, a in enumerate(aabbs):
         for j in range(i + 1, len(aabbs)):
             b = aabbs[j]
+            if b[0] >= a[2]:
+                break
+            if b[1] >= a[3] or a[1] >= b[3]:
+                continue
             x0 = max(a[0], b[0])
             y0 = max(a[1], b[1])
             x1 = min(a[2], b[2])
@@ -919,10 +950,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1010,7 +1046,7 @@ def joint_audit(me):
             posts.append(a)
             continue
         if (
-            cz > PLAT_Z
+            PLAT_Z < cz < POST_H - GIRT_H
             and dx > HALF
             and dy < POST
             and abs(cy - HALF) < POST
@@ -1023,7 +1059,7 @@ def joint_audit(me):
         a = shell_aabb(me, group)
         cx = 0.5 * (a[0] + a[3])
         cz = 0.5 * (a[2] + a[5])
-        if cz > PLAT_Z and (a[4] - a[1]) > HALF * 0.5 and (a[3] - a[0]) < POST and abs(abs(cx) - HALF) < POST:
+        if PLAT_Z < cz < POST_H - GIRT_H and (a[4] - a[1]) > HALF * 0.5 and (a[3] - a[0]) < POST and abs(abs(cx) - HALF) < POST:
             side_rails.append(a)
     side_ends = []
     for r in side_rails:
@@ -1550,13 +1586,17 @@ def render_still(low, wood, tex, path, engine):
         ld.energy = energy
         ld.size = size
         ld.color = col
+        # the rim edges the shape; its mirror image reads as a white patch
+        ld.specular_factor = 0.0 if name == "Rim" else 1.0
         ob = bpy.data.objects.new(name, ld)
         ob.location = loc
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.8), 680.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 48.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.8), 1156.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.6, 2.6), 115.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.4, 4.2, 4.1), 640.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     bb = world_bbox(low)

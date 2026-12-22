@@ -37,6 +37,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -61,8 +62,8 @@ STONE_R_JITTER = 0.012
 STONE_BULGE = 0.14
 STONE_WOBBLE = 0.05
 STONE_DOME = 0.020
-END_PINCH = 0.62
-STONE_CHAMFER = 0.28
+END_PINCH = 0.46
+STONE_CHAMFER = 0.62
 STONE_VARY_MIN = 0.006
 GAP_ANG = 0.004
 N_COBBLES = 12
@@ -95,8 +96,8 @@ RING_H = 0.176
 BBOX_TOL = 0.015
 OUTER_SIZE = (0.807, 0.808, 0.404)
 
-BASE_TRIS_MIN = 1400
-BASE_TRIS_MAX = 3600
+BASE_TRIS_MIN = 9800
+BASE_TRIS_MAX = 11000
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
@@ -189,10 +190,14 @@ def add_stone(bm, a0, a1, z0, z1, rng, crown, stations, mat_idx):
         hi = cr + hw * (1.0 + STONE_WOBBLE * math.sin(phase + 3.0 * math.pi * t))
         zt = z0 + (top - z0) * (0.80 + 0.20 * sw)
         c = STONE_CHAMFER * min(hi - lo, zt - z0) * 0.5
-        section = (
-            (lo + c, z0), (hi - c, z0), (hi, z0 + c), (hi, zt - c),
-            (hi - c, zt), (lo + c, zt), (lo, zt - c), (lo, z0 + c),
-        )
+        # each corner is a quarter round in three steps, so the stone reads
+        # as river-worn; the bed and the crown keep a flat for the next course
+        section = []
+        for cx, cz, q in ((hi - c, z0 + c, 3), (hi - c, zt - c, 0),
+                          (lo + c, zt - c, 1), (lo + c, z0 + c, 2)):
+            for m in range(4):
+                a = 0.5 * math.pi * (q + m / 3.0)
+                section.append((cx + c * math.cos(a), cz + c * math.sin(a)))
         ca, sa = math.cos(ang), math.sin(ang)
         rings.append([bm.verts.new((r * ca, r * sa, z)) for r, z in section])
     n = len(rings[0])
@@ -329,7 +334,7 @@ def build_campfire_mesh(
             def uniform(self, a, b):
                 return b
 
-        stations = 3 + bevel_segments
+        stations = 9 + bevel_segments
         for row in range(N_ROWS):
             z0 = z_ground + row * STONE_H + (extra if row else 0.0)
             z1 = z0 + STONE_H
@@ -429,7 +434,7 @@ def build_campfire_mesh(
         pack_uvs(bm)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
         for face in bm.faces:
-            face.smooth = face.material_index == WOOD_IDX
+            face.smooth = face.material_index != ASH_IDX
         for edge in bm.edges:
             mats = {f.material_index for f in edge.link_faces}
             if WOOD_IDX in mats and STONE_IDX not in mats and ASH_IDX not in mats:
@@ -437,12 +442,17 @@ def build_campfire_mesh(
                 if edge.is_manifold and len(edge.link_faces) == 2:
                     if edge.calc_face_angle() > math.radians(38.0):
                         edge.smooth = False
+            elif mats == {STONE_IDX}:
+                # cobbles keep their broken edges, the ring stones are round
+                edge.smooth = not (
+                    len(edge.link_faces) == 2 and edge.calc_face_angle() > math.radians(50.0)
+                )
             else:
                 edge.smooth = False
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         me.update()
-        me.polygons.foreach_set("use_smooth", [poly.material_index == WOOD_IDX for poly in me.polygons])
+        me.polygons.foreach_set("use_smooth", [poly.material_index != ASH_IDX for poly in me.polygons])
     finally:
         bm.free()
     obj = bpy.data.objects.new(name, me)
@@ -522,11 +532,15 @@ def uv_stats(mesh):
         pu = [data[i].uv[0] for i in poly.loop_indices]
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
+    aabbs.sort()
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
+    for i, a in enumerate(aabbs):
         for j in range(i + 1, len(aabbs)):
             b = aabbs[j]
+            if b[0] >= a[2]:
+                break
+            if b[1] >= a[3] or a[1] >= b[3]:
+                continue
             x0 = max(a[0], b[0])
             y0 = max(a[1], b[1])
             x1 = min(a[2], b[2])
@@ -564,10 +578,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1430,8 +1449,10 @@ def render_still(low, _stone, _tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.8), 640.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 40.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.8), 1088.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.6, 2.6), 96.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.4, 4.2, 4.1), 640.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
     # the fire itself: a warm, shadow-soft point in the ember bed that lights
     # the tripod's inner faces and the soot-dark inner ring (render only)

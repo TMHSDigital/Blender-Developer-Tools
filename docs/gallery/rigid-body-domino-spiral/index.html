@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="132 dominoes in a spiral, knocked over by a ball in a real physics simulation." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python examples/rigid-body-domino-spiral/rigid_body_domino_spiral.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> examples/rigid-body-domino-spiral/rigid_body_domino_spiral.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
         <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
       </section>
       <section>
@@ -61,7 +61,7 @@
         <p>132 dominoes on a spiral, knocked over by a ball in a headless rigid-body simulation and read back frame by frame through the depsgraph.</p>
         <details><summary>The details it proves</summary><p>All 132 dominoes fall, in order and at a steady speed. The traps are silent: one frame_set to the last frame simulates nothing (--jump), the point cache stops at frame 250 (--default-cache, 69 left standing), and a BOX shape is centred on the object origin, not the mesh (--offset-table).</p></details>
         <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
-        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/rigid-body-domino-spiral/rigid_body_domino_spiral.py -- --offset-table</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+        <div class="runbox"><pre id="falsifyCmd">blender <span>--background</span> <span>--python</span> examples/rigid-body-domino-spiral/rigid_body_domino_spiral.py <span>--</span> <span>--offset-table</span></pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
       </section>
       <section>
         <h2>More like this</h2>

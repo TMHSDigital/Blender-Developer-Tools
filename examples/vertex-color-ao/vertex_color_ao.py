@@ -418,6 +418,7 @@ COPING_Z0, COPING_Z1 = 0.560, 0.646
 COPING_R = 0.925
 POST_Y = 0.790
 POST_TOP = 1.36
+POST_Z0 = 0.62             # stands on the coping, not through the wall
 DRUM_Z = 1.030
 
 
@@ -481,8 +482,23 @@ def build_well_meshes():
     bore = Part()
     # the sleeve stops at z == 0 so the asset rests on the ground plane; an
     # earlier revision ran it to -0.02 and the hygiene check caught it
-    bore.group("Bore", lambda bm: _prism(bm, 26, SHAFT_R - 0.028, 0.298,
-                                         (0.0, 0.0, 0.298), cuts=3))
+    # An open tube with a water disc low inside it. A closed prism put a flat
+    # lid level with the coping, so the shaft had no depth to occlude.
+    def sleeve(t):
+        n = 32
+        ro, ri, top = SHAFT_R - 0.004, SHAFT_R - 0.034, 0.596
+        rows = []
+        for r, z in ((ro, 0.0), (ro, top), (ri, top), (ri, 0.40), (ri, 0.20), (ri, 0.0)):
+            rows.append([t.verts.new((math.cos(2.0 * math.pi * i / n) * r,
+                                      math.sin(2.0 * math.pi * i / n) * r, z))
+                         for i in range(n)])
+        for a, b in zip(rows, rows[1:] + rows[:1]):
+            for i in range(n):
+                j = (i + 1) % n
+                t.faces.new((a[i], a[j], b[j], b[i]))
+    bore.group("Bore", lambda bm: _emit(bm, sleeve, cuts=1))
+    bore.group("Water", lambda bm: _prism(bm, 32, SHAFT_R - 0.036, 0.09,
+                                          (0.0, 0.0, 0.09), cuts=1))
     meshes["Bore"] = bore.finish("Well.Stone.Bore")
 
     # ground apron: flagstones the well sits on, so the base has a floor to
@@ -508,10 +524,10 @@ def build_well_meshes():
     for side, sy in (("L", 1.0), ("R", -1.0)):
         fr = Part()
         fr.group("Timber", lambda bm, s=sy: _box(
-            bm, (0.12, 0.12, POST_TOP - 0.30),
-            (0.0, s * POST_Y, 0.30 + (POST_TOP - 0.30) / 2), bevel=0.012, cuts=3))
+            bm, (0.12, 0.12, POST_TOP - POST_Z0),
+            (0.0, s * POST_Y, POST_Z0 + (POST_TOP - POST_Z0) / 2), bevel=0.012, cuts=3))
         fr.group("Iron", lambda bm, s=sy: _box(
-            bm, (0.16, 0.16, 0.040), (0.0, s * POST_Y, 0.70), bevel=0.006))
+            bm, (0.17, 0.17, 0.050), (0.0, s * POST_Y, COPING_Z1 + 0.018), bevel=0.006))
         fr.group("Brace", lambda bm, s=sy: _box(
             bm, (0.08, 0.08, 0.42), (0.0, s * (POST_Y - 0.15), 0.90), bevel=0.010,
             rot=Matrix.Rotation(math.radians(22.0) * s, 3, "X")))
@@ -555,16 +571,47 @@ def build_well_meshes():
     meshes["Windlass"] = wl.finish("Well.Stone.Windlass")
 
     bk = Part()
-    bk.group("Rope", lambda bm: _prism(bm, 7, 0.020, 0.105,
-                                       (0.10, -0.20, DRUM_Z - 0.020), cuts=2))
-    bk.group("Stave", lambda bm: _prism(bm, 16, 0.150, 0.130,
-                                        (0.10, -0.20, 0.845), taper=0.86, cuts=2))
+    bk.group("Rope", lambda bm: _prism(bm, 10, 0.011, 0.070,
+                                       (0.088, -0.20, 0.965), cuts=1))
+    # rope wound on the drum: a lay of touching turns either side of the drop
+    def turns(bm):
+        for k in range(7):
+            _prism(bm, 20, 0.099, 0.0105, (0.0, -0.20 + (k - 3) * 0.021, DRUM_Z),
+                   rot=rotY)
+    bk.group("Rope", turns)
+    # An open pail: outer wall, rim, inner wall and a floor. A solid prism here
+    # read as a wooden plug hanging on a wire.
+    def pail(t):
+        n = 24
+        rows = []
+        for r, z in ((0.126, 0.565), (0.146, 0.815), (0.130, 0.815), (0.113, 0.590)):
+            rows.append([t.verts.new((0.088 + math.cos(2.0 * math.pi * i / n) * r,
+                                      -0.20 + math.sin(2.0 * math.pi * i / n) * r, z))
+                         for i in range(n)])
+        for a, b in zip(rows, rows[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                t.faces.new((a[i], a[j], b[j], b[i]))
+        for ring, z, up in ((rows[0], 0.565, False), (rows[3], 0.590, True)):
+            hub = t.verts.new((0.088, -0.20, z))
+            for i in range(n):
+                j = (i + 1) % n
+                t.faces.new((hub, ring[i], ring[j]) if up else (hub, ring[j], ring[i]))
+    bk.group("Stave", lambda bm: _emit(bm, pail, cuts=1))
     def bands(bm):
-        for z in (0.740, 0.953):
-            _prism(bm, 16, 0.158, 0.016, (0.10, -0.20, z))
+        for z in (0.605, 0.775):
+            _prism(bm, 24, 0.137 + 0.143 * (z - 0.565) * 0.5, 0.012, (0.088, -0.20, z))
     bk.group("Iron", bands)
-    bk.group("Iron", lambda bm: _box(bm, (0.30, 0.022, 0.022),
-                                     (0.10, -0.20, 0.983), bevel=0.005))
+    # the bail: a bent rod from ear to ear, up to the end of the rope
+    def bail(bm):
+        n = 14
+        pts = [Vector((0.088, -0.20 + 0.150 * math.cos(math.pi * i / n),
+                       0.780 + 0.125 * math.sin(math.pi * i / n))) for i in range(n + 1)]
+        for a, b in zip(pts, pts[1:]):
+            d = b - a
+            _prism(bm, 8, 0.008, d.length / 2 + 0.002, tuple((a + b) / 2),
+                   rot=Vector((0.0, 0.0, 1.0)).rotation_difference(d.normalized()).to_matrix())
+    bk.group("Iron", bail)
     meshes["Bucket"] = bk.finish("Well.Stone.Bucket")
     return meshes
 
@@ -886,7 +933,8 @@ def make_ao_material(name, rgb, rough, metallic=0.0, ao_strength=1.0,
 SLOT_MATS = {
     "Stone":   ((0.150, 0.136, 0.114), 0.86, 0.0, "stone"),
     "Coping":  ((0.188, 0.170, 0.142), 0.80, 0.0, "stone"),
-    "Bore":    ((0.040, 0.036, 0.032), 0.92, 0.0, None),
+    "Bore":    ((0.115, 0.105, 0.092), 0.92, 0.0, None),
+    "Water":   ((0.010, 0.016, 0.018), 0.08, 0.0, None),
     "Flag":    ((0.112, 0.104, 0.092), 0.89, 0.0, "stone"),
     "Timber":  ((0.210, 0.110, 0.042), 0.70, 0.0, "wood"),
     "Brace":   ((0.170, 0.090, 0.036), 0.72, 0.0, "wood"),

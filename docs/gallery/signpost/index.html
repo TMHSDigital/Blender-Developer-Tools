@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="A wooden crossroads signpost with three painted finger boards." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <link rel="stylesheet" href="../gallery.css?v=6626d4d718" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -53,7 +53,7 @@
       <section>
         <h2>Run it yourself</h2>
         <p>From a copy of the repository, with Blender installed. No window opens.</p>
-        <div class="runbox"><pre id="runCmd">blender --background --python showcase/signpost/signpost.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <div class="runbox"><pre id="runCmd">blender <span>--background</span> <span>--python</span> showcase/signpost/signpost.py <span>--</span></pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
       </section>
       <section>
         <h2>What the script checks</h2>
@@ -79,7 +79,7 @@
 <p>DECIMATE COLLAPSE triangle counts are <strong>not</strong> identical across series — 5.2.1 is leaner on LOD1 and LOD2. The gate is a ratio band, not an exact count. Bake pixels are stochastic; the gate is <code>has_data</code> plus operator <code>FINISHED</code>, not byte-identity. Construction is closed-form; the only RNG is the seeded per-piece wood tone. Bevel inputs are sorted by edge index, so the face order is the same on every run. Export byte counts differ on 5.2.1 (glTF serializer), not a gated axis.</p>
 <h3 id="surface-and-stage">Surface and stage<a class="anchor" href="#surface-and-stage" aria-label="Link to this section">#</a></h3>
 <p>The quality pass found no geometric defect: the boards, straps, bands and shoe seat as their budgets say. The defects were surface. The finger boards were flat pale yellow; they are now cream paint worn through to the wood by a noise mask, a shade apart per board. The iron read as chrome (metallic 1.0, roughness 0.38) and is now rusted. The post has its own tone and grain. The stage grid grew from 14 to 60 m, because the wall&#x27;s left edge showed in the corner of the hero. The temp <code>.glb</code> is removed after its size is measured. With no new geometric defect, there is no new budget.</p>
-<p>The second pass added a third finger (FORD, 0.46 m, pointing back the way of the first, below the other two) so the post reads as a crossroads, and painted each board&#x27;s destination and distance on its front face. The lettering is surface: a 5×7 bitmap font painted into a small image covering the boards in object space, cubic-filtered and thresholded so the pixel glyphs round into brush strokes, masked to the front (−Y) faces and worn through with the paint. The third board moved the budgets it should: base triangles 376 → 432 (inside the declared 320–480), metal faces 108 → 126 for its collar, board faces 22 → 33, collider 52 → 56 tris, and <code>boards</code> in the joint audit 2 → 3. The outer AABB is unchanged: the new board is shorter than both the others and sits between existing bands. Every falsifier still exits its code.</p>
+<p>The second pass added a third finger (FORD, 0.46 m, pointing back the way of the first, below the other two) so the post reads as a crossroads, and painted each board&#x27;s destination and distance on its front face. The lettering is surface: each letter is drawn as round-ended pen strokes into an image covering the boards in object space, cubic-filtered, masked to the front (−Y) faces and worn through with the paint. The third board moved the budgets it should: base triangles 376 → 432 (inside the declared 320–480), metal faces 108 → 126 for its collar, board faces 22 → 33, collider 52 → 56 tris, and <code>boards</code> in the joint audit 2 → 3. The outer AABB is unchanged: the new board is shorter than both the others and sits between existing bands. Every falsifier still exits its code.</p>
 <h3 id="hygiene">Hygiene<a class="anchor" href="#hygiene" aria-label="Link to this section">#</a></h3>
 <p>Recomputed from the generated mesh, not asserted about the script.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Axis</th><th scope="col">Declared</th><th scope="col">Measured (all three)</th></tr></thead><tbody><tr><td>Non-manifold edges</td><td>0</td><td>0</td></tr><tr><td>Loose verts / edges</td><td>0 / 0</td><td>0 / 0</td></tr><tr><td>Doubles merged at 1e-5</td><td>0</td><td>0</td></tr><tr><td>Zero-area faces</td><td>0</td><td>0</td></tr><tr><td>N-gons</td><td>0</td><td>0</td></tr><tr><td>Coplanar cross-shell face pairs</td><td>0</td><td>0</td></tr><tr><td>Grounded: <code>zmin</code></td><td>within 1e-4 of 0</td><td>0.0000</td></tr><tr><td>Named shoe plates</td><td>≥1, each <code>zmin</code> ≤ 0.002</td><td>4, 0.00000</td></tr></tbody></table></div>

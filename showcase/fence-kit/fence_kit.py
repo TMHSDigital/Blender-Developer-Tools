@@ -1348,8 +1348,8 @@ def render_still(low, wood, tex, path, engine):
     try:
         bmesh.ops.create_cube(bm, size=1.0)
         for v in bm.verts:
-            v.co.x *= TILE * 3 + 0.9
-            v.co.y *= 0.78
+            v.co.x *= TILE * 3 + 0.34
+            v.co.y *= 0.62
             v.co.z = (v.co.z + 0.5) * 0.02 - 0.019
         bmesh.ops.bevel(bm, geom=sorted(bm.edges, key=lambda e: e.index), offset=0.012,
                         segments=2, affect="EDGES", profile=0.5, clamp_overlap=True)
@@ -1363,7 +1363,11 @@ def render_still(low, wood, tex, path, engine):
     pnt = pmat.node_tree
     pb = pnt.nodes["Principled BSDF"]
     pnoise = pnt.nodes.new("ShaderNodeTexNoise")
-    pnoise.inputs["Scale"].default_value = 9.0
+    pnoise.inputs["Scale"].default_value = 7.0
+    # object space: the default generated coordinates stretch with the strip
+    # and drew the earth as planks
+    pcoord = pnt.nodes.new("ShaderNodeTexCoord")
+    pnt.links.new(pcoord.outputs["Object"], pnoise.inputs["Vector"])
     pnoise.inputs["Detail"].default_value = 8.0
     pramp = pnt.nodes.new("ShaderNodeValToRGB")
     pramp.color_ramp.elements[0].position = 0.35
@@ -1421,8 +1425,10 @@ def render_still(low, wood, tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.8), 680.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 48.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.8), 1156.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.6, 2.6), 115.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.4, 4.2, 4.1), 640.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     cam_data = bpy.data.cameras.new("Cam")

@@ -2097,11 +2097,13 @@ def render_still(low, path, engine):
 
     # The house rig scaled to a 4.5 m clump: warm key upper left, cool fill low
     # right, cool rim behind, warm wedge pooled on the back wall.
-    light("Key", (-5.5, -7.0, 5.0), 720.0, 3.5, (1.0, 0.93, 0.83), spread=75.0)
+    light("Key", (-5.5, -7.0, 5.0), 900.0, 3.5, (1.0, 0.93, 0.83), spread=75.0)
     light("Fill", (8.0, -5.0, -0.5), 70.0, 8.0, (0.72, 0.82, 1.0))
-    light("Rim", (-2.5, 3.2, 3.5), 400.0, 3.0, (0.62, 0.78, 1.0))
-    light("Wedge", (6.0, 2.2, -0.2), 560.0, 3.5, (1.0, 0.70, 0.45),
-          target=(centre.x + 5.0, centre.y + WALL_Y, 1.0))
+    light("Rim", (-2.5, 1.7, 3.5), 400.0, 2.0, (0.62, 0.78, 1.0), spread=80.0)
+    # the wedge faces the wall square on: tilted, the plane of the panel cuts
+    # the wall and leaves a hard edge between lit and dark
+    light("Wedge", (2.6, 0.9, 0.4), 560.0, 3.0, (1.0, 0.70, 0.45),
+          target=centre + Vector((2.6, WALL_Y, 0.4)))
 
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.lens = 50.0

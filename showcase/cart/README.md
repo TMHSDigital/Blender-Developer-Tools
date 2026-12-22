@@ -28,17 +28,17 @@ witness an API contract. "It rendered without error" is not a check.
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 5160–5410 | 5284 / 5284 / 5284 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2199 / 0.2199 / 0.2146 |
-| Materials | exactly 2 distinct, metal ≥ 800, wood ≥ 1200 faces | 2 slots; 1196 metal, 1694 wood |
+| Base triangles | 7300–8300 | 7812 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2199 |
+| Materials | exactly 2 distinct, metal ≥ 800, wood ≥ 1200 faces | 2 slots; 1964 metal, 2206 wood |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (1.580, 0.842, 0.640) m ± 0.01 | (1.5800, 0.8420, 0.6400) |
-| Collider tris | ≤ 360 | 164 |
-| Bake texels | smallest UV cell ≥ 12 px at the baked resolution | 17.45 px at 1024 px |
-| Export | written, size > 0, removed after measuring | 402904 / 402904 / 402900 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Outer AABB | (1.580, 0.842, 0.640) m ± 0.01 | (1.5800, 0.8420, 0.6400), zmin 0 |
+| Collider tris | ≤ 360 | 244 |
+| Bake texels | smallest UV cell ≥ 12 px at the baked resolution | 14.49 px at 1024 px |
+| Export | written, size > 0, removed after measuring | 588544 / 588536 bytes (4.5.14 / 5.2.1) |
 
 ### Hygiene, supports and joints
 
@@ -53,7 +53,7 @@ each.
 | Named supports | 2 legs found; each tyre and leg zmin within 1e-4 of the floor | 2 legs; all four 0.000000 |
 | Material-island gap | metal↔wood min distance ≤ 0.008 m | 0.00023 |
 | Wall boards | 2 boards per side wall, seams 0.0015–0.005 m | (2, 2), seams 0.00300 |
-| Tyre seat | 0.0030–0.0055 m interference, per angular station | [0.00400, 0.00400] over 48 stations |
+| Tyre seat | 0.0030–0.0055 m interference, per angular station | [0.00400, 0.00400] over 96 stations |
 | One assembly | the shells' BVH-overlap graph is 1 component | 1 component, 59 shells |
 | Wheel mirror | the two wheels match in X, Z and extent within 5e-5 m | 0.00000 mm |
 | Edge treatment | manifold edges within 5° of 90° = 0 | 0 wood, 0 iron |

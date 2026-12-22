@@ -32,6 +32,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 _REPO = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir)
@@ -55,12 +56,15 @@ FOOT_NEST = 0.012
 LID_T = 0.028
 N_FRONT = 5
 N_SIDE = 4
-N_LID = 5
 BAND_W = 0.042
 BAND_T = 0.010
-VAULT_R = 0.50
+# A 0.30 m radius over the 0.46 m depth gives the lid a 0.11 m rise: a barrel
+# lid. The old 0.50 m radius rose 5 cm and read as a bent board.
+VAULT_R = 0.30
+# Arched boards that close the lid's two ends.
+CHEEK_T = 0.022
 HINGE_R = 0.011
-LID_ANGLE = math.radians(-38.0)
+LID_ANGLE = math.radians(-58.0)
 BRACKET = 0.050
 IRON_T = 0.012
 BBOX_TOL = 0.015
@@ -68,17 +72,17 @@ BODY_W = OUTER_W
 BODY_D = OUTER_D
 BODY_W_TOL = 0.04
 BODY_D_TOL = 0.04
-OUTER_SIZE = (0.764, 0.524, 0.696)
+OUTER_SIZE = (0.764, 0.542, 0.810)
 
-BASE_TRIS_MIN = 3600
-BASE_TRIS_MAX = 4500
+BASE_TRIS_MIN = 27000
+BASE_TRIS_MAX = 32500
 LOD1_RATIO_MIN = 0.32
 LOD1_RATIO_MAX = 0.62
 LOD2_RATIO_MIN = 0.10
 LOD2_RATIO_MAX = 0.35
 LOD1_TARGET = 0.50
 LOD2_TARGET = 0.22
-MATERIAL_COUNT = 2
+MATERIAL_COUNT = 3
 UV_EPS = 1e-4
 UV_OVERLAP_MAX = 1e-5
 COLLIDER_TRIS_MAX = 200
@@ -98,6 +102,17 @@ BAND_SEAT = 0.008
 
 WOOD_IDX = 0
 METAL_IDX = 1
+GOLD_IDX = 2
+
+# The hoard: a lumpy bed of gold up to FILL_H above the chest floor, with
+# loose coins lying at seeded tilts on it.
+FILL_H = 0.165
+HEAP = 0.050
+N_COINS = 250
+COIN_R = 0.021
+COIN_T = 0.0036
+COIN_SEGS = 12
+COIN_SEED = 7
 
 # Lid bands are arc slabs on the lid's own vault: inner radius a named bite
 # inside the lid's outer surface, outer radius BAND_T beyond that, over
@@ -176,6 +191,89 @@ def add_arc_slab(bm, cz, a0, a1, r_in, r_out, x0, x1, n, mat_idx):
     face((rin[0], rout[0], lout[0], lin[0]))
     face((rin[-1], lin[-1], lout[-1], rout[-1]))
     return verts
+
+
+def add_lid_cheek(bm, cz, a0, a1, r, z_base, x0, x1, n, mat_idx):
+    """The arched end of a barrel lid: the vault's own segment, chord down."""
+    rims = []
+    for x in (x0, x1):
+        arc = [
+            bm.verts.new((x, r * math.sin(a0 + (a1 - a0) * i / n),
+                          cz + r * math.cos(a0 + (a1 - a0) * i / n)))
+            for i in range(n + 1)
+        ]
+        rims.append((arc, bm.verts.new((x, 0.0, z_base))))
+    (a, ha), (b, hb) = rims
+    faces = []
+    for i in range(n):
+        faces.append((ha, a[i], a[i + 1]))
+        faces.append((hb, b[i + 1], b[i]))
+        faces.append((a[i], b[i], b[i + 1], a[i + 1]))
+    faces.append((ha, hb, b[0], a[0]))
+    faces.append((hb, ha, a[-1], b[-1]))
+    for vs in faces:
+        bm.faces.new(vs).material_index = mat_idx
+    return a + b + [ha, hb]
+
+
+def heap_height(x, y, hx, hy, bumps):
+    """Top of the gold bed: high in the middle, lumpy, low at the walls."""
+    dome = max(0.0, 1.0 - (x / hx) ** 2) * max(0.0, 1.0 - (y / hy) ** 2)
+    lumps = sum(h * math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2.0 * w * w)) for bx, by, h, w in bumps)
+    return FILL_H + HEAP * dome + lumps * min(1.0, 3.0 * dome)
+
+
+def add_hoard(bm, floor_z, hx, hy):
+    """The gold bed (one closed shell) and the loose coins on it."""
+    rng = random.Random(COIN_SEED)
+    bumps = [
+        (rng.uniform(-hx, hx), rng.uniform(-hy, hy), rng.uniform(-0.014, 0.020), rng.uniform(0.035, 0.07))
+        for _ in range(16)
+    ]
+    nx, ny = 26, 15
+    xs = [-hx + 2.0 * hx * i / nx for i in range(nx + 1)]
+    ys = [-hy + 2.0 * hy * j / ny for j in range(ny + 1)]
+    top = [[bm.verts.new((x, y, floor_z + heap_height(x, y, hx, hy, bumps))) for y in ys] for x in xs]
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1])).material_index = GOLD_IDX
+    rim = [top[i][0] for i in range(nx)] + [top[nx][j] for j in range(ny)]
+    rim += [top[i][ny] for i in range(nx, 0, -1)] + [top[0][j] for j in range(ny, 0, -1)]
+    low = [bm.verts.new((v.co.x, v.co.y, floor_z + 0.004)) for v in rim]
+    hub = bm.verts.new((0.0, 0.0, floor_z + 0.004))
+    for k in range(len(rim)):
+        m = (k + 1) % len(rim)
+        bm.faces.new((rim[k], low[k], low[m], rim[m])).material_index = GOLD_IDX
+        bm.faces.new((low[k], hub, low[m])).material_index = GOLD_IDX
+    for _ in range(N_COINS):
+        x = rng.uniform(-1.0, 1.0) * (hx - COIN_R)
+        y = rng.uniform(-1.0, 1.0) * (hy - COIN_R)
+        e = 0.004
+        slope = Vector((
+            heap_height(x - e, y, hx, hy, bumps) - heap_height(x + e, y, hx, hy, bumps),
+            heap_height(x, y - e, hx, hy, bumps) - heap_height(x, y + e, hx, hy, bumps),
+            2.0 * e,
+        )).normalized()
+        nrm = (slope + Vector((rng.uniform(-0.42, 0.42), rng.uniform(-0.42, 0.42), 0.0))).normalized()
+        rot = nrm.to_track_quat("Z", "Y").to_matrix()
+        c = Vector((x, y, floor_z + heap_height(x, y, hx, hy, bumps) + rng.uniform(0.001, 0.007)))
+        rings = []
+        # a raised rim and a sunk field on the upper face, as a struck coin
+        # has; the under face is never seen and stays flat
+        for r, z in ((COIN_R, -0.5), (COIN_R, 0.5), (COIN_R * 0.86, 0.5), (COIN_R * 0.82, 0.32)):
+            rings.append([
+                bm.verts.new(c + rot @ Vector((r * math.cos(2.0 * math.pi * k / COIN_SEGS),
+                                               r * math.sin(2.0 * math.pi * k / COIN_SEGS), z * COIN_T)))
+                for k in range(COIN_SEGS)
+            ])
+        for a, b in zip(rings, rings[1:]):
+            for k in range(COIN_SEGS):
+                m = (k + 1) % COIN_SEGS
+                bm.faces.new((a[k], a[m], b[m], b[k])).material_index = GOLD_IDX
+        for ring, z in ((rings[0], -0.5), (rings[-1], 0.32)):
+            mid = bm.verts.new(c + nrm * (z * COIN_T))
+            for k in range(COIN_SEGS):
+                bm.faces.new((mid, ring[k], ring[(k + 1) % COIN_SEGS])).material_index = GOLD_IDX
 
 
 def pack_uvs(bm, margin=0.08):
@@ -414,14 +512,32 @@ def build_chest_mesh(
         cz = body_top - math.sqrt(max(VAULT_R * VAULT_R - hy * hy, 1e-6))
         a_front = math.atan2(-hy, body_top - cz)
         a_back = math.atan2(hy, body_top - cz)
-        lid_wood.extend(
-            add_arc_slab(
-                bm, cz, a_front, a_back,
-                VAULT_R, VAULT_R + LID_T,
-                -hx + 0.008, hx - 0.008,
-                LID_SEGS, WOOD_IDX,
+        # Staves two segments wide with a hairline joint, so the lid reads as
+        # coopered boards; every other stave sits 1 mm proud.
+        n_stave = LID_SEGS // 2
+        for k in range(n_stave):
+            da = (a_back - a_front) / n_stave
+            proud = 0.001 * (k % 2)
+            lid_wood.extend(
+                add_arc_slab(
+                    bm, cz,
+                    a_front + da * k + (0.004 if k else 0.0),
+                    a_front + da * (k + 1) - (0.004 if k < n_stave - 1 else 0.0),
+                    VAULT_R, VAULT_R + LID_T - proud,
+                    -hx + 0.008, hx - 0.008,
+                    2, WOOD_IDX,
+                )
             )
-        )
+        for sxn in (-1.0, 1.0):
+            x_out = sxn * (hx - 0.014)
+            x_in = x_out - sxn * CHEEK_T
+            lid_wood.extend(
+                add_lid_cheek(
+                    bm, cz, a_front + 0.02, a_back - 0.02, VAULT_R + 0.004,
+                    body_top + 0.004, min(x_in, x_out), max(x_in, x_out),
+                    LID_SEGS, WOOD_IDX,
+                )
+            )
 
         # Each lid band is one arc slab on the lid's vault. It used to be
         # eight boxes rotated about X by +t, but at angle t the arc's tangent
@@ -496,9 +612,19 @@ def build_chest_mesh(
             for v in knuckle_verts:
                 v.co.z += 0.08
 
-        bevel_verts = wood + knuckle_verts
+        bevel_verts = wood + lid_wood
         if bevel_offset > 0.0:
-            edges = list({e for v in bevel_verts for e in v.link_edges})
+            # Corners only: a stave's two segments meet at a few degrees, and
+            # that crease is the vault, not an edge.
+            bm.normal_update()
+            bm.edges.index_update()
+            edges = sorted(
+                {
+                    e for v in bevel_verts for e in v.link_edges
+                    if len(e.link_faces) == 2 and e.calc_face_angle() > math.radians(30.0)
+                },
+                key=lambda e: e.index,
+            )
             bmesh.ops.bevel(
                 bm,
                 geom=edges,
@@ -518,6 +644,8 @@ def build_chest_mesh(
                 continue
             for f in v.link_faces:
                 f.material_index = METAL_IDX
+
+        add_hoard(bm, FOOT_H + BOTTOM, hx - WALL - 0.004, hy - WALL - 0.004)
 
         xs = [v.co.x for v in bm.verts]
         ys = [v.co.y for v in bm.verts]
@@ -661,13 +789,17 @@ def wood_material(name):
 
 
 def chest_materials():
-    """(wood, iron): shared by the check, the render and inspection."""
+    """(wood, iron, gold): shared by the check, the render and inspection."""
     wood = wood_material("ChestWood")
     metal = principled(
         "ChestMetal", (0.17, 0.165, 0.155, 1.0), 0.80, 0.46,
         noise_scale=18.0, wear=(0.20, 0.085, 0.032, 1.0),
     )
-    return wood, metal
+    gold = principled(
+        "ChestGold", (0.83, 0.50, 0.14, 1.0), 1.0, 0.30,
+        noise_scale=14.0, wear=(0.52, 0.27, 0.06, 1.0),
+    )
+    return wood, metal, gold
 
 
 def principled(name, color, metallic, roughness, noise_scale=0.0, wear=None):
@@ -701,9 +833,9 @@ def principled(name, color, metallic, roughness, noise_scale=0.0, wear=None):
     return mat
 
 
-def assign_slots(obj, wood, metal):
+def assign_slots(obj, wood, metal, gold):
     mats = obj.data.materials
-    wanted = (wood, metal)
+    wanted = (wood, metal, gold)
     for i, mat in enumerate(wanted):
         if i < len(mats):
             mats[i] = mat
@@ -731,11 +863,15 @@ def uv_stats(mesh):
         pu = [data[i].uv[0] for i in poly.loop_indices]
         pv = [data[i].uv[1] for i in poly.loop_indices]
         aabbs.append((min(pu), min(pv), max(pu), max(pv)))
+    aabbs.sort()
     overlap = 0.0
-    for i in range(len(aabbs)):
-        a = aabbs[i]
+    for i, a in enumerate(aabbs):
         for j in range(i + 1, len(aabbs)):
             b = aabbs[j]
+            if b[0] >= a[2]:
+                break
+            if b[1] >= a[3] or a[1] >= b[3]:
+                continue
             x0 = max(a[0], b[0])
             y0 = max(a[1], b[1])
             x1 = min(a[2], b[2])
@@ -785,10 +921,15 @@ def zfight_pairs(me):
         for p in me.polygons
     ]
     eps2 = ZFIGHT_EPS * ZFIGHT_EPS
+    kd = KDTree(len(data))
+    for i, (c, _n, _v) in enumerate(data):
+        kd.insert(c, i)
+    kd.balance()
     count = 0
-    for i in range(len(data)):
-        ci, ni, vi = data[i]
-        for j in range(i + 1, len(data)):
+    for i, (ci, ni, vi) in enumerate(data):
+        for _co, j, _d in kd.find_range(ci, ZFIGHT_EPS * 1.01):
+            if j <= i:
+                continue
             cj, nj, vj = data[j]
             if (cj - ci).length_squared > eps2:
                 continue
@@ -1156,9 +1297,9 @@ def check(
     )
     low = build_chest_mesh("ChestLow", 0.003, 2, **flags)
     high = build_chest_mesh("ChestHigh", 0.003, 4, **flags)
-    wood, metal = chest_materials()
-    assign_slots(low, wood, metal)
-    assign_slots(high, wood, metal)
+    wood, metal, gold = chest_materials()
+    assign_slots(low, wood, metal, gold)
+    assign_slots(high, wood, metal, gold)
     if stray_vert:
         add_stray_vert(low.data)
     if lift_z:
@@ -1430,8 +1571,10 @@ def render_still(low, wood, tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.8), 680.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.6, 2.6), 48.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.8), 1156.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.6, 2.6), 115.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.4, 4.2, 4.1), 640.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     cam_data = bpy.data.cameras.new("Cam")

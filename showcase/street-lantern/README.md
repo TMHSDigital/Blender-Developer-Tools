@@ -35,7 +35,7 @@ ends passes through the neck; two C-scrolls weld into the arm's underside
 (each kept under 0.10 m on Y so the brace classifier never claims one); a
 hook ring rings the arm at the lantern station; and the cage gains a brass
 eave band, a base tray and a drip finial. Base triangles rose from 3338 to
-4726 and the band was re-declared around the new model (below). One
+4726 (now 5498) and the band was re-declared around the new model (below). One
 construction hazard is recorded in the script: a 0.008 m flute depth puts a
 groove vertex exactly on the arm root's cap centre, `remove_doubles` fuses
 post and arm into one shell, and the joint audit then finds neither.
@@ -68,30 +68,31 @@ lands at the base), 0.50 m arm, 0.24 × 0.30 m cage; outer AABB
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 4200–5200 | 4726 / 4726 |
-| LOD1 ratio | 0.32–0.62 of base | 0.4998 / 0.4998 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2196 / 0.2179 |
-| Materials | exactly 3 distinct; ≥200 metal, ≥8 glass, ≥24 brass | 3 slots; 2162 / 24 / 341 |
+| Base triangles | 5200–5800 | 5498 |
+| LOD1 ratio | 0.32–0.62 of base | 0.4998 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2197 / 0.2183 |
+| Materials | exactly 3 distinct; ≥200 metal, ≥8 glass, ≥24 brass | 3 slots; 2282 / 24 / 749 |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
 | Outer AABB | (0.300, 0.786, 1.287) m ± 0.01 | (0.3000, 0.7860, 1.2874), zmin 0 |
-| Collider tris | ≤ 120 | 86 |
-| Export | written, size > 0, removed after measuring | 353488 / 353488 / 353480 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Collider tris | ≤ 140 | 126 |
+| Export | written, size > 0, removed after measuring | 420344 / 420336 bytes (4.5.14 / 5.2.1) |
 
 Base triangles dropped from **3520 to 3338** in the first quality pass
 (closed square-pyramid roof, unshared cage crossings, pane rebate), then
 rose to **4726** when the model gained its column flutes, second collar,
 ladder bar, arm scrolls, hook ring, eave band, base tray and drip. The band
 moved from 3000–3800 to 4200–5200, the same ~±10 % slack around the
-measured count. The 5.1.2 column was dropped with this change: the new
-model was measured on 4.5.11 and 5.2.1 only.
+measured count. Rounder collars, finials and ball ends, with smooth
+shading, later took it to **5498** and the band to 5200–5800. The model
+was measured on 4.5.14 and 5.2.1 only.
 
 DECIMATE COLLAPSE triangle counts are **not** identical across series —
-5.2.1 is 8 tris leaner on LOD2. The gate is a ratio band, not an exact
+5.2.1 is leaner on LOD2. The gate is a ratio band, not an exact
 count. Bake pixels are stochastic; the gate is `has_data` plus operator
 `FINISHED`, not byte-identity. Construction uses no RNG. Export byte
-counts differ by 16 B on 5.2.1 (glTF serializer), not a gated axis.
+counts differ by 8 B on 5.2.1 (glTF serializer), not a gated axis.
 
 ### Hygiene
 
@@ -122,7 +123,7 @@ Recomputed from the generated mesh, not asserted about the script.
 ### Falsifiers
 
 Each violates one named budget. After the model change every falsifier
-was re-run on 4.5.11 and 5.2.1 and returned the same code on each.
+was re-run on 4.5.14 and 5.2.1 and returned the same code on each.
 
 | Flag | Budget violated | Exit |
 | --- | --- | --- |

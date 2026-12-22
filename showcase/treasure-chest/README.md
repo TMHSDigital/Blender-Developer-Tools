@@ -2,7 +2,8 @@
 
 A showcase piece, not an example. Procedural iron-bound chest (slatted
 hollow body, barrel-vault lid, U-wrap bands, corner irons, lock plate,
-hinge barrels with lid knuckles, wooden feet) then the shipped pipeline:
+hinge barrels with lid knuckles, wooden feet, a heap of gold coins)
+then the shipped pipeline:
 unique-cell UVs, Cycles high-to-low normal bake, LOD chain, convex
 collider, Unity glTF export.
 
@@ -25,17 +26,17 @@ witness an API contract. "It rendered without error" is not a check.
 Declared as named constants; every gate **recomputes** from the mesh,
 materials, UVs, evaluated LOD, collider, or export file.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (4.5.14 / 5.2.1) |
 | --- | --- | --- |
-| Base triangles | 3600–4500 | 3816 / 3816 / 3816 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2196 / 0.2196 / 0.2129 |
-| Materials | exactly 2 distinct; ≥200 wood, ≥80 metal faces | 2 slots; 1608 / 300 |
+| Base triangles | 27000–32500 | 29762 |
+| LOD1 ratio | 0.32–0.62 of base | 0.5000 |
+| LOD2 ratio | 0.10–0.35 of base | 0.2199 / 0.2189 |
+| Materials | exactly 3 distinct; ≥200 wood, ≥80 metal faces | 3 slots; 2088 wood, 300 metal, 15554 gold |
 | UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (0.764, 0.524, 0.696) m ± 0.015 | (0.7640, 0.5237, 0.6958), zmin 0 |
+| Outer AABB | (0.764, 0.542, 0.810) m ± 0.015 | (0.7640, 0.5416, 0.8097), zmin 0 |
 | Lid bands on the vault | 3 bands spanning the lid; every vertex radius within 1e-4 m of the band's inner/outer radius | 3; 0.000000 |
-| Collider tris | ≤ 200 | 156 |
-| Export | written, size > 0 | 283028 / 283028 / 283024 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Collider tris | ≤ 200 | 148 |
+| Export | written, size > 0 | 2296180 / 2296172 bytes (4.5.14 / 5.2.1) |
 
 ### Hygiene
 
@@ -66,6 +67,18 @@ stochastic; the gate is `has_data` plus operator `FINISHED`, not
 byte-identity. Construction uses no RNG. Export byte counts may differ
 by a few bytes across series.
 
+### Barrel lid and coins
+
+The lid was a shallow slab hanging over an empty box. Its vault radius is
+now 0.30 m instead of 0.50, so it reads as the round-topped lid the name
+promises. Closed wooden cheeks fill its ends and it stands further open. The chest
+holds a domed bed of gold with 250 loose coins scattered on it, each a
+closed 12-sided disc placed from a fixed seed (`COIN_SEED`). The coins
+are most of the triangles, which is why the band moved from 3600–4500 to
+27000–32500. The coplanar and UV-overlap checks now use a KD-tree and a
+sorted sweep: comparing every face pair took most of a minute at this
+face count, and both find the same pairs.
+
 ### Lid bands
 
 Found on the inspection sheet: the three iron bands on the vaulted lid
@@ -76,7 +89,8 @@ off the tangent, and in the side orthos the bands fanned out from the
 lid like feathers. The same sign error tilted the front-edge band caps
 and the hasp. Those segment tips also set the Y envelope: the bounding
 box shrank 18 mm when they were fixed, so the declared outer size was
-re-fitted to (0.764, 0.524, 0.696).
+re-fitted to (0.764, 0.524, 0.696). The barrel lid later took it to
+(0.764, 0.542, 0.810).
 
 Each band is now one `add_arc_slab` on the lid's own vault: the same
 angular span and segment count as the lid timber, inner radius
@@ -97,7 +111,7 @@ removed after it is measured.
 
 ## Falsifiers
 
-Each violates one named budget. All eight were run on 4.5.11, 5.1.2 and
+Each violates one named budget. All eight were run on 4.5.14 and
 5.2.1 and returned the same code on each.
 
 | Flag | Budget violated | Exit |

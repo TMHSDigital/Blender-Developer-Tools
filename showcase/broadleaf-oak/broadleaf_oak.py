@@ -149,6 +149,7 @@ LEAF_L = (0.24, 0.32)
 CORE_R = (0.28, 0.40)   # core radius, interior to outer clumps
 CORE_FLAT = 0.62        # along its axis (out of the crown and up)
 CORE_JIT = 0.18
+LUMP_JIT = 0.28          # the same for the small satellite lumps
 BULGE_MIX = 0.60        # a lump's shading normal: out of its cushion, the rest out of the crown
 CORE_N = 1              # a core is a jittered cube, hidden in its clusters
 SAT_N = (5, 11)         # clusters round a core, interior to outer
@@ -189,7 +190,7 @@ TUFT_BURY = 0.020
 
 BBOX_TOL = 0.01
 # Fitted after locking geometry. Recomputed from bound_box.
-OUTER_SIZE = (11.529, 11.716, 8.958)
+OUTER_SIZE = (11.541, 11.737, 8.958)
 BASE_TRIS_MIN = 86250
 BASE_TRIS_MAX = 87150
 LOD1_RATIO_MIN = 0.32
@@ -467,7 +468,10 @@ def core_shape(cl):
     r = cl["r"]
     pts = []
     for i, d in enumerate(dirs):
-        j = 1.0 + CORE_JIT * (2.0 * hash01(cl["key"], i, 9) - 1.0)
+        # a small lump has few points, so it takes more scatter: evenly spaced,
+        # an icosahedron's outline is a plain hexagon
+        jit = LUMP_JIT if cl["n"] == 0 else CORE_JIT
+        j = 1.0 + jit * (2.0 * hash01(cl["key"], i, 9) - 1.0)
         pts.append(cl["c"] + (e1 * (d.x * r) + e2 * (d.y * r) + a * (d.z * r * CORE_FLAT)) * j)
     tris = []
     for q in quads:
@@ -2795,11 +2799,13 @@ def render_still(low, path, engine):
 
     # Key, fill, rim and the warm wedge, scaled for an 8 m tree. The key's
     # spread keeps it on the crown instead of flooding the near floor.
-    light("Key", (-12.0, -15.0, 10.0), 7200.0, 5.0, (1.0, 0.95, 0.88), spread=30.0)
+    light("Key", (-12.0, -15.0, 10.0), 8200.0, 5.0, (1.0, 0.95, 0.88), spread=30.0)
     light("Fill", (15.0, -10.0, 1.0), 1150.0, 18.0, (0.72, 0.82, 1.0))
-    light("Rim", (-4.0, 7.0, 6.0), 900.0, 5.0, (0.62, 0.78, 1.0))
-    light("Wedge", (8.5, 3.0, 3.5), 2100.0, 7.0, (1.0, 0.70, 0.42),
-          target=(5.0, WALL_Y - 4.0, 0.0))
+    light("Rim", (-4.0, 7.0, 6.0), 900.0, 5.0, (0.62, 0.78, 1.0), spread=80.0)
+    # the wedge faces the wall square on: tilted, the plane of the panel cuts
+    # the wall and leaves a hard edge between lit and dark
+    light("Wedge", (4.0, 3.4, 0.0), 2400.0, 5.0, (1.0, 0.70, 0.42),
+          target=centre + Vector((4.0, WALL_Y, 0.0)))
 
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.lens = 50.0

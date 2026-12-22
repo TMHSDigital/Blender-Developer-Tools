@@ -1662,13 +1662,17 @@ def render_still(low, wood, tex, path, engine):
         ld.energy = energy
         ld.size = size
         ld.color = col
+        # the rim edges the shape; its mirror image reads as a white patch
+        ld.specular_factor = 0.0 if name == "Rim" else 1.0
         ob = bpy.data.objects.new(name, ld)
         ob.location = loc
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.2, -4.0, 5.2), 545.0, 5.0, (1.0, 0.96, 0.90), (44, 0, -38))
-    light("Fill", (4.2, -2.8, 1.5), 145.0, 9.0, (0.75, 0.85, 1.00), (72, 0, 54))
+    light("Key", (-3.2, -4.0, 5.2), 926.0, 5.0, (1.0, 0.96, 0.90), (44, 0, -38))
+    light("Fill", (4.2, -2.8, 1.5), 348.0, 9.0, (0.75, 0.85, 1.00), (72, 0, 54))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Rim", (-1.5, 3.4, 2.6), 320.0, 3.0, (0.60, 0.78, 1.00), (-64, 0, 200))
     # Wedge sits between the subject and the wall so the pool lands on the
     # backdrop, not across the crates.

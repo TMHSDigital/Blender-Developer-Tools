@@ -60,12 +60,11 @@ BOARD_B = (1.00, 0.54, -1.0)
 BOARD_H_C = 0.092
 BOARD_C = (0.78, 0.46, 1.0)
 
-# Painted destinations, one per board (A, B, C). Rendered from a 5x7 bitmap
-# font into a small lettering image sampled in object space on the boards'
-# front (-Y) faces; cubic filtering plus a threshold rounds the pixel
-# glyphs into brush strokes. Surface only: no geometry, no budget moves.
+# Painted destinations, one per board (A, B, C). Pen strokes drawn into a
+# lettering image sampled in object space on the boards' front (-Y) faces.
+# Surface only: no geometry, no budget moves.
 BOARD_TEXT = ("MILLBROOK 2", "OAKHAM 5", "FORD 1")
-LETTER_PX = 0.0072            # metres per font pixel
+LETTER_PX = 0.0010            # metres per lettering pixel
 LETTER_REGION = (-0.66, 0.66, 0.68, 1.34)   # object-space x0, x1, z0, z1
 TIP_LEN = 0.070
 TIP_BITE = 0.004
@@ -274,57 +273,84 @@ def board_specs():
     )
 
 
-# 5x7 bitmap glyphs, top row first; only the characters BOARD_TEXT uses.
+# Sign-painter's capitals as pen strokes: polylines in a cell 1.0 high, with
+# the pen width laid on afterwards. Only the characters BOARD_TEXT uses.
+def _arc(cx, cy, rx, ry, a0, a1, n=14):
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * k / n)),
+             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+
+
+# char: (advance width, strokes)
 GLYPHS = {
-    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
-    "B": ("11110", "10001", "10001", "11110", "10001", "10001", "11110"),
-    "D": ("11110", "10001", "10001", "10001", "10001", "10001", "11110"),
-    "F": ("11111", "10000", "10000", "11110", "10000", "10000", "10000"),
-    "H": ("10001", "10001", "10001", "11111", "10001", "10001", "10001"),
-    "I": ("11111", "00100", "00100", "00100", "00100", "00100", "11111"),
-    "K": ("10001", "10010", "10100", "11000", "10100", "10010", "10001"),
-    "L": ("10000", "10000", "10000", "10000", "10000", "10000", "11111"),
-    "M": ("10001", "11011", "10101", "10101", "10001", "10001", "10001"),
-    "O": ("01110", "10001", "10001", "10001", "10001", "10001", "01110"),
-    "R": ("11110", "10001", "10001", "11110", "10100", "10010", "10001"),
-    "1": ("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
-    "2": ("01110", "10001", "00001", "00010", "00100", "01000", "11111"),
-    "5": ("11111", "10000", "11110", "00001", "00001", "10001", "01110"),
-    " ": ("00000",) * 7,
+    "A": (0.68, [[(0.0, 0.0), (0.34, 1.0), (0.68, 0.0)], [(0.12, 0.34), (0.56, 0.34)]]),
+    "B": (0.56, [[(0.0, 0.0), (0.0, 1.0)],
+                 [(0.0, 1.0), (0.28, 1.0)] + _arc(0.28, 0.765, 0.22, 0.235, 90, -90) + [(0.0, 0.53)],
+                 [(0.0, 0.53), (0.30, 0.53)] + _arc(0.30, 0.265, 0.26, 0.265, 90, -90) + [(0.0, 0.0)]]),
+    "D": (0.66, [[(0.0, 0.0), (0.0, 1.0), (0.22, 1.0)] + _arc(0.22, 0.5, 0.44, 0.5, 90, -90) + [(0.0, 0.0)]]),
+    "F": (0.50, [[(0.0, 0.0), (0.0, 1.0), (0.50, 1.0)], [(0.0, 0.53), (0.40, 0.53)]]),
+    "H": (0.62, [[(0.0, 0.0), (0.0, 1.0)], [(0.62, 0.0), (0.62, 1.0)], [(0.0, 0.52), (0.62, 0.52)]]),
+    "I": (0.0, [[(0.0, 0.0), (0.0, 1.0)]]),
+    "K": (0.60, [[(0.0, 0.0), (0.0, 1.0)], [(0.56, 1.0), (0.0, 0.40)], [(0.17, 0.58), (0.60, 0.0)]]),
+    "L": (0.48, [[(0.0, 1.0), (0.0, 0.0), (0.48, 0.0)]]),
+    "M": (0.76, [[(0.0, 0.0), (0.05, 1.0), (0.38, 0.22), (0.71, 1.0), (0.76, 0.0)]]),
+    "O": (0.78, [_arc(0.39, 0.5, 0.39, 0.5, 0, 360, 32)]),
+    "R": (0.58, [[(0.0, 0.0), (0.0, 1.0)],
+                 [(0.0, 1.0), (0.28, 1.0)] + _arc(0.28, 0.745, 0.25, 0.255, 90, -90) + [(0.0, 0.49)],
+                 [(0.25, 0.49), (0.58, 0.0)]]),
+    "1": (0.20, [[(0.0, 0.80), (0.20, 1.0), (0.20, 0.0)]]),
+    "2": (0.52, [_arc(0.26, 0.73, 0.25, 0.27, 165, -35) + [(0.0, 0.0), (0.52, 0.0)]]),
+    "5": (0.52, [[(0.47, 1.0), (0.08, 1.0), (0.04, 0.56)] + _arc(0.24, 0.32, 0.28, 0.32, 118, -150)]),
+    " ": (0.22, []),
 }
+LETTER_H = 0.048              # capital height, metres
+LETTER_PEN = 0.0088           # stroke width, metres
+LETTER_GAP = 0.40             # space between letters, in capital heights
 
 
 def lettering_image():
     """Paint BOARD_TEXT into a greyscale image covering LETTER_REGION.
 
-    Each board's text is centred on the part of the board clear of its
-    post collar; one image pixel is one font pixel (LETTER_PX metres).
+    Each board's text is centred on the part of the board clear of its post
+    collar. A pixel holds its distance to the nearest pen stroke, so the
+    shader's threshold cuts a smooth edge at any render size.
     """
     x0, x1, z0, z1 = LETTER_REGION
     w = int(round((x1 - x0) / LETTER_PX))
     h = int(round((z1 - z0) / LETTER_PX))
     buf = [0.0] * (w * h)
     half = POST_W / 2.0
+    reach = LETTER_PEN
     for (z, length, sign, _bh, _bt), text in zip(board_specs(), BOARD_TEXT):
         # start clear of the collar plus a margin, so the post does not hide
         # the first letters of the far board in a three-quarter view
-        inner = sign * (half + IRON_T + 0.045)
+        inner = sign * (half + IRON_T + (0.045 if sign > 0 else 0.085))
         outer = sign * (half - TENON + length - TIP_LEN)
-        cx = (inner + outer) / 2.0
-        cols = len(text) * 6 - 1
-        px0 = int(round((cx - x0) / LETTER_PX - cols / 2.0))
-        pz0 = int(round((z - z0) / LETTER_PX - 3.5))
-        for k, ch in enumerate(text):
-            rows = GLYPHS[ch]
-            for r in range(7):
-                for c in range(5):
-                    if rows[r][c] != "1":
+        width = LETTER_H * (sum(GLYPHS[c][0] for c in text) + LETTER_GAP * (len(text) - 1))
+        pen_x = (inner + outer) / 2.0 - width / 2.0
+        for ch in text:
+            adv, strokes = GLYPHS[ch]
+            for line in strokes:
+                pts = [(pen_x + px * LETTER_H, z + (pz - 0.5) * LETTER_H) for px, pz in line]
+                for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+                    dx, dz = bx - ax, bz - az
+                    ll = dx * dx + dz * dz
+                    if ll < 1e-14:
                         continue
-                    px = px0 + k * 6 + c
-                    pz = pz0 + (6 - r)
-                    if 0 <= px < w and 0 <= pz < h:
-                        buf[pz * w + px] = 1.0
-    img = bpy.data.images.new("SignpostLettering", w, h, alpha=False)
+                    i0 = max(0, int((min(ax, bx) - reach - x0) / LETTER_PX))
+                    i1 = min(w - 1, int((max(ax, bx) + reach - x0) / LETTER_PX) + 1)
+                    k0 = max(0, int((min(az, bz) - reach - z0) / LETTER_PX))
+                    k1 = min(h - 1, int((max(az, bz) + reach - z0) / LETTER_PX) + 1)
+                    for k in range(k0, k1 + 1):
+                        qz = z0 + (k + 0.5) * LETTER_PX
+                        for i in range(i0, i1 + 1):
+                            qx = x0 + (i + 0.5) * LETTER_PX
+                            t = max(0.0, min(1.0, ((qx - ax) * dx + (qz - az) * dz) / ll))
+                            d = math.hypot(qx - ax - t * dx, qz - az - t * dz)
+                            v = 1.0 - d / LETTER_PEN
+                            if v > buf[k * w + i]:
+                                buf[k * w + i] = v
+            pen_x += LETTER_H * (adv + LETTER_GAP)
+    img = bpy.data.images.new("SignpostLettering", w, h, alpha=False, float_buffer=True)
     img.colorspace_settings.name = "Non-Color"
     img.pixels.foreach_set([c for v in buf for c in (v, v, v, 1.0)])
     return img
@@ -606,8 +632,8 @@ def board_material(name):
     tone.attribute_name = "PlankTone"
     paint = nt.nodes.new("ShaderNodeMix")
     paint.data_type = "RGBA"
-    _sock(paint.inputs, "A_Color").default_value = (0.62, 0.56, 0.42, 1.0)
-    _sock(paint.inputs, "B_Color").default_value = (0.74, 0.68, 0.52, 1.0)
+    _sock(paint.inputs, "A_Color").default_value = (0.50, 0.45, 0.34, 1.0)
+    _sock(paint.inputs, "B_Color").default_value = (0.60, 0.55, 0.42, 1.0)
     nt.links.new(tone.outputs["Fac"], _sock(paint.inputs, "Factor_Float"))
 
     # Lettering: object-space XZ -> LETTER_REGION -> image, cubic-filtered and
@@ -636,8 +662,8 @@ def board_material(name):
     nt.nodes.active = bsdf
     nt.links.new(uvw.outputs["Vector"], letters.inputs["Vector"])
     stroke = nt.nodes.new("ShaderNodeMapRange")
-    stroke.inputs["From Min"].default_value = 0.38
-    stroke.inputs["From Max"].default_value = 0.52
+    stroke.inputs["From Min"].default_value = 0.46
+    stroke.inputs["From Max"].default_value = 0.54
     nt.links.new(letters.outputs["Color"], stroke.inputs["Value"])
     nsep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(coord.outputs["Normal"], nsep.inputs["Vector"])
@@ -1292,8 +1318,10 @@ def render_still(low, wood, tex, path, engine):
         ob.rotation_euler = tuple(math.radians(a) for a in rot)
         scene.collection.objects.link(ob)
 
-    light("Key", (-3.6, -5.0, 5.4), 980.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
-    light("Fill", (5.0, -3.4, 2.4), 70.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    light("Key", (-3.6, -5.0, 5.4), 1150.0, 4.0, (1.0, 0.94, 0.86), (50, 0, -36))
+    light("Fill", (5.0, -3.4, 2.4), 168.0, 8.0, (0.72, 0.82, 1.0), (62, 0, 50))
+    # cool rim from behind left, so the dark edges part from the backdrop
+    light("Rim", (-2.6, 3.6, 3.2), 260.0, 2.0, (0.62, 0.78, 1.0), (62, 0, 216))
     light("Wedge", (2.2, 4.0, 3.8), 600.0, 5.5, (1.0, 0.70, 0.40), (-70, 0, 198))
 
     cam_data = bpy.data.cameras.new("Cam")
