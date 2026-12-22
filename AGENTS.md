@@ -35,7 +35,7 @@ Blender-Developer-Tools/
   rules/<rule-name>.mdc          # 26 rule files
   templates/<template-name>/     # 3 starter templates
   snippets/<snippet-name>.py     # 31 standalone Python snippets
-  examples/<name>/               # 79 runnable smoke-gated examples (+ gallery.json)
+  examples/<name>/               # 80 runnable smoke-gated examples (+ gallery.json)
   examples/gallery_framing.py    # shared Layer 1 framing measurement (render path only)
   showcase/<name>/               # budget-conformance props (sibling of examples/)
   showcase/gallery.json          # this tree's gallery index; merged into docs/gallery/

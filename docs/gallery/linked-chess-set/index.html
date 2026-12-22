@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chess Set: Blender Developer Tools</title>
+  <meta name="description" content="A wooden chess set to tournament size, standing at the final move of a famous game from 1858." />
+  <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/linked-chess-set/" />
+  <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/linked-chess-set/" />
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#1a1b1e" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Chess Set: Blender Developer Tools" />
+  <meta property="og:description" content="A wooden chess set to tournament size, standing at the final move of a famous game from 1858." />
+  <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a teal and cream vintage car, a yellow mini excavator, a stained-glass window casting colored light, and a sunflower" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/linked-chess-set-hero.webp" />
+  <meta name="twitter:image:alt" content="A polished walnut and maple chessboard with boxwood and rosewood pieces on it, and the captured pieces, among them three carved knights, standing in front." />
+  <meta property="og:site_name" content="Blender Developer Tools" />
+  <meta name="twitter:title" content="Chess Set: Blender Developer Tools" />
+  <meta name="twitter:description" content="A wooden chess set to tournament size, standing at the final move of a famous game from 1858." />
+  <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
+      <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/linked-chess-set-hero.webp" srcset="../assets/linked-chess-set-hero-640.webp 640w, ../assets/linked-chess-set-hero.webp 1280w" sizes="100vw" alt="A polished walnut and maple chessboard with boxwood and rosewood pieces on it, and the captured pieces, among them three carved knights, standing in front." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Chess Set</h1>
+          <p class="stage-lead">A wooden chess set to tournament size, standing at the final move of a famous game from 1858.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/linked-chess-set/linked_chess_set.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
+    </div>
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../gn-corner-building/">Previous: Paris Corner Building</a><a rel="next" href="../boolean-exact-volume/">Next: Dovetail Joint</a><span class="pager-pos">18 of 146</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/linked-chess-set/linked_chess_set.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>Sharing one mesh between many objects while each keeps its own material, by linking a material slot to the object.</p>
+        <details><summary>The details it proves</summary><p>32 pieces use six meshes, and each evaluated piece shows its own side&#x27;s wood through a slot with link=&#x27;OBJECT&#x27;; the same assignment on a DATA slot writes to the shared mesh and recolors both armies (--data-slots exits 4). Position and FIDE sizes are read back too.</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/linked-chess-set/linked_chess_set.py -- --copy-meshes</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=modeling">Modeling</a> <a href="../#tag=mesh">mesh</a> <a href="../#tag=materials">materials</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
+<p>Thirty-two chessmen that share six meshes and still come in two woods. Skills: <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/procedural-materials-and-shaders/SKILL.md"><code>procedural-materials-and-shaders</code></a>, <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/mesh-editing-and-bmesh/SKILL.md"><code>mesh-editing-and-bmesh</code></a>.</p>
+<p><strong>What it witnesses:</strong> a material that belongs to the object, not to its mesh. Each kind of piece is modelled once and shared, so the wood cannot be stored on the mesh. The slot is switched to <code>material_slots[0].link = &#x27;OBJECT&#x27;</code> first, then given its wood. The felt under the base stays on the mesh, because it is the same for every piece. The script checks the evaluated objects:</p>
+<ul><li>32 pieces use exactly 6 meshes.</li><li>Every piece shows its own side&#x27;s wood, and all share one felt.</li><li>The board matches the published final position of Paul Morphy&#x27;s &quot;Opera Game&quot; (Paris, 1858). The script replays the 33 half-moves; the check reads squares back from the objects&#x27; positions and compares them with the position written out separately.</li><li>Heights match the FIDE table (king 9.5 cm, queen 8.5, bishop 7, knight 6, rook 5.5, pawn 5) within its 10%, each base is 40 to 50% of the height, and every piece rests on what is under it.</li></ul>
+<p><strong>The traps it exposes:</strong></p>
+<ul><li><code>--data-slots</code> leaves the slot on its default <code>&#x27;DATA&#x27;</code> link. Assigning to <code>obj.material_slots[0].material</code> then writes to the shared mesh, and the last piece painted recolors both armies.</li><li><code>--copy-meshes</code> gives every piece its own mesh. The colors come out right, but the scene carries 32 meshes, and an edit to one rook no longer reaches the others.</li><li><code>--no-capture</code> leaves captured pieces standing on their squares.</li><li><code>--tall-bishop</code> makes a bishop taller than the queen.</li></ul>
+<p>Sizes follow the <a href="https://handbook.fide.com/chapter/StandardsOfChessEquipment2022">FIDE equipment standards</a>, with 5.5 cm squares. The five turned pieces are lathed from one shared foot; the bishop&#x27;s cut is a boolean. The knight&#x27;s head is carved as a distance field in NumPy and turned into a mesh with the <code>openvdb</code> module that ships inside Blender. The board is render-only.</p>
+<h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
+<pre tabindex="0"><code># Cheap correctness check (no render) — the CI check:
+blender --background --python linked_chess_set.py --
+
+# Falsifiers:
+blender --background --python linked_chess_set.py -- --copy-meshes   # must exit 3
+blender --background --python linked_chess_set.py -- --data-slots   # must exit 4
+blender --background --python linked_chess_set.py -- --no-capture   # must exit 5
+blender --background --python linked_chess_set.py -- --tall-bishop   # must exit 6
+
+# Also render a still:
+blender --background --python linked_chess_set.py -- --output linked_chess_set.png --engine cycles</code></pre>
+<h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>The pieces do not share six meshes (<code>--copy-meshes</code>)</td></tr><tr><td>4</td><td>A piece shows the wrong wood (<code>--data-slots</code>)</td></tr><tr><td>5</td><td>The position differs from the published one (<code>--no-capture</code>)</td></tr><tr><td>6</td><td>A size is outside the FIDE table, or a piece floats (<code>--tall-bishop</code>)</td></tr><tr><td>7</td><td><code>--output</code> produced no file</td></tr><tr><td>10</td><td><code>--output</code> framing violation (Layer 1 fill / margin gate, <code>gallery_framing</code>)</td></tr></tbody></table></div>
+<p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>.</p>
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/linked-chess-set/linked_chess_set.py">examples/linked-chess-set/linked_chess_set.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
+      <h2 id="related-h">Related</h2>
+      <ul><li class="b-item" data-name="color-attribute-wheel" data-kind="examples" data-cat="materials" data-tags="mesh materials attributes" data-script="examples/color-attribute-wheel/color_attribute_wheel.py" data-words="color-attribute-wheel attribute materials attributes modern color-attributes api mesh.color_attributes.new corner domain filled expanding per-vertex hsv across face corners foreach_get/foreach_set then wired into shader node"><a href="../color-attribute-wheel/"><img src="../assets/color-attribute-wheel-hero-640.webp" alt="A domed ceramic plate glazed with a full hue wheel that fades to white at the centre, ringed in a brass bezel and standing on a walnut easel." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Color Wheel Plate</span><span class="b-sum">A plate painted with a full color wheel by storing colors on the mesh itself, with no image file.</span></a></li><li class="b-item" data-name="uv-layer-grid" data-kind="examples" data-cat="game-export" data-tags="mesh bmesh uv materials" data-script="examples/uv-layer-grid/uv_layer_grid.py" data-words="uv-layer-grid grid mesh bmesh materials uv-layer authoring hazard bmesh.ops.create_grid calc_uvs=true silent no-op unless already exists image samples texel everywhere"><a href="../uv-layer-grid/"><img src="../assets/uv-layer-grid-hero-640.webp" alt="Two walnut-framed tile panels on oak easels with brass placards: NO UV LAYER on the left, flat teal, and UV LAYER FIRST on the right, a full magenta, cyan and green checker." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Tiles With and Without UVs</span><span class="b-sum">Two tile panels: without a UV map the texture turns into one flat color, with one it shows correctly.</span></a></li><li class="b-item" data-name="true-displacement-moon" data-kind="examples" data-cat="materials" data-best data-tags="materials rendering mesh" data-script="examples/true-displacement-moon/true_displacement_moon.py" data-words="true-displacement-moon true materials rendering mesh material.displacement_method decides whether height field moves surface shades default measured from rendered silhouettes"><a href="../true-displacement-moon/"><img src="../assets/true-displacement-moon-hero-640.webp" alt="Two cratered moons on small stands labelled BUMP and DISPLACEMENT: the same relief on both, but only the right one has a broken, uneven outline." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Two Moons</span><span class="b-sum">Two moons with the same craters: one only looks bumpy, the other really has a rough outline.</span></a></li></ul>
+    </section>
+  </main>
+  <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/linked-chess-set-hero.webp" alt="A polished walnut and maple chessboard with boxwood and rosewood pieces on it, and the captured pieces, among them three carved knights, standing in front." loading="lazy" />
+  </dialog>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <a href="../../">Blender Developer Tools</a>
+      <span>CC-BY-NC-ND-4.0 AND MIT</span>
+      <span>generated from <code>examples/gallery.json</code></span>
+      <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
+    </div>
+  </footer>
+  <p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
+  <script>
+    (function () {
+      var hdr = document.querySelector('.site-header');
+      var btn = hdr && hdr.querySelector('.site-menu-btn');
+      if (!btn) return;
+      function set(open, refocus) {
+        hdr.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (!open && refocus) btn.focus();
+      }
+      btn.addEventListener('click', function () { set(!hdr.classList.contains('open'), false); });
+      hdr.querySelectorAll('.site-nav a').forEach(function (a) {
+        a.addEventListener('click', function () { set(false, false); });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && hdr.classList.contains('open')) set(false, true);
+      });
+      document.addEventListener('click', function (e) {
+        if (hdr.classList.contains('open') && !hdr.contains(e.target)) set(false, false);
+      });
+    })();
+
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
+    (function () {
+      var hero = document.getElementById('heroZoom');
+      var box = document.getElementById('lightbox');
+      if (hero && box) {
+        // <dialog>.showModal() traps focus, closes on Escape, and returns
+        // focus to the hero button on close. The dialog fills the viewport,
+        // so a click whose target is the dialog itself is a backdrop click.
+        var full = box.querySelector('img');
+        var nativeBtn = document.getElementById('lightboxNative');
+        function setNative(on) {
+          box.classList.toggle('native', on);
+          nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
+        }
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
+        box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+        document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
+        full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
+        nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
+      }
+
+      // Back to the gallery with the filters the reader left it with, and
+      // page through that filtered order when there is one (both written by
+      // the gallery index into sessionStorage; absent, the static links stay).
+      var here = location.pathname.replace(/[/]$/, '').split('/').pop();
+      try {
+        var savedHash = sessionStorage.getItem('bdt-gallery-hash');
+        var crumb = document.getElementById('crumbGallery');
+        if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
+        if (at !== -1) {
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
+              var a = document.createElement('a');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
+          });
+        }
+      } catch (e) {}
+
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
+        wrap.appendChild(btn);
+      });
+
+      // Left/right arrows page between entries, but only when nothing has
+      // focus and nothing is selected: a focused control, a scrolled code
+      // block, or a text selection keeps its own arrow keys. A click inside a
+      // code block does not always move focus (or a selection), so also keep
+      // the arrows when the last click landed in one that scrolls sideways
+      // (#398).
+      var lastPointer = null;
+      document.addEventListener('pointerdown', function (e) { lastPointer = e.target; }, true);
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+        if (box && box.open) return;
+        var scroller = lastPointer && lastPointer.closest
+          && lastPointer.closest('pre, .table-wrap');
+        if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && ae !== document.documentElement) return;
+        var sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed) return;
+        var rel = e.key === 'ArrowLeft' ? 'prev' : e.key === 'ArrowRight' ? 'next' : '';
+        if (!rel) return;
+        var a = document.querySelector('.pager a[rel="' + rel + '"]');
+        if (a) { location.href = a.href; }
+      });
+    })();
+
+  </script>
+</body>
+</html>

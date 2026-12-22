@@ -1853,6 +1853,56 @@
     }
   },
   {
+    "name": "linked-chess-set",
+    "path": "examples/linked-chess-set/",
+    "script": "examples/linked-chess-set/linked_chess_set.py",
+    "skills": [
+      "procedural-materials-and-shaders",
+      "mesh-editing-and-bmesh"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/linked-chess-set/linked_chess_set.py",
+    "summary": "Sharing one mesh between many objects while each keeps its own material, by linking a material slot to the object.",
+    "falsifiers": [
+      {
+        "args": [
+          "--copy-meshes"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--data-slots"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--no-capture"
+        ],
+        "expect_exit": 5
+      },
+      {
+        "args": [
+          "--tall-bishop"
+        ],
+        "expect_exit": 6
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "The pieces do not share six meshes (`--copy-meshes`)",
+      "4": "A piece shows the wrong wood (`--data-slots`)",
+      "5": "The position differs from the published one (`--no-capture`)",
+      "6": "A size is outside the FIDE table, or a piece floats (`--tall-bishop`)",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
+    }
+  },
+  {
     "name": "lod-decimate-chain",
     "path": "examples/lod-decimate-chain/",
     "script": "examples/lod-decimate-chain/lod_decimate_chain.py",

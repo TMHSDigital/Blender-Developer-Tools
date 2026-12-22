@@ -1160,6 +1160,23 @@
         "depsgraph"
       ],
       "featured_rank": 17
+    },
+    {
+      "name": "linked-chess-set",
+      "title": "Chess Set",
+      "dir": "examples/linked-chess-set",
+      "category": "modeling",
+      "summary": "A wooden chess set to tournament size, standing at the final move of a famous game from 1858.",
+      "teaches": "Sharing one mesh between many objects while each keeps its own material, by linking a material slot to the object.",
+      "alt": "A polished walnut and maple chessboard with boxwood and rosewood pieces on it, and the captured pieces, among them three carved knights, standing in front.",
+      "witnessesFix": "32 pieces use six meshes, and each evaluated piece shows its own side's wood through a slot with link='OBJECT'; the same assignment on a DATA slot writes to the shared mesh and recolors both armies (--data-slots exits 4). Position and FIDE sizes are read back too.",
+      "hero": "docs/gallery/assets/linked-chess-set-hero.webp",
+      "preview": "examples/linked-chess-set/preview.webp",
+      "tags": [
+        "mesh",
+        "materials"
+      ],
+      "featured_rank": 18
     }
   ]
 }

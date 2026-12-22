@@ -46,6 +46,7 @@
   "lattice-deform": ["depsgraph-and-evaluated-data", "mesh-editing-and-bmesh"],
   "light-link-studio": ["procedural-materials-and-shaders"],
   "lightmap-uv-channel": ["uv-and-mesh-attributes", "mesh-editing-and-bmesh"],
+  "linked-chess-set": ["procedural-materials-and-shaders", "mesh-editing-and-bmesh"],
   "lod-decimate-chain": ["ai-mesh-cleanup", "depsgraph-and-evaluated-data", "mesh-editing-and-bmesh"],
   "mesh-automasking-settings": ["mesh-editing-and-bmesh"],
   "mesh-hygiene-audit": ["ai-mesh-cleanup", "mesh-editing-and-bmesh"],
