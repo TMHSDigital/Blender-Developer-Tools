@@ -23,25 +23,22 @@
       font-family: var(--font-body); line-height: 1.6; }
     main { max-width: 34rem; width: 100%; background: var(--panel); border: 1px solid var(--border);
       border-radius: 6px; padding: 2.25rem 1.75rem; text-align: center; }
-    .hud { font-family: var(--font-mono); font-size: var(--fs-xs);
-      letter-spacing: 0.04em; color: var(--dim); text-transform: uppercase; }
     h1 { font-family: var(--font-display); font-weight: 600;
-      text-transform: uppercase; font-size: 2.4rem; line-height: 1; margin: 0.5rem 0 0.75rem; }
-    p { color: var(--dim); }
+      font-size: 2.4rem; line-height: 1; margin: 0.5rem 0 0.75rem; }
+    p { color: var(--soft); }
     nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 1.25rem; margin-top: 1.75rem; }
-    nav a { color: var(--dim); text-decoration: none; font-weight: 500; padding: 0.4rem 0.25rem; }
-    nav a:hover { color: var(--select); text-decoration: underline; }
-    nav a.primary { background: var(--select); color: var(--on-select); border-radius: 4px; padding: 0.6rem 1.25rem; }
-    nav a.primary:hover { text-decoration: none; filter: brightness(1.12); color: var(--on-select); }
+    nav a { color: var(--soft); text-decoration: none; font-weight: 500; padding: 0.4rem 0.25rem; }
+    nav a:hover { color: var(--text); text-decoration: underline; }
+    nav a.primary { background: var(--sand); color: var(--on-sand); border-radius: 4px; padding: 0.6rem 1.25rem; }
+    nav a.primary:hover { text-decoration: none; filter: brightness(1.12); color: var(--on-sand); }
     :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; border-radius: 2px; }
   </style>
 </head>
 <body>
   <main>
-    <p class="hud">exit 1 &middot; 404</p>
-    <h1>Nothing at this path.</h1>
+    <h1>There is no page here</h1>
     <p>The page may have moved, or an example may have been renamed. The gallery lists
-      every example and showcase piece that ships today.</p>
+      every piece there is today.</p>
     <nav>
       <a class="primary" href="{{ base }}gallery/">Open the gallery</a>
       <a href="{{ base }}">Home</a>

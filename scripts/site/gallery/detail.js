@@ -13,17 +13,13 @@
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -34,82 +30,33 @@
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -125,7 +72,7 @@
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

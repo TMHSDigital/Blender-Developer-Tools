@@ -23,6 +23,7 @@ from markupsafe import Markup, escape
 
 # chrome.py sits beside this file; the gallery build imports the same module.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import browser  # noqa: E402
 import chrome  # noqa: E402
 
 # Pages rendered from scripts/site/<slug>.html.j2 to docs/<slug>/index.html.
@@ -303,27 +304,15 @@ def parse_changelog(repo_root: Path, max_entries: int = 2) -> list[dict]:
     return entries
 
 
-def _hero_site(hero: str) -> str:
-    """Repo-root ``docs/...`` hero path → site-relative path under Pages."""
-    return hero[len("docs/"):] if hero.startswith("docs/") else hero
-
-
-def _thumb_site(hero_site: str) -> str:
-    """``x-hero.webp`` → ``x-hero-640.webp``, the variant scripts/make_thumbs.py
-    writes and scripts/build_gallery.py requires."""
-    return re.sub(r"\.webp$", "-640.webp", hero_site)
-
-
 def load_gallery_items(repo_root: Path, relpath: str, key: str) -> list[dict]:
-    """Read a gallery JSON file and attach ``heroSite`` on each entry."""
+    """Read a gallery JSON file and give each entry its display ``title``."""
     gallery_path = repo_root / relpath
     if not gallery_path.is_file():
         return []
     data = load_json(gallery_path)
     items = data.get(key, []) if isinstance(data, dict) else []
     for item in items:
-        item["heroSite"] = _hero_site(item.get("hero", ""))
-        item["thumbSite"] = _thumb_site(item["heroSite"])
+        item["title"] = browser.display_title(item)
     return items
 
 
@@ -332,41 +321,9 @@ def load_examples(repo_root: Path) -> list[dict]:
     return load_gallery_items(repo_root, "examples/gallery.json", "examples")
 
 
-# Every showcase `teaches` reads "A procedural <piece> ... through UVs, bake,
-# LOD, collider, and Unity glTF, asserting recomputed budgets ...". The tail is
-# the same for all pieces and the section lede already says it, so a card that
-# shows the sentence from the start spends its line on boilerplate.
-_SHOWCASE_TEACHES = re.compile(
-    r"^A procedural (.+?)[\s,:;—–-]*\b(?:carried |taken |run |all |then |and )?"
-    r"through UVs, bake\b", re.S)
-
-
-def showcase_caption(teaches: str) -> str:
-    """The piece-specific clause of a showcase ``teaches``, or the whole
-    sentence when it does not follow the template."""
-    m = _SHOWCASE_TEACHES.match(teaches)
-    if not m:
-        return teaches
-    cap = m.group(1).strip()
-    return cap[:1].upper() + cap[1:]
-
-
 def load_showcase(repo_root: Path) -> list[dict]:
     """Read showcase/gallery.json. Empty or absent is fine — not an error."""
-    pieces = load_gallery_items(repo_root, "showcase/gallery.json", "pieces")
-    for piece in pieces:
-        piece["caption"] = showcase_caption(piece.get("teaches", ""))
-    return pieces
-
-
-def pick_featured(examples: list[dict]) -> list[dict]:
-    """Landing-page showcase subset: entries carrying a ``featured_rank``
-    integer in gallery.json, sorted by rank. Returns [] when nothing is
-    curated; the template then falls back to the full list."""
-    return sorted(
-        (ex for ex in examples if isinstance(ex.get("featured_rank"), int)),
-        key=lambda ex: ex["featured_rank"],
-    )
+    return load_gallery_items(repo_root, "showcase/gallery.json", "pieces")
 
 
 def _first_comment_sentence(path: Path) -> str:
@@ -481,7 +438,7 @@ def load_plugin_meta(repo_root: Path, site: dict) -> dict:
 
 
 def write_sitemap(repo_root: Path, out_dir: Path, canonical: str) -> None:
-    """sitemap.xml: landing, gallery index, every gallery detail page. Gallery
+    """sitemap.xml: landing, gallery index, reference, every gallery detail page. Gallery
     pages come from the two gallery.json files build_gallery.py renders, so the
     list cannot drift from the site. No robots.txt: this is a project page under
     /Blender-Developer-Tools/, and crawlers only read robots.txt at the host
@@ -489,7 +446,7 @@ def write_sitemap(repo_root: Path, out_dir: Path, canonical: str) -> None:
     if not canonical:
         return
     root = canonical.rstrip("/") + "/"
-    urls = [root, root + "gallery/"] + [f"{root}{slug}/" for slug in LEGAL_PAGES]
+    urls = [root, root + "gallery/", root + "reference/"] + [f"{root}{slug}/" for slug in LEGAL_PAGES]
     for rel, key in (("examples/gallery.json", "examples"), ("showcase/gallery.json", "pieces")):
         path = repo_root / rel
         if not path.is_file():
@@ -608,7 +565,6 @@ def main():
     skills = parse_skills(repo_root)
     rules = parse_rules(repo_root)
     examples = load_examples(repo_root)
-    featured = pick_featured(examples)
     showcase = load_showcase(repo_root)
     changelog = parse_changelog(repo_root)
     for piece in showcase:
@@ -621,7 +577,6 @@ def main():
     for t in texts:
         t["href"] = f"{repo_url}/{'tree' if t['tree'] else 'blob'}/main/{t['dir']}"
     recent = recent_additions(repo_root, examples + showcase + texts)
-    check_only = [t for t in texts if t.get("checkOnly")]
     # site.heroCommand: one string or a list of lines (rendered one per line,
     # copied together newline-separated).
     hero = site.get("heroCommand") or f"git clone {repo_url}"
@@ -642,6 +597,9 @@ def main():
         steps.append(step)
     if steps:
         site = {**site, "installSteps": steps}
+    # "<strong>Cursor:</strong> text" -> ("Cursor", "text"), one fold per tool.
+    install_steps = [(m.group(1), m.group(2)) if (m := re.match(r"<strong>(.+?):</strong>\s*(.+)", s, re.S))
+                     else ("", s) for s in steps]
 
     context = {
         "plugin": plugin,
@@ -650,16 +608,6 @@ def main():
         "skill_count": len(skills),
         "rules": rules,
         "rule_count": len(rules),
-        "examples": examples,
-        "example_count": len(examples),
-        # gallery.json lists rendered examples only; the directory count
-        # includes check-only ones (the README's count).
-        "example_total": len(content_dirs(repo_root, "examples")) or len(examples),
-        "featured_examples": featured,
-        "featured_count": len(featured),
-        "showcase": showcase,
-        "showcase_count": len(showcase),
-        "featured_showcase": pick_featured(showcase),
         "snippet_count": len(snippet_paths),
         "template_count": len(template_paths),
         # basenames for display: snippets/foo-bar.py -> foo-bar
@@ -675,14 +623,24 @@ def main():
         "has_changelog": len(changelog) > 0,
         "latest_release": changelog[0] if changelog else None,
         "recent": recent,
-        "check_only": check_only,
+        "install_steps": install_steps,
         "hero_commands": hero_commands,
         "hero_copy": "\n".join(hero_commands),
         "blender": site.get("blender") or {},
         "build_date": datetime.date.today().isoformat(),
     }
     repo = (site.get("links") or {}).get("github") or plugin.get("repository", "")
+    entries = examples + showcase
+    browser.check_entries(entries)
+    stage = next(iter(browser.stage_entries(entries)), None)
     context.update(
+        base_css=chrome.base_css(""),
+        browser_css=browser.CSS,
+        browser_js=browser.JS,
+        browser=browser.render(entries, gallery="gallery/", repo=repo, start="best"),
+        stage=stage,
+        stage_img=browser.stage_img(stage, gallery="gallery/") if stage else "",
+        film=browser.film(entries, gallery="gallery/"),
         chrome_css=chrome.CSS,
         chrome_js=chrome.JS,
         chrome_header=chrome.header(root="", repo=repo, title=plugin["displayName"]),
@@ -704,6 +662,19 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
     print(f"Wrote {out_dir / 'index.html'}")
+
+    # The full lists live one click away instead of on the landing page.
+    reference = env.get_template("reference.html.j2").render(**{
+        **context,
+        "base_css": chrome.base_css("../"),
+        "chrome_header": chrome.header(root="../", repo=repo, title=plugin["displayName"], home_anchors=False),
+        "chrome_footer": chrome.footer(root="../", repo=repo, title=plugin["displayName"],
+                                       version=plugin.get("version", ""), license_=plugin.get("license", ""),
+                                       build_date=context["build_date"]),
+    })
+    (out_dir / "reference").mkdir(parents=True, exist_ok=True)
+    (out_dir / "reference" / "index.html").write_text(reference, encoding="utf-8")
+    print(f"Wrote {out_dir / 'reference' / 'index.html'}")
 
     # GitHub Pages serves 404.html for any missing path at any depth, so its
     # links are root-absolute: the path component of the canonical URL.

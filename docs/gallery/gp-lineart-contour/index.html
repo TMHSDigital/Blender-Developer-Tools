@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GP Lineart Contour (gp-lineart-contour) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius." />
+  <title>Lighthouse in Ink: Blender Developer Tools</title>
+  <meta name="description" content="A lighthouse scene that Blender outlines in black ink, like a comic panel." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gp-lineart-contour/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gp-lineart-contour/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#1a1b1e" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="GP Lineart Contour (gp-lineart-contour) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius." />
+  <meta property="og:title" content="Lighthouse in Ink: Blender Developer Tools" />
+  <meta property="og:description" content="A lighthouse scene that Blender outlines in black ink, like a comic panel." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -21,52 +21,54 @@
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/gp-lineart-contour-hero.webp" />
   <meta name="twitter:image:alt" content="A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink." />
   <meta property="og:site_name" content="Blender Developer Tools" />
-  <meta name="twitter:title" content="GP Lineart Contour (gp-lineart-contour) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius." />
-  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:title" content="Lighthouse in Ink: Blender Developer Tools" />
+  <meta name="twitter:description" content="A lighthouse scene that Blender outlines in black ink, like a comic panel." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=7313648d1b" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
       <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
       </nav>
     </div>
   </header>
-  <header class="hero">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">gp-lineart-contour</li></ol></nav>
-    <h1>GP Lineart Contour</h1>
-    <p class="slug">examples/gp-lineart-contour/</p>
-    <p>Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius.</p>
-  </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../sky-texture-sun-elevation/" aria-label="Previous example: sky-texture-sun-elevation"><span aria-hidden="true">&larr;</span><span class="pager-label">sky-texture-sun-elevation</span></a><span class="pager-pos hud">36 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../mesh-hygiene-audit/" aria-label="Next example: mesh-hygiene-audit"><span class="pager-label">mesh-hygiene-audit</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink.">
-      <img src="../assets/gp-lineart-contour-hero.webp" alt="A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink." width="1280" height="720" fetchpriority="high" />
-    </button>
-    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> AI code still sets LINEART.thickness on 5.1 (AttributeError) or hand-draws strokes / enables Freestyle instead of modifiers.new(..., &#x27;LINEART&#x27;). Clearing source_object or leaving every edge type off silently yields an empty drawing — the check proves both failure modes and recovery.</div>
-    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=grease-pencil">grease-pencil</a> <a href="../#tag=line-art">line-art</a> <a href="../#tag=modifiers">modifiers</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
-    <div class="runline">
-      <pre id="runCmd" tabindex="0">blender --background --python examples/gp-lineart-contour/gp_lineart_contour.py --</pre>
-      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/gp-lineart-contour-hero.webp" srcset="../assets/gp-lineart-contour-hero-640.webp 640w, ../assets/gp-lineart-contour-hero.webp 1280w" sizes="100vw" alt="A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Lighthouse in Ink</h1>
+          <p class="stage-lead">A lighthouse scene that Blender outlines in black ink, like a comic panel.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gp-lineart-contour/gp_lineart_contour.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
     </div>
-    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 5</p>
-    <div class="runline falsify">
-      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/gp-lineart-contour/gp_lineart_contour.py -- --no-contour</pre>
-      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
-    </div>
-    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
-    <section class="detail-section md">
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../mesh-hygiene-audit/">Previous: Street Valve Check</a><a rel="next" href="../sky-texture-sun-elevation/">Next: Obelisk at Dusk and Midday</a><span class="pager-pos">35 of 144</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/gp-lineart-contour/gp_lineart_contour.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius.</p>
+        <details><summary>The details it proves</summary><p>AI code still sets LINEART.thickness on 5.1 (AttributeError) or hand-draws strokes / enables Freestyle instead of modifiers.new(..., &#x27;LINEART&#x27;). Clearing source_object or leaving every edge type off silently yields an empty drawing — the check proves both failure modes and recovery.</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 5.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gp-lineart-contour/gp_lineart_contour.py -- --no-contour</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=images">Images, video, drawing</a> <a href="../#tag=grease-pencil">grease-pencil</a> <a href="../#tag=line-art">line-art</a> <a href="../#tag=modifiers">modifiers</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
 <p>A runnable example that builds a lighthouse on a rocky islet — tower, gallery, lantern room, keeper&#x27;s cottage, a hauled-up rowboat and a diorama sea — as one cel-shaded mesh, attaches a Grease Pencil <code>LINEART</code> modifier with <code>source_type=&#x27;OBJECT&#x27;</code>, and proves the contour contract through the depsgraph, including the 4.5 → 5.1 stroke-width trap.</p>
 <p><strong>What it witnesses:</strong> the Line Art modifier contract AI-generated NPR code most often gets wrong.</p>
 <ul><li><strong>Contours are a modifier, not Freestyle and not hand-authored strokes.</strong> <code>modifiers.new(..., &#x27;LINEART&#x27;)</code> on a GPv3 object, with <code>target_layer</code> / <code>target_material</code> set, evaluates the source mesh&#x27;s edges into drawing strokes.</li><li><strong><code>source_object</code> is load-bearing.</strong> Clearing it yields <strong>0</strong> evaluated strokes (proven in the same check pass). Restoring it recovers the drawing.</li><li><strong>Edge-type flags matter.</strong> A freshly added LINEART with every edge type off (contour, crease, material borders, intersections, loose, edge marks) emits <strong>0</strong> strokes. The configured modifier draws <strong>255</strong> strokes / <strong>1393</strong> points on every binary, and the gates (<strong>≥ 240</strong> strokes, <strong>≥ 1320</strong> points) sit above the count left when any <em>one</em> edge type is dropped — contour 234 strokes, crease 171 / 1099, material borders 247 / 1305, intersections 179 / 921 — so each is load-bearing: the band borders on the tower are material-border ink, the waterline around each rock is intersection ink. Rebuilding the modifier must recover exactly the first pass&#x27;s counts.</li><li><strong>Stroke width renamed.</strong> 4.5 exposes both <code>thickness</code> (legacy px, set to 22 here) and <code>radius</code>; 5.1 removes <code>thickness</code> (<code>AttributeError</code>) and keeps <code>radius</code> only (portable path: <code>mod.radius = 0.021</code>).</li><li><strong>GPv3 address</strong> matches <code>grease-pencil-rosette</code>: <code>grease_pencils_v3</code> on 4.5, <code>grease_pencils</code> on 5.x.</li></ul>
@@ -88,58 +90,26 @@ blender --background --python gp_lineart_contour.py -- --output lineart.png</cod
 <p>Per-script sequential checks. <code>9</code> is a valid check code; there is no rule against it. <code>10</code> is the shared framing helper.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>LINEART <code>thickness</code> / <code>radius</code> trap for this Blender</td></tr><tr><td>4</td><td>LINEART type or source</td></tr><tr><td>5</td><td>Evaluated drawing below the stroke/point gates (<code>--no-contour</code> lands here)</td></tr><tr><td>6</td><td>Cleared <code>source_object</code> still produced strokes</td></tr><tr><td>7</td><td>Every edge type off still produced strokes, or the rebuild did not recover the same counts</td></tr><tr><td>8</td><td><code>--output</code> produced no file</td></tr><tr><td>9</td><td>GPv3 collection address contract (checked first)</td></tr><tr><td>10</td><td>Gallery framing violation</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>. Its catalog falsifier is <code>--no-contour</code> (expects exit 5).</p>
-    </section>
-    <section class="detail-section src" id="source">
-      <h2>Source</h2>
-      <div class="src-meta">
-        <code>examples/gp-lineart-contour/gp_lineart_contour.py</code>
-        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gp-lineart-contour/gp_lineart_contour.py">View the script on GitHub &rarr;</a>
-      </div>
-    </section>
-    <section class="detail-section" id="related" aria-labelledby="related-h">
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gp-lineart-contour/gp_lineart_contour.py">examples/gp-lineart-contour/gp_lineart_contour.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
       <h2 id="related-h">Related</h2>
-      <div class="related-grid">
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/gn-modifier-inputs-hero-640.webp" srcset="../assets/gn-modifier-inputs-hero-640.webp 640w, ../assets/gn-modifier-inputs-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../gn-modifier-inputs/">GN Modifier Inputs</a></h3>
-            <p>Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/grease-pencil-rosette-hero-640.webp" srcset="../assets/grease-pencil-rosette-hero-640.webp 640w, ../assets/grease-pencil-rosette-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A neon rosette sign: five nested Grease Pencil rose loops, cyan through magenta to red, glowing a few centimetres proud of a black lacquer board in a brass frame on a dark wall." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../grease-pencil-rosette/">Grease Pencil Rosette</a></h3>
-            <p>Grease Pencil v3&#x27;s attribute-based API — layer → frames.new(1).drawing → add_strokes → per-point position/radius/opacity/vertex_color — drawing five nested neon rose curves.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/car-mirror-symmetry-hero-640.webp" srcset="../assets/car-mirror-symmetry-hero-640.webp 640w, ../assets/car-mirror-symmetry-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A small teal 1960s-style car with a cream roof in front three-quarter view, its seats and steering wheel visible through the glass, with round headlamps and a chrome bumper." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../car-mirror-symmetry/">Car Mirror Symmetry</a></h3>
-            <p>A 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph. Wheels, lamps, grille and bumpers mirror about object origins parked on the symmetry plane; grille and bumpers are authored as halves and welded on it.</p>
-          </div>
-        </article>
-      </div>
+      <ul><li class="b-item" data-name="gn-modifier-inputs" data-kind="examples" data-cat="geometry-nodes" data-tags="geometry-nodes modifiers" data-script="examples/gn-modifier-inputs/gn_modifier_inputs.py" data-words="gn-modifier-inputs modifier inputs geometry-nodes modifiers per-modifier geometry nodes float shared tree 4.5/5.1 write mod[identifier] 5.2 writes mod.properties.inputs.socket_1.value"><a href="../gn-modifier-inputs/"><img src="../assets/gn-modifier-inputs-hero-640.webp" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Spiral Staircases</span><span class="b-sum">Three spiral staircases from one design. Only the step count set from Python differs.</span></a></li><li class="b-item" data-name="grease-pencil-rosette" data-kind="examples" data-cat="images" data-tags="grease-pencil attributes" data-script="examples/grease-pencil-rosette/grease_pencil_rosette.py" data-words="grease-pencil-rosette grease-pencil attributes v3&#x27;s attribute-based api layer frames.new drawing add_strokes per-point position/radius/opacity/vertex_color curves"><a href="../grease-pencil-rosette/"><img src="../assets/grease-pencil-rosette-hero-640.webp" alt="A neon rosette sign: five nested Grease Pencil rose loops, cyan through magenta to red, glowing a few centimetres proud of a black lacquer board in a brass frame on a dark wall." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Neon Rosette</span><span class="b-sum">Five glowing neon loops drawn by code with Blender&#x27;s 2D pencil tool.</span></a></li><li class="b-item" data-name="car-mirror-symmetry" data-kind="examples" data-cat="modeling" data-best data-tags="modifiers depsgraph" data-script="examples/car-mirror-symmetry/car_mirror_symmetry.py" data-words="car-mirror-symmetry symmetry modifiers depsgraph lofted stations 13-point rings completed modifier evaluated wheels grille bumpers about object origins parked plane are authored halves welded"><a href="../car-mirror-symmetry/"><img src="../assets/car-mirror-symmetry-hero-640.webp" alt="A small teal 1960s-style car with a cream roof in front three-quarter view, its seats and steering wheel visible through the glass, with round headlamps and a chrome bumper." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">City Car</span><span class="b-sum">A 1960s-style city car modeled as one half. Blender mirrors the other side.</span></a></li></ul>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../sky-texture-sun-elevation/" aria-label="Previous example: sky-texture-sun-elevation"><span aria-hidden="true">&larr;</span><span class="pager-label">sky-texture-sun-elevation</span></a><span class="pager-pos hud">36 of 64 examples</span><a rel="next" href="../mesh-hygiene-audit/" aria-label="Next example: mesh-hygiene-audit"><span class="pager-label">mesh-hygiene-audit</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
-    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/gp-lineart-contour-hero.webp" alt="A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink." />
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/gp-lineart-contour-hero.webp" alt="A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <a href="../../">Blender Developer Tools</a>
       <span>CC-BY-NC-ND-4.0 AND MIT</span>
       <span>generated from <code>examples/gallery.json</code></span>
-      <span class="ok">exit 0</span>
       <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
     </div>
   </footer>
@@ -166,6 +136,40 @@ blender --background --python gp_lineart_contour.py -- --output lineart.png</cod
       });
     })();
 
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
     (function () {
       var hero = document.getElementById('heroZoom');
       var box = document.getElementById('lightbox');
@@ -180,17 +184,13 @@ blender --background --python gp_lineart_contour.py -- --output lineart.png</cod
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -201,82 +201,33 @@ blender --background --python gp_lineart_contour.py -- --output lineart.png</cod
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -292,7 +243,7 @@ blender --background --python gp_lineart_contour.py -- --output lineart.png</cod
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

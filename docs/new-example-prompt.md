@@ -110,7 +110,7 @@ manifest lists examples, so there is no manifest edit either way. After regenera
 `python scripts/build_gallery.py`, read the **generated** output character by
 character—not only `examples/gallery.json` source fields. Open
 `docs/gallery/index.html` and `docs/gallery/<name>/index.html` and inspect the
-rendered `<img alt>` text and the witnesses callout for duplicated words,
+rendered `<img alt>` text, the summary and the "What the script checks" section for duplicated words,
 truncation, and generator artifacts. The alt comes from the entry's `alt` field:
 one sentence describing what the still shows, not what the API teaches; the
 generator fails on a missing one (#213). Precedent for reading the output: the

@@ -29,5 +29,5 @@
     "/plugin install blender-developer-tools@blender-developer-tools"
   ],
   "heroPrompt": "Claude Code",
-  "installHeading": "Install it in your agent."
+  "installHeading": "Install it in your agent"
 }

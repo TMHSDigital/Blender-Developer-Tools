@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Image Pixels Testcard (image-pixels-testcard) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="The Image pixel-buffer contract — a procedural broadcast test card written into bpy.data.images.new() with one pixels.foreach_set (589,824 floats), byte vs float_buffer storage, scale() reallocation, and the save() vs save_render() lifecycle." />
+  <title>TV Test Card: Blender Developer Tools</title>
+  <meta name="description" content="A TV test card written straight into an image, pixel by pixel, from Python." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/image-pixels-testcard/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/image-pixels-testcard/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#1a1b1e" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="Image Pixels Testcard (image-pixels-testcard) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="The Image pixel-buffer contract — a procedural broadcast test card written into bpy.data.images.new() with one pixels.foreach_set (589,824 floats), byte vs float_buffer storage, scale() reallocation, and the save() vs save_render() lifecycle." />
+  <meta property="og:title" content="TV Test Card: Blender Developer Tools" />
+  <meta property="og:description" content="A TV test card written straight into an image, pixel by pixel, from Python." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -21,52 +21,54 @@
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/image-pixels-testcard-hero.webp" />
   <meta name="twitter:image:alt" content="A hooded broadcast reference monitor on a walnut desk showing a colour-bar test card with a black circle, a greyscale ramp and a PLUGE row." />
   <meta property="og:site_name" content="Blender Developer Tools" />
-  <meta name="twitter:title" content="Image Pixels Testcard (image-pixels-testcard) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="The Image pixel-buffer contract — a procedural broadcast test card written into bpy.data.images.new() with one pixels.foreach_set (589,824 floats), byte vs float_buffer storage, scale() reallocation, and the save() vs save_render() lifecycle." />
-  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:title" content="TV Test Card: Blender Developer Tools" />
+  <meta name="twitter:description" content="A TV test card written straight into an image, pixel by pixel, from Python." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=7313648d1b" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
       <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
       </nav>
     </div>
   </header>
-  <header class="hero">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">image-pixels-testcard</li></ol></nav>
-    <h1>Image Pixels Testcard</h1>
-    <p class="slug">examples/image-pixels-testcard/</p>
-    <p>The Image pixel-buffer contract — a procedural broadcast test card written into bpy.data.images.new() with one pixels.foreach_set (589,824 floats), byte vs float_buffer storage, scale() reallocation, and the save() vs save_render() lifecycle.</p>
-  </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../text-version-stamp/" aria-label="Previous example: text-version-stamp"><span aria-hidden="true">&larr;</span><span class="pager-label">text-version-stamp</span></a><span class="pager-pos hud">21 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../png-exr-alpha/" aria-label="Next example: png-exr-alpha"><span class="pager-label">png-exr-alpha</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A hooded broadcast reference monitor on a walnut desk showing a colour-bar test card with a black circle, a greyscale ramp and a PLUGE row.">
-      <img src="../assets/image-pixels-testcard-hero.webp" alt="A hooded broadcast reference monitor on a walnut desk showing a colour-bar test card with a black circle, a greyscale ramp and a PLUGE row." width="1280" height="720" fetchpriority="high" />
-    </button>
-    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> pixels is always flat RGBA (channels == 4 even with alpha=False), byte storage quantizes at exactly ≤ 0.5/255 and strictly &gt; 0, stale-size bulk reads raise after scale() — and save() silently flips source to FILE and drops the buffer, so later pixels reads come from whatever sits on disk (proven with an imposter file).</div>
-    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=images">images</a> <a href="../#tag=performance">performance</a> <a href="../#tag=rendering">rendering</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
-    <div class="runline">
-      <pre id="runCmd" tabindex="0">blender --background --python examples/image-pixels-testcard/image_pixels_testcard.py --</pre>
-      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/image-pixels-testcard-hero.webp" srcset="../assets/image-pixels-testcard-hero-640.webp 640w, ../assets/image-pixels-testcard-hero.webp 1280w" sizes="100vw" alt="A hooded broadcast reference monitor on a walnut desk showing a colour-bar test card with a black circle, a greyscale ramp and a PLUGE row." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>TV Test Card</h1>
+          <p class="stage-lead">A TV test card written straight into an image, pixel by pixel, from Python.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/image-pixels-testcard/image_pixels_testcard.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
     </div>
-    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 13</p>
-    <div class="runline falsify">
-      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/image-pixels-testcard/image_pixels_testcard.py -- --wrong-origin</pre>
-      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
-    </div>
-    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
-    <section class="detail-section md">
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../png-exr-alpha/">Previous: PNG and EXR Compared</a><a rel="next" href="../text-version-stamp/">Next: Version Nameplate</a><span class="pager-pos">50 of 144</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/image-pixels-testcard/image_pixels_testcard.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>The Image pixel-buffer contract — a procedural broadcast test card written into bpy.data.images.new() with one pixels.foreach_set (589,824 floats), byte vs float_buffer storage, scale() reallocation, and the save() vs save_render() lifecycle.</p>
+        <details><summary>The details it proves</summary><p>pixels is always flat RGBA (channels == 4 even with alpha=False), byte storage quantizes at exactly ≤ 0.5/255 and strictly &gt; 0, stale-size bulk reads raise after scale() — and save() silently flips source to FILE and drops the buffer, so later pixels reads come from whatever sits on disk (proven with an imposter file).</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 13.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/image-pixels-testcard/image_pixels_testcard.py -- --wrong-origin</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=images">Images, video, drawing</a> <a href="../#tag=images">images</a> <a href="../#tag=performance">performance</a> <a href="../#tag=rendering">rendering</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
 <p>A runnable example that writes a procedural broadcast test card — seven neon bars, a luminance ramp, a PLUGE row with a bottom-left origin marker, and the classic circle — into a <code>bpy.data.images.new()</code> datablock with <strong>one</strong> <code>pixels.foreach_set()</code> call (512 × 288 × 4 = 589,824 floats), then renders it on an emissive studio monitor.</p>
 <p><strong>What it witnesses:</strong> the <code>bpy.types.Image</code> pixel-buffer contract. <code>Image.pixels</code> is a flat, row-major, bottom-left-origin float buffer that is <em>always</em> RGBA: <code>channels == 4</code> and <code>len(pixels) == width × height × 4</code> even when the image is created with <code>alpha=False</code>, so an RGB-stride <code>foreach_set</code> raises <code>TypeError</code> instead of writing. A byte image (the default) stores 8 bits per channel — every written float round-trips with error ≤ 0.5/255 <strong>and strictly &gt; 0</strong> (an exact round-trip would mean storage is not 8-bit); <code>float_buffer=True</code> stores float32 and round-trips at ~1e-7. <code>Image.scale()</code> reallocates the buffer, so a <code>foreach_get</code> into a stale-size list raises <code>TypeError</code> rather than silently shearing rows.</p>
 <p><strong>The <code>save()</code> trap</strong> (found while authoring — identical on 4.5 LTS and 5.1): <code>Image.save()</code> on a <code>GENERATED</code> image silently flips <code>source</code> to <code>&#x27;FILE&#x27;</code> and drops the in-memory buffer (<code>has_data</code> becomes <code>False</code>). Every later <code>pixels</code> read re-loads from whatever currently sits at <code>filepath_raw</code>. The check proves it by overwriting the file with a flat-gray imposter image <em>after</em> <code>save()</code> and reading the imposter&#x27;s pixels back through the original datablock. <code>save_render()</code> writes the same PNG but is non-destructive: <code>source</code> stays <code>&#x27;GENERATED&#x27;</code> and the buffer stays exact. Scripts that write pixels, <code>save()</code>, then keep computing on <code>pixels</code> are silently computing on a decoded PNG.</p>
@@ -89,58 +91,26 @@ blender --background --python image_pixels_testcard.py -- --output card.png --en
 <div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Pixel buffer is not always RGBA</td></tr><tr><td>4</td><td>Byte round-trip error or no quantization</td></tr><tr><td>5</td><td>Float-buffer round-trip failed</td></tr><tr><td>6</td><td><code>scale()</code> did not reallocate, or stale-size read succeeded</td></tr><tr><td>7</td><td><code>save()</code> source/buffer-drop contract drifted</td></tr><tr><td>8</td><td><code>save_render()</code> flipped source or disturbed the buffer</td></tr><tr><td>9</td><td>Byte PNG save/reload error</td></tr><tr><td>10</td><td>Framing gate violation on the <code>--output</code> path (<code>gallery_framing</code>)</td></tr><tr><td>12</td><td><code>--output</code> produced no file</td></tr><tr><td>13</td><td>Saved PNG rows do not put pixel (0, 0) at the bottom-left (<code>--wrong-origin</code> lands here)</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>. Its catalog falsifier is <code>--wrong-origin</code> (expects exit 13).</p>
 <p>In the render, <code>Closest</code> interpolation keeps the pixel grid honest — the jagged circle edge is the 512 × 288 buffer itself, and the white marker in the PLUGE row sits at the bottom-left because that is where pixel (0, 0) lives. The monitor is staged as a broadcast reference display — slim beveled bezel over a stepped rear housing, a matte sun hood framing the picture, input keys and a teal power LED on the bottom bezel, a machined stand — on a walnut desk with drawer pedestals, on the dark studio stage from <code>docs/VISUAL-STYLE.md</code> (Standard view transform; warm key, cool fill and rim; a warm pool raking the back wall). The screen stays emissive and matte — specular off, emission strength 1.0 — so the card&#x27;s values read exactly. The render path gates framing through <code>examples/gallery_framing.py</code> (exit 10) before writing; the desk is passed as stage, like the floor, because its crop at the frame bottom is the composition.</p>
-    </section>
-    <section class="detail-section src" id="source">
-      <h2>Source</h2>
-      <div class="src-meta">
-        <code>examples/image-pixels-testcard/image_pixels_testcard.py</code>
-        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/image-pixels-testcard/image_pixels_testcard.py">View the script on GitHub &rarr;</a>
-      </div>
-    </section>
-    <section class="detail-section" id="related" aria-labelledby="related-h">
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/image-pixels-testcard/image_pixels_testcard.py">examples/image-pixels-testcard/image_pixels_testcard.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
       <h2 id="related-h">Related</h2>
-      <div class="related-grid">
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/png-exr-alpha-hero-640.webp" srcset="../assets/png-exr-alpha-hero-640.webp 640w, ../assets/png-exr-alpha-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Two thin-bezel monitors on a walnut console with brass desk plates reading FLOAT to PNG and FLOAT to EXR; the PNG screen washes its dark rows to white while the EXR screen keeps every bar." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../png-exr-alpha/">PNG EXR Alpha</a></h3>
-            <p>Float-image PNG save trap — float_buffer=True Image.save() writes RGBA16 and unpremultiplies as if associated-alpha, clamping straight-authored dark values at low alpha to white (closed-form err 0.98 at RGB 0.02 / a=1/255).</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/swatch-grid-hero-640.webp" srcset="../assets/swatch-grid-hero-640.webp 640w, ../assets/swatch-grid-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Six material spheres in gunmetal collars on a two-tier walnut riser, each over an engraved brass plaque: gold, copper, red plastic behind; blue plastic, emissive, white rough in front." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../swatch-grid/">Swatch Grid</a></h3>
-            <p>Procedural Principled materials — metal and dielectric, the emission pattern, and the cross-version set_specular shim.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/wave-displace-hero-640.webp" srcset="../assets/wave-displace-hero-640.webp 640w, ../assets/wave-displace-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A cast bronze tile in a walnut frame whose top is a grid displaced into rolling sine-wave crests, polished on the peaks with green verdigris pooled in the troughs." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../wave-displace/">Wave Displace</a></h3>
-            <p>Bulk vertex IO at real scale — 9,409 vertices displaced into a standing wave with one foreach_get and one foreach_set, no per-vertex access.</p>
-          </div>
-        </article>
-      </div>
+      <ul><li class="b-item" data-name="png-exr-alpha" data-kind="examples" data-cat="images" data-tags="images rendering alpha" data-script="examples/png-exr-alpha/png_exr_alpha.py" data-words="png-exr-alpha alpha images rendering float-image trap float_buffer=true image.save writes rgba16 unpremultiplies associated-alpha clamping straight-authored values low closed-form err 0.98 rgb 0.02 a=1/255"><a href="../png-exr-alpha/"><img src="../assets/png-exr-alpha-hero-640.webp" alt="Two thin-bezel monitors on a walnut console with brass desk plates reading FLOAT to PNG and FLOAT to EXR; the PNG screen washes its dark rows to white while the EXR screen keeps every bar." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">PNG and EXR Compared</span><span class="b-sum">The same dark, see-through image saved two ways: PNG washes it out, EXR keeps it right.</span></a></li><li class="b-item" data-name="swatch-grid" data-kind="examples" data-cat="materials" data-tags="materials rendering" data-script="examples/swatch-grid/swatch_grid.py" data-words="swatch-grid swatch grid materials rendering procedural principled and dielectric emission pattern cross-version set_specular shim"><a href="../swatch-grid/"><img src="../assets/swatch-grid-hero-640.webp" alt="Six material spheres in gunmetal collars on a two-tier walnut riser, each over an engraved brass plaque: gold, copper, red plastic behind; blue plastic, emissive, white rough in front." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Material Samples</span><span class="b-sum">Six material samples, from gold to rough white, each built in code from the same Blender shader.</span></a></li><li class="b-item" data-name="wave-displace" data-kind="examples" data-cat="modeling" data-tags="mesh performance" data-script="examples/wave-displace/wave_displace.py" data-words="wave-displace mesh performance bulk vertex real scale vertices standing foreach_get and foreach_set per-vertex access"><a href="../wave-displace/"><img src="../assets/wave-displace-hero-640.webp" alt="A cast bronze tile in a walnut frame whose top is a grid displaced into rolling sine-wave crests, polished on the peaks with green verdigris pooled in the troughs." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Rippled Bronze Tile</span><span class="b-sum">A bronze tile rippled into waves by moving 9,409 points in one fast step instead of one by one.</span></a></li></ul>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../text-version-stamp/" aria-label="Previous example: text-version-stamp"><span aria-hidden="true">&larr;</span><span class="pager-label">text-version-stamp</span></a><span class="pager-pos hud">21 of 64 examples</span><a rel="next" href="../png-exr-alpha/" aria-label="Next example: png-exr-alpha"><span class="pager-label">png-exr-alpha</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
-    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/image-pixels-testcard-hero.webp" alt="A hooded broadcast reference monitor on a walnut desk showing a colour-bar test card with a black circle, a greyscale ramp and a PLUGE row." />
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/image-pixels-testcard-hero.webp" alt="A hooded broadcast reference monitor on a walnut desk showing a colour-bar test card with a black circle, a greyscale ramp and a PLUGE row." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <a href="../../">Blender Developer Tools</a>
       <span>CC-BY-NC-ND-4.0 AND MIT</span>
       <span>generated from <code>examples/gallery.json</code></span>
-      <span class="ok">exit 0</span>
       <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
     </div>
   </footer>
@@ -167,6 +137,40 @@ blender --background --python image_pixels_testcard.py -- --output card.png --en
       });
     })();
 
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
     (function () {
       var hero = document.getElementById('heroZoom');
       var box = document.getElementById('lightbox');
@@ -181,17 +185,13 @@ blender --background --python image_pixels_testcard.py -- --output card.png --en
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -202,82 +202,33 @@ blender --background --python image_pixels_testcard.py -- --output card.png --en
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -293,7 +244,7 @@ blender --background --python image_pixels_testcard.py -- --output card.png --en
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

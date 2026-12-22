@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GN Modifier Inputs (gn-modifier-inputs) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value." />
+  <title>Spiral Staircases: Blender Developer Tools</title>
+  <meta name="description" content="Three spiral staircases from one design. Only the step count set from Python differs." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-modifier-inputs/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-modifier-inputs/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#1a1b1e" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="GN Modifier Inputs (gn-modifier-inputs) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value." />
+  <meta property="og:title" content="Spiral Staircases: Blender Developer Tools" />
+  <meta property="og:description" content="Three spiral staircases from one design. Only the step count set from Python differs." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -21,52 +21,54 @@
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/gn-modifier-inputs-hero.webp" />
   <meta name="twitter:image:alt" content="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." />
   <meta property="og:site_name" content="Blender Developer Tools" />
-  <meta name="twitter:title" content="GN Modifier Inputs (gn-modifier-inputs) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value." />
-  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:title" content="Spiral Staircases: Blender Developer Tools" />
+  <meta name="twitter:description" content="Three spiral staircases from one design. Only the step count set from Python differs." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=7313648d1b" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
       <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
       </nav>
     </div>
   </header>
-  <header class="hero">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">gn-modifier-inputs</li></ol></nav>
-    <h1>GN Modifier Inputs</h1>
-    <p class="slug">examples/gn-modifier-inputs/</p>
-    <p>Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value.</p>
-  </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../gn-instance-grid/" aria-label="Previous example: gn-instance-grid"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-instance-grid</span></a><span class="pager-pos hud">11 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../shape-key-blend/" aria-label="Next example: shape-key-blend"><span class="pager-label">shape-key-blend</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven.">
-      <img src="../assets/gn-modifier-inputs-hero.webp" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." width="1280" height="720" fetchpriority="high" />
-    </button>
-    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> The 5.1 dict form raises TypeError on 5.2 rather than silently no-opping; RNA properties are AttributeError on 4.5. Readback and evaluated Z-extent match written heights 1/2/3, which the shared tree turns into 7/17/27 treads.</div>
-    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=geometry-nodes">geometry-nodes</a> <a href="../#tag=modifiers">modifiers</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
-    <div class="runline">
-      <pre id="runCmd" tabindex="0">blender --background --python examples/gn-modifier-inputs/gn_modifier_inputs.py --</pre>
-      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/gn-modifier-inputs-hero.webp" srcset="../assets/gn-modifier-inputs-hero-640.webp 640w, ../assets/gn-modifier-inputs-hero.webp 1280w" sizes="100vw" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Spiral Staircases</h1>
+          <p class="stage-lead">Three spiral staircases from one design. Only the step count set from Python differs.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-modifier-inputs/gn_modifier_inputs.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
     </div>
-    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 8</p>
-    <div class="runline falsify">
-      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/gn-modifier-inputs/gn_modifier_inputs.py -- --same-height</pre>
-      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
-    </div>
-    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
-    <section class="detail-section md">
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../shape-key-blend/">Previous: Morphing Vase</a><a rel="next" href="../gn-instance-grid/">Next: Macropad</a><span class="pager-pos">60 of 144</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/gn-modifier-inputs/gn_modifier_inputs.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value.</p>
+        <details><summary>The details it proves</summary><p>The 5.1 dict form raises TypeError on 5.2 rather than silently no-opping; RNA properties are AttributeError on 4.5. Readback and evaluated Z-extent match written heights 1/2/3, which the shared tree turns into 7/17/27 treads.</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 8.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gn-modifier-inputs/gn_modifier_inputs.py -- --same-height</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=geometry-nodes">Geometry nodes</a> <a href="../#tag=geometry-nodes">geometry-nodes</a> <a href="../#tag=modifiers">modifiers</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
 <p>A runnable example that attaches one Geometry Nodes tree to three carrier objects and writes a per-modifier Float <strong>Height</strong> input through the version-appropriate API. The tree is a parametric spiral staircase: from Height it derives the step count (<code>round((Height - 0.3) / 0.1)</code>), instances the carrier mesh — one bevelled oak tread with its brass baluster — up a helix at 22.5° per step, and adds a teal newel post and a brass helical handrail. Written heights 1 / 2 / 3 m give 7 / 17 / 27 treads, so the three staircases read left to right as one design at three settings of one input.</p>
 <p>The closed form: the newel post runs from the floor at z=0 to exactly z=Height and every other part stays inside that span, so the evaluated Z-extent must equal the written height. If a write did not land, that staircase falls back to the socket default (1 m, 7 treads) and the extents are no longer distinct — in the render, the tall staircases collapse to copies of the short one.</p>
 <p><strong>What it witnesses:</strong> Blender 5.2 removed ID-property assignment on <code>NodesModifier</code>. <code>mod[&quot;Socket_1&quot;] = 2.0</code> raises <code>TypeError</code> rather than silently no-opping. 4.5 LTS and 5.1 still require that dict form; <code>mod.properties</code> does not exist there (<code>AttributeError</code>). 5.2+ writes <code>mod.properties.inputs.Socket_1.value</code>. After the write, the depsgraph must be updated or <code>evaluated_get</code> still sees the previous height.</p>
@@ -93,58 +95,26 @@ blender --background --python gn_modifier_inputs.py -- --output stairs.png --eng
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>. Forcing the RNA path is not smoke-tested (it raises on 4.5 and is the default on 5.2). Its catalog falsifiers are <code>--same-height</code> (expects exit 8) and <code>--api dict</code> (expects exit 5; 5.2+ only, where the dict write raises; SKIP on older Blender, where it exits 0).</p>
 <h2 id="falsification">Falsification<a class="anchor" href="#falsification" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Probe</th><th scope="col">Binary</th><th scope="col">Result</th></tr></thead><tbody><tr><td><code>--api dict</code></td><td>5.2.1 LTS</td><td>exit 5, <code>TypeError: id properties not supported for this type</code></td></tr><tr><td><code>--api rna</code></td><td>4.5.11 LTS</td><td>exit 5, <code>AttributeError: &#x27;NodesModifier&#x27; object has no attribute &#x27;properties&#x27;</code></td></tr><tr><td><code>--api dict</code></td><td>5.1.2</td><td>exit 0 (5.1 still takes the dict form)</td></tr><tr><td><code>--api rna</code></td><td>5.1.2</td><td>exit 5, <code>AttributeError: &#x27;NodesModifier&#x27; object has no attribute &#x27;properties&#x27;</code></td></tr><tr><td><code>--same-height</code></td><td>5.2.1</td><td>exit 8, <code>evaluated Z-extent 1.000000 != height 2.0 on SpiralStair.H2</code> (the readback, exit 7, now runs after it)</td></tr><tr><td><code>RAIL_H = -0.5</code> (treads climb past the post)</td><td>5.2.1, 4.5.11</td><td>exit 8, <code>evaluated Z-extent 1.934334 != height 1.0</code></td></tr><tr><td><code>--api auto</code></td><td>5.2.1, 5.1.2, 4.5.11</td><td>exit 0, extents 1.000 / 2.000 / 3.000</td></tr></tbody></table></div>
-    </section>
-    <section class="detail-section src" id="source">
-      <h2>Source</h2>
-      <div class="src-meta">
-        <code>examples/gn-modifier-inputs/gn_modifier_inputs.py</code>
-        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-modifier-inputs/gn_modifier_inputs.py">View the script on GitHub &rarr;</a>
-      </div>
-    </section>
-    <section class="detail-section" id="related" aria-labelledby="related-h">
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-modifier-inputs/gn_modifier_inputs.py">examples/gn-modifier-inputs/gn_modifier_inputs.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
       <h2 id="related-h">Related</h2>
-      <div class="related-grid">
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/gn-sdf-remesh-hero-640.webp" srcset="../assets/gn-sdf-remesh-hero-640.webp 640w, ../assets/gn-sdf-remesh-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Two amphora vases on walnut bats: left, a kit of overlapping clay primitives under their own ring-topology cage; right, the same kit SDF-remeshed into one fused cobalt-glazed shell." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../gn-sdf-remesh/">GN SDF Remesh</a></h3>
-            <p>A Geometry Nodes SDF remesh (MeshToSDFGrid → GridToMesh at the SDF zero-level), with a Set Material node carrying the material through the remesh.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/gn-instance-grid-hero-640.webp" srcset="../assets/gn-instance-grid-hero-640.webp 640w, ../assets/gn-instance-grid-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../gn-instance-grid/">GN Instance Grid</a></h3>
-            <p>A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/gp-lineart-contour-hero-640.webp" srcset="../assets/gp-lineart-contour-hero-640.webp 640w, ../assets/gp-lineart-contour-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../gp-lineart-contour/">GP Lineart Contour</a></h3>
-            <p>Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius.</p>
-          </div>
-        </article>
-      </div>
+      <ul><li class="b-item" data-name="gn-sdf-remesh" data-kind="examples" data-cat="geometry-nodes" data-best data-tags="geometry-nodes materials" data-script="examples/gn-sdf-remesh/gn_sdf_remesh.py" data-words="gn-sdf-remesh geometry-nodes materials meshtosdfgrid gridtomesh zero-level with set material carrying through"><a href="../gn-sdf-remesh/"><img src="../assets/gn-sdf-remesh-hero-640.webp" alt="Two amphora vases on walnut bats: left, a kit of overlapping clay primitives under their own ring-topology cage; right, the same kit SDF-remeshed into one fused cobalt-glazed shell." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Fused Vase</span><span class="b-sum">A vase assembled from overlapping shapes, then fused into one smooth piece by geometry nodes.</span></a></li><li class="b-item" data-name="gn-instance-grid" data-kind="examples" data-cat="geometry-nodes" data-tags="geometry-nodes instancing" data-script="examples/gn-instance-grid/gn_instance_grid.py" data-words="gn-instance-grid grid geometry-nodes instancing generative tree mesh points modeled via object info realize instances set shade smooth material attached modifier group input"><a href="../gn-instance-grid/"><img src="../assets/gn-instance-grid-hero-640.webp" alt="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Macropad</span><span class="b-sum">A small keyboard whose nine keycaps are copies of one key, laid out by geometry nodes.</span></a></li><li class="b-item" data-name="gp-lineart-contour" data-kind="examples" data-cat="images" data-tags="grease-pencil line-art modifiers" data-script="examples/gp-lineart-contour/gp_lineart_contour.py" data-words="gp-lineart-contour lineart contour grease-pencil line-art modifiers grease pencil modifier via the depsgraph cel-shaded diorama source_object load-bearing clear yields strokes every edge type off drawing 255 1393 points 4.5.11 5.1.2 5.2.1 gated above count left when any one crease material-border intersection edges dropped stroke width thickness exists 4.5 attributeerror 5.1 portable path radius"><a href="../gp-lineart-contour/"><img src="../assets/gp-lineart-contour-hero-640.webp" alt="A red-and-white lighthouse on a rocky islet with a keeper&#x27;s cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Lighthouse in Ink</span><span class="b-sum">A lighthouse scene that Blender outlines in black ink, like a comic panel.</span></a></li></ul>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../gn-instance-grid/" aria-label="Previous example: gn-instance-grid"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-instance-grid</span></a><span class="pager-pos hud">11 of 64 examples</span><a rel="next" href="../shape-key-blend/" aria-label="Next example: shape-key-blend"><span class="pager-label">shape-key-blend</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
-    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/gn-modifier-inputs-hero.webp" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." />
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/gn-modifier-inputs-hero.webp" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <a href="../../">Blender Developer Tools</a>
       <span>CC-BY-NC-ND-4.0 AND MIT</span>
       <span>generated from <code>examples/gallery.json</code></span>
-      <span class="ok">exit 0</span>
       <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
     </div>
   </footer>
@@ -171,6 +141,40 @@ blender --background --python gn_modifier_inputs.py -- --output stairs.png --eng
       });
     })();
 
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
     (function () {
       var hero = document.getElementById('heroZoom');
       var box = document.getElementById('lightbox');
@@ -185,17 +189,13 @@ blender --background --python gn_modifier_inputs.py -- --output stairs.png --eng
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -206,82 +206,33 @@ blender --background --python gn_modifier_inputs.py -- --output stairs.png --eng
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -297,7 +248,7 @@ blender --background --python gn_modifier_inputs.py -- --output stairs.png --eng
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

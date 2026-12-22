@@ -183,7 +183,10 @@ then prints what is left. Every example needs:
 3. An `examples/skills.json` entry naming the skills it proves, then
    `python scripts/build_examples_index.py` (Validate fails on a missing entry).
 4. **Rendered examples only** (when the contract is visible in pixels): an
-   `examples/gallery.json` entry with an `alt` sentence, a 1280x720 hero
+   `examples/gallery.json` entry with a plain `title`, a one-sentence `summary`
+   a newcomer understands (at most 115 characters), a `category`
+   (`EXAMPLE_CATEGORIES` in `scripts/site/browser.py`) and an `alt` sentence,
+   a 1280x720 hero
    webp in `docs/gallery/assets/`, its 640x360 card `<name>-hero-640.webp`
    (`python scripts/make_thumbs.py`; the gallery build exits 5 without it), a
    1200x675 preview webp, the framing gate on the `--output` path, a
@@ -205,8 +208,9 @@ budget conformance, never an API contract.
    `tests/smoke/catalog.json` row with at least one entry in `falsifiers`
    (`{"args": ["--your-flag"], "expect_exit": N}`, matching the README
    falsifier table). The runner takes opaque script paths.
-3. Add a `showcase/gallery.json` `pieces[]` entry, including an `alt`: one
-   sentence saying what the still shows (the generator fails without it).
+3. Add a `showcase/gallery.json` `pieces[]` entry, including a `category`, a
+   plain one-sentence `summary` (at most 115 characters) and an `alt`: one
+   sentence saying what the still shows (the generator fails without them).
    Render a still, and run `python scripts/build_gallery.py`. Do not hand-edit `docs/gallery/` HTML.
 4. Run `python tests/check_counts.py --fix` to update the showcase-piece
    counts. `validate-counts` checks them separately from the example total.

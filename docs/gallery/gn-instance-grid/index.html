@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GN Instance Grid (gn-instance-grid) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry." />
+  <title>Macropad: Blender Developer Tools</title>
+  <meta name="description" content="A small keyboard whose nine keycaps are copies of one key, laid out by geometry nodes." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-instance-grid/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/gn-instance-grid/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#1a1b1e" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="GN Instance Grid (gn-instance-grid) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry." />
+  <meta property="og:title" content="Macropad: Blender Developer Tools" />
+  <meta property="og:description" content="A small keyboard whose nine keycaps are copies of one key, laid out by geometry nodes." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -21,52 +21,54 @@
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/gn-instance-grid-hero.webp" />
   <meta name="twitter:image:alt" content="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." />
   <meta property="og:site_name" content="Blender Developer Tools" />
-  <meta name="twitter:title" content="GN Instance Grid (gn-instance-grid) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry." />
-  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:title" content="Macropad: Blender Developer Tools" />
+  <meta name="twitter:description" content="A small keyboard whose nine keycaps are copies of one key, laid out by geometry nodes." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=7313648d1b" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
       <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
       </nav>
     </div>
   </header>
-  <header class="hero">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">gn-instance-grid</li></ol></nav>
-    <h1>GN Instance Grid</h1>
-    <p class="slug">examples/gn-instance-grid/</p>
-    <p>A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry.</p>
-  </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../temp-override-join/" aria-label="Previous example: temp-override-join"><span aria-hidden="true">&larr;</span><span class="pager-label">temp-override-join</span></a><span class="pager-pos hud">10 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../gn-modifier-inputs/" aria-label="Next example: gn-modifier-inputs"><span class="pager-label">gn-modifier-inputs</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right.">
-      <img src="../assets/gn-instance-grid-hero.webp" alt="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." width="1280" height="720" fetchpriority="high" />
-    </button>
-    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> Realized instances produce closed-form topology (9 keycaps × 121 = 1089 verts, 1089 faces), Set Material carries the keycap plastic, a position-field Set Material lands the accent on exactly one keycap, and the corner keycap sits at its closed-form grid coordinate.</div>
-    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=geometry-nodes">geometry-nodes</a> <a href="../#tag=instancing">instancing</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
-    <div class="runline">
-      <pre id="runCmd" tabindex="0">blender --background --python examples/gn-instance-grid/gn_instance_grid.py --</pre>
-      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/gn-instance-grid-hero.webp" srcset="../assets/gn-instance-grid-hero-640.webp 640w, ../assets/gn-instance-grid-hero.webp 1280w" sizes="100vw" alt="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Macropad</h1>
+          <p class="stage-lead">A small keyboard whose nine keycaps are copies of one key, laid out by geometry nodes.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-instance-grid/gn_instance_grid.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
     </div>
-    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 4</p>
-    <div class="runline falsify">
-      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/gn-instance-grid/gn_instance_grid.py -- --one-cell</pre>
-      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
-    </div>
-    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
-    <section class="detail-section md">
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../gn-modifier-inputs/">Previous: Spiral Staircases</a><a rel="next" href="../temp-override-join/">Next: Hurricane Lantern</a><span class="pager-pos">61 of 144</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/gn-instance-grid/gn_instance_grid.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry.</p>
+        <details><summary>The details it proves</summary><p>Realized instances produce closed-form topology (9 keycaps × 121 = 1089 verts, 1089 faces), Set Material carries the keycap plastic, a position-field Set Material lands the accent on exactly one keycap, and the corner keycap sits at its closed-form grid coordinate.</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 4.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/gn-instance-grid/gn_instance_grid.py -- --one-cell</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=geometry-nodes">Geometry nodes</a> <a href="../#tag=geometry-nodes">geometry-nodes</a> <a href="../#tag=instancing">instancing</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
 <p>A runnable example that builds a generative Geometry Nodes tree — Mesh Grid → Instance on Points → Realize Instances → Transform → Set Shade Smooth → Set Material — and attaches it as a <code>NODES</code> modifier, following the <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/geometry-nodes-python/SKILL.md"><code>geometry-nodes-python</code></a> skill. The tree has no Group Input: the grid lives inside the node group, and the instance is a modeled DSA-profile keycap read in through an <code>Object Info</code> node (original transform space). The realized grid is the key field of a 3x3 macropad.</p>
 <p><strong>What it witnesses:</strong> instancing is not free geometry until you realize it. The check asserts the closed-form evaluated topology — verts = grid points × keycap verts (9 × 121 = 1089), faces = 9 × 121 = 1089 — where the keycap counts come from its construction parameters (six rounded-rectangle rings of 4 × (4 + 1) = 20 verts, plus the dish centre; five ring-to-ring quad bands, a 20-triangle dish fan and one bottom n-gon), not from measuring the mesh. It also asserts that the (+x, +y) corner cell holds exactly one keycap, centred on its closed-form grid point with its foot at the Transform lift, that <code>Set Material</code> carries <code>Keycap.PBT</code>, and that a second <code>Set Material</code>, selected by a per-face position field, puts <code>Keycap.Accent</code> on exactly one keycap at the front-right grid point. If Realize Instances is bypassed, the evaluated mesh is empty and the count gate fails.</p>
 <p><strong>What the render shows:</strong> nine identical keycaps, one per grid point, seated on switch housings in the recessed well of an anodized case, and the one orange &quot;enter&quot; key the position-field selection picked out. The count gate is numeric: an unrealized grid renders the same keycaps, because the renderer draws instances either way. What does show is the grid itself — <code>--one-cell</code> renders a single keycap in the centre of an empty well — and where the accent selection landed. The knob, OLED, case and switch housings are render-only staging built in bmesh; only the key field comes from the tree.</p>
@@ -84,58 +86,26 @@ blender --background --python gn_instance_grid.py -- --output grid.png --engine 
 <p>Per-script sequential checks. <code>9</code> is a valid check code; there is no rule against it.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Carrier vertex count ≠ 1</td></tr><tr><td>4</td><td>Evaluated topology ≠ 1089 verts / 1089 faces (<code>--one-cell</code> lands here)</td></tr><tr><td>5</td><td>Corner grid cell does not hold exactly one keycap (121 verts)</td></tr><tr><td>6</td><td>Set Material did not carry <code>Keycap.PBT</code> and <code>Keycap.Accent</code></td></tr><tr><td>7</td><td>Corner keycap off its closed-form grid point or lift</td></tr><tr><td>8</td><td><code>--output</code> produced no file</td></tr><tr><td>9</td><td>Accent selection did not cover exactly one keycap at the front-right point</td></tr><tr><td>10</td><td>Render path: Layer 1 framing violation (<code>gallery_framing</code>)</td></tr><tr><td>11</td><td>Render path: asset-quality floor violation (<code>gallery_asset_quality</code>)</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>. Its catalog falsifier is <code>--one-cell</code> (expects exit 4).</p>
-    </section>
-    <section class="detail-section src" id="source">
-      <h2>Source</h2>
-      <div class="src-meta">
-        <code>examples/gn-instance-grid/gn_instance_grid.py</code>
-        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-instance-grid/gn_instance_grid.py">View the script on GitHub &rarr;</a>
-      </div>
-    </section>
-    <section class="detail-section" id="related" aria-labelledby="related-h">
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/gn-instance-grid/gn_instance_grid.py">examples/gn-instance-grid/gn_instance_grid.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
       <h2 id="related-h">Related</h2>
-      <div class="related-grid">
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/gn-phyllotaxis-sunflower-hero-640.webp" srcset="../assets/gn-phyllotaxis-sunflower-hero-640.webp 640w, ../assets/gn-phyllotaxis-sunflower-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../gn-phyllotaxis-sunflower/">GN Phyllotaxis Sunflower</a></h3>
-            <p>One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/gn-sdf-remesh-hero-640.webp" srcset="../assets/gn-sdf-remesh-hero-640.webp 640w, ../assets/gn-sdf-remesh-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Two amphora vases on walnut bats: left, a kit of overlapping clay primitives under their own ring-topology cage; right, the same kit SDF-remeshed into one fused cobalt-glazed shell." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../gn-sdf-remesh/">GN SDF Remesh</a></h3>
-            <p>A Geometry Nodes SDF remesh (MeshToSDFGrid → GridToMesh at the SDF zero-level), with a Set Material node carrying the material through the remesh.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/gn-modifier-inputs-hero-640.webp" srcset="../assets/gn-modifier-inputs-hero-640.webp 640w, ../assets/gn-modifier-inputs-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../gn-modifier-inputs/">GN Modifier Inputs</a></h3>
-            <p>Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value.</p>
-          </div>
-        </article>
-      </div>
+      <ul><li class="b-item" data-name="gn-phyllotaxis-sunflower" data-kind="examples" data-cat="geometry-nodes" data-best data-tags="geometry-nodes instancing depsgraph" data-script="examples/gn-phyllotaxis-sunflower/gn_phyllotaxis_sunflower.py" data-words="gn-phyllotaxis-sunflower phyllotaxis geometry-nodes instancing depsgraph geometry nodes places florets bracts golden-angle from index field read back through depsgraph.object_instances"><a href="../gn-phyllotaxis-sunflower/"><img src="../assets/gn-phyllotaxis-sunflower-hero-640.webp" alt="A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Sunflower</span><span class="b-sum">A sunflower head: 1,076 seeds and petals placed by one node tree, using the angle real flowers use.</span></a></li><li class="b-item" data-name="gn-sdf-remesh" data-kind="examples" data-cat="geometry-nodes" data-best data-tags="geometry-nodes materials" data-script="examples/gn-sdf-remesh/gn_sdf_remesh.py" data-words="gn-sdf-remesh geometry-nodes materials meshtosdfgrid gridtomesh zero-level with set material carrying through"><a href="../gn-sdf-remesh/"><img src="../assets/gn-sdf-remesh-hero-640.webp" alt="Two amphora vases on walnut bats: left, a kit of overlapping clay primitives under their own ring-topology cage; right, the same kit SDF-remeshed into one fused cobalt-glazed shell." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Fused Vase</span><span class="b-sum">A vase assembled from overlapping shapes, then fused into one smooth piece by geometry nodes.</span></a></li><li class="b-item" data-name="gn-modifier-inputs" data-kind="examples" data-cat="geometry-nodes" data-tags="geometry-nodes modifiers" data-script="examples/gn-modifier-inputs/gn_modifier_inputs.py" data-words="gn-modifier-inputs modifier inputs geometry-nodes modifiers per-modifier geometry nodes float shared tree 4.5/5.1 write mod[identifier] 5.2 writes mod.properties.inputs.socket_1.value"><a href="../gn-modifier-inputs/"><img src="../assets/gn-modifier-inputs-hero-640.webp" alt="Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Spiral Staircases</span><span class="b-sum">Three spiral staircases from one design. Only the step count set from Python differs.</span></a></li></ul>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../temp-override-join/" aria-label="Previous example: temp-override-join"><span aria-hidden="true">&larr;</span><span class="pager-label">temp-override-join</span></a><span class="pager-pos hud">10 of 64 examples</span><a rel="next" href="../gn-modifier-inputs/" aria-label="Next example: gn-modifier-inputs"><span class="pager-label">gn-modifier-inputs</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
-    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/gn-instance-grid-hero.webp" alt="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." />
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/gn-instance-grid-hero.webp" alt="A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <a href="../../">Blender Developer Tools</a>
       <span>CC-BY-NC-ND-4.0 AND MIT</span>
       <span>generated from <code>examples/gallery.json</code></span>
-      <span class="ok">exit 0</span>
       <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
     </div>
   </footer>
@@ -162,6 +132,40 @@ blender --background --python gn_instance_grid.py -- --output grid.png --engine 
       });
     })();
 
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
     (function () {
       var hero = document.getElementById('heroZoom');
       var box = document.getElementById('lightbox');
@@ -176,17 +180,13 @@ blender --background --python gn_instance_grid.py -- --output grid.png --engine 
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -197,82 +197,33 @@ blender --background --python gn_instance_grid.py -- --output grid.png --engine 
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -288,7 +239,7 @@ blender --background --python gn_instance_grid.py -- --output grid.png --engine 
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

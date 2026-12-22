@@ -19,16 +19,54 @@ import html
 
 ALL_TOOLS_URL = "https://tmhsdigital.github.io/Developer-Tools-Directory/"
 
-# (label, path under the site root, key used for aria-current)
+# (label, path under the site root, key used for aria-current). "#id" paths are
+# sections of the landing page.
 NAV = (
-    ("Examples", "gallery/#k=examples", "examples"),
-    ("Showcase", "gallery/#k=showcase", "showcase"),
+    ("Browse", "gallery/", "browse"),
     ("Install", "#install", "install"),
+    ("Skills", "reference/#skills", "skills"),
+    ("Rules", "reference/#rules", "rules"),
+    ("Snippets", "reference/#snippets", "snippets"),
     ("What's new", "#new", "new"),
-    ("Skills", "#skills", "skills"),
-    ("Rules", "#rules", "rules"),
-    ("Snippets", "#snippets", "snippets"),
 )
+
+# Fonts, reset and buttons for the landing, reference and gallery pages.
+# __ROOT__ is the relative prefix from the stylesheet or page to the site root.
+BASE_CSS = """
+    @font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap;
+      src: url('__ROOT__fonts/barlow-condensed-600.woff2') format('woff2'); }
+    @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap;
+      src: url('__ROOT__fonts/inter-regular.woff2') format('woff2'); }
+    @font-face { font-family: 'Inter'; font-weight: 500; font-display: swap;
+      src: url('__ROOT__fonts/inter-medium.woff2') format('woff2'); }
+    @font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap;
+      src: url('__ROOT__fonts/jetbrains-mono-regular.woff2') format('woff2'); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-padding-top: 62px; }
+    @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-body);
+      font-size: 1rem; line-height: 1.6; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    a { color: var(--sand); text-underline-offset: 3px; }
+    code { font-family: var(--font-mono); font-size: 0.88em; }
+    :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; border-radius: 3px; }
+    ::selection { background: color-mix(in srgb, var(--select) 40%, transparent); }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+      clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .skip { position: absolute; left: -999px; top: 0; background: var(--sand); color: var(--on-sand);
+      padding: 0.5rem 1rem; border-radius: 4px; z-index: 30; font-weight: 500; }
+    .skip:focus { left: 0.5rem; top: 0.5rem; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 1.1rem;
+      border: 0; border-radius: 4px; background: var(--sand); color: var(--on-sand);
+      font: 500 0.95rem var(--font-body); text-decoration: none; cursor: pointer; }
+    .btn:hover { filter: brightness(1.1); text-decoration: none; }
+    .btn.quiet { background: #45474e; color: #fff; }
+    .btn.small { min-height: 34px; padding: 0 0.85rem; font-size: var(--fs-md); }
+"""
+
+
+def base_css(root: str) -> str:
+    return BASE_CSS.replace("__ROOT__", root).strip("\n")
+
 
 CSS = """
     /* ---- shared chrome (scripts/site/chrome.py): header + footer ---- */
@@ -37,28 +75,27 @@ CSS = """
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border); }
     .site-header-inner { max-width: var(--chrome-maxw); margin: 0 auto; display: flex;
-      align-items: center; gap: 1rem; padding: 0 1.25rem; min-height: 46px; }
+      align-items: center; gap: 1rem; padding: 0 2rem; min-height: 46px; }
     .site-brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700;
       font-size: 0.9rem; white-space: nowrap; color: var(--text); text-decoration: none; }
-    .site-brand:hover { color: var(--select); text-decoration: none; }
-    .site-brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--select); flex-shrink: 0; }
+    .site-brand:hover { text-decoration: underline; }
     .site-nav { margin-left: auto; }
     .site-nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; list-style: none; align-items: center; margin: 0; padding: 0; }
-    .site-nav a { color: var(--dim); font-size: 0.8125rem; font-weight: 500; text-decoration: none;
-      transition: color 0.15s; }
-    .site-nav a:hover, .site-nav a[aria-current] { color: var(--select); text-decoration: none; }
+    .site-nav a { display: inline-flex; align-items: center; min-height: 32px; color: var(--text);
+      font-size: 0.9rem; text-decoration: none; }
+    .site-nav a:hover, .site-nav a[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
     .site-nav .gh { border-left: 1px solid var(--border); padding-left: 1.1rem; }
     .site-menu-btn { display: none; margin-left: auto; align-items: center; gap: 0.45rem;
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px;
-      color: var(--text); font: 500 0.78rem var(--font-body); padding: 0.32rem 0.7rem; cursor: pointer; }
-    .site-menu-btn:hover { border-color: var(--select); color: var(--select); }
+      color: var(--text); font: 500 0.85rem var(--font-body); min-height: 34px; padding: 0 0.8rem; cursor: pointer; }
+    .site-menu-btn:hover { background: #45474e; }
     .site-menu-icon, .site-menu-icon::before, .site-menu-icon::after { display: block; width: 14px; height: 2px;
       background: currentColor; border-radius: 1px; position: relative; }
     .site-menu-icon::before, .site-menu-icon::after { content: ''; position: absolute; left: 0; }
     .site-menu-icon::before { top: -4px; } .site-menu-icon::after { top: 4px; }
     @media (max-width: 820px) {
       /* No JS: the nav wraps under the brand instead of hiding. */
-      .site-header-inner { flex-wrap: wrap; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+      .site-header-inner { flex-wrap: wrap; padding: 0.4rem 1.15rem; }
       .site-nav { margin-left: 0; width: 100%; }
       html.js .site-header-inner { flex-wrap: nowrap; padding-top: 0; padding-bottom: 0; }
       html.js .site-menu-btn { display: inline-flex; }
@@ -71,17 +108,14 @@ CSS = """
       html.js .site-nav .gh { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); }
     }
 
-    .site-footer { border-top: 1px solid var(--border); background: var(--panel); margin-top: 2rem; }
-    .site-footer-inner { max-width: var(--chrome-maxw); margin: 0 auto; padding: 0.55rem 1.25rem;
-      display: flex; align-items: center; gap: 0.4rem 1rem; flex-wrap: wrap;
-      font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.04em;
-      text-transform: uppercase; color: var(--dim); }
-    .site-footer-inner code { font-family: inherit; text-transform: none; }
-    .site-footer .ok { color: var(--ok); }
-    .site-footer .links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
-    .site-footer a { color: var(--dim); text-decoration: none; }
-    .site-footer a:hover { color: var(--select); text-decoration: none; }
-    @media (prefers-reduced-motion: reduce) { .site-nav a { transition: none; } }
+    .site-footer { background: var(--panel); margin-top: 3rem; }
+    .site-footer-inner { max-width: var(--chrome-maxw); margin: 0 auto; padding: 1.4rem 2rem;
+      display: flex; align-items: center; gap: 0.4rem 1.4rem; flex-wrap: wrap;
+      font-size: var(--fs-md); color: var(--soft); }
+    .site-footer .links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; }
+    .site-footer a { display: inline-flex; align-items: center; min-height: 28px; color: var(--soft); text-decoration: none; }
+    .site-footer a:hover { color: var(--text); text-decoration: underline; }
+    @media (max-width: 820px) { .site-footer-inner { padding: 1.4rem 1.15rem; } .site-footer .links { margin-left: 0; } }
 """
 
 # Runs after the header is in the DOM. The menu is a disclosure, not a modal:
@@ -107,6 +141,40 @@ JS = """
         if (hdr.classList.contains('open') && !hdr.contains(e.target)) set(false, false);
       });
     })();
+
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
 """
 
 
@@ -123,6 +191,9 @@ def header(*, root: str, repo: str, title: str, current: str = "",
     """
     items = []
     for label, path, key in NAV:
+        # The landing page carries the browser itself; elsewhere it is /gallery/.
+        if home_anchors and key == "browse":
+            path = "#browse"
         href = path if (home_anchors and path.startswith("#")) else root + path
         cur = ' aria-current="page"' if key == current else ""
         items.append(f'<li><a href="{_e(href)}"{cur}>{html.escape(label)}</a></li>')
@@ -131,7 +202,7 @@ def header(*, root: str, repo: str, title: str, current: str = "",
     return (
         '  <header class="site-header">\n'
         '    <div class="site-header-inner">\n'
-        f'      <a class="site-brand" href="{_e(home)}"><span class="site-brand-dot" aria-hidden="true"></span>{html.escape(title)}</a>\n'
+        f'      <a class="site-brand" href="{_e(home)}">{html.escape(title)}</a>\n'
         '      <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">'
         '<span class="site-menu-icon" aria-hidden="true"></span>Menu</button>\n'
         '      <nav class="site-nav" id="site-nav" aria-label="Primary">\n'
@@ -158,7 +229,6 @@ def footer(*, root: str, repo: str, title: str, license_: str, version: str = ""
         cells.append(f'<span>built {html.escape(build_date)}</span>')
     if source_html:
         cells.append(f'<span>generated from {source_html}</span>')
-    cells.append('<span class="ok">exit 0</span>')
     return (
         '  <footer class="site-footer">\n'
         '    <div class="site-footer-inner">\n'

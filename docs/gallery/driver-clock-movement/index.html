@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Driver Clock Movement (driver-clock-movement) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand." />
+  <title>Clock Movement: Blender Developer Tools</title>
+  <meta name="description" content="A working clock where every wheel turns because of the wheel next to it, down to the hour hand." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/driver-clock-movement/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/driver-clock-movement/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#1a1b1e" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="Driver Clock Movement (driver-clock-movement) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand." />
+  <meta property="og:title" content="Clock Movement: Blender Developer Tools" />
+  <meta property="og:description" content="A working clock where every wheel turns because of the wheel next to it, down to the hour hand." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -21,52 +21,54 @@
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/driver-clock-movement-hero.webp" />
   <meta name="twitter:image:alt" content="A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum." />
   <meta property="og:site_name" content="Blender Developer Tools" />
-  <meta name="twitter:title" content="Driver Clock Movement (driver-clock-movement) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand." />
-  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:title" content="Clock Movement: Blender Developer Tools" />
+  <meta name="twitter:description" content="A working clock where every wheel turns because of the wheel next to it, down to the hour hand." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=7313648d1b" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
       <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
       </nav>
     </div>
   </header>
-  <header class="hero">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">driver-clock-movement</li></ol></nav>
-    <h1>Driver Clock Movement</h1>
-    <p class="slug">examples/driver-clock-movement/</p>
-    <p>A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand.</p>
-  </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../rigid-body-domino-spiral/" aria-label="Previous example: rigid-body-domino-spiral"><span aria-hidden="true">&larr;</span><span class="pager-label">rigid-body-domino-spiral</span></a><span class="pager-pos hud">64 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><span></span></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum.">
-      <img src="../assets/driver-clock-movement-hero.webp" alt="A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum." width="1280" height="720" fetchpriority="high" />
-    </button>
-    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> The hands keep time over twelve hours within 4e-6 rad, and no tooth of the five gear pairs or the escapement passes through another (BVHTree.overlap). Dropping the minus sign from both motion-work pairs still tells the right time; only the teeth collide (--same-sense exits 4).</div>
-    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=animation">animation</a> <a href="../#tag=drivers">drivers</a> <a href="../#tag=depsgraph">depsgraph</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
-    <div class="runline">
-      <pre id="runCmd" tabindex="0">blender --background --python examples/driver-clock-movement/driver_clock_movement.py --</pre>
-      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    <div class="stage piece-stage">
+      <img id="stageImg" src="../assets/driver-clock-movement-hero.webp" srcset="../assets/driver-clock-movement-hero-640.webp 640w, ../assets/driver-clock-movement-hero.webp 1280w, ../assets/driver-clock-movement-stage.webp 1920w" sizes="100vw" alt="A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Clock Movement</h1>
+          <p class="stage-lead">A working clock where every wheel turns because of the wheel next to it, down to the hour hand.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/driver-clock-movement/driver_clock_movement.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
     </div>
-    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 3</p>
-    <div class="runline falsify">
-      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/driver-clock-movement/driver_clock_movement.py -- --wrong-ratio</pre>
-      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
-    </div>
-    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
-    <section class="detail-section md">
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../curve-tracery-window/">Previous: Stained-Glass Window</a><a rel="next" href="../espresso-machine/">Next: Espresso Machine</a><span class="pager-pos">4 of 144</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/driver-clock-movement/driver_clock_movement.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand.</p>
+        <details><summary>The details it proves</summary><p>The hands keep time over twelve hours within 4e-6 rad, and no tooth of the five gear pairs or the escapement passes through another (BVHTree.overlap). Dropping the minus sign from both motion-work pairs still tells the right time; only the teeth collide (--same-sense exits 4).</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 3.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/driver-clock-movement/driver_clock_movement.py -- --wrong-ratio</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=motion">Motion and simulation</a> <a href="../#tag=animation">animation</a> <a href="../#tag=drivers">drivers</a> <a href="../#tag=depsgraph">depsgraph</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
 <p>A tower-clock movement with no keyframes: every wheel is driven by the wheel it meshes with. Skills: <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/drivers-and-app-handlers/SKILL.md"><code>drivers-and-app-handlers</code></a>, <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/mesh-editing-and-bmesh/SKILL.md"><code>mesh-editing-and-bmesh</code></a>, <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a>.</p>
 <p><strong>What it witnesses:</strong> a chain of drivers as a gear train. The pendulum and the escape wheel read the frame number; each other arbor reads its neighbour&#x27;s rotation through <code>-a * teeth / teeth</code>. A half-second pendulum (248.5 mm) and a 30-tooth escape wheel give one turn in 30 seconds. Pairs of 8:80 and 8:96 slow that to one turn an hour, and 12:36 with 10:40 to one in twelve. Read from the evaluated objects:</p>
 <ul><li>The hands show the right time at nine instants over twelve hours, within 4e-6 rad.</li><li>In all five meshing pairs no tooth passes through another, at sixteen steps across a tooth pitch (<code>BVHTree.overlap</code> on the evaluated meshes). The wheel teeth are epicycloids and the pinion leaves are radial, the real clockmaker&#x27;s pair, so they can run together at a constant ratio.</li><li>The escapement is dead-beat: over a whole pendulum period, sampled eight times a frame, no escape tooth enters a pallet.</li></ul>
@@ -88,58 +90,26 @@ blender --background --python driver_clock_movement.py -- --output driver_clock_
 <h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>A hand is off the time (<code>--wrong-ratio</code>)</td></tr><tr><td>4</td><td>Two meshing wheels run through each other (<code>--same-sense</code>, <code>--no-phase</code>)</td></tr><tr><td>5</td><td>An escape-wheel tooth is inside a pallet (<code>--smooth-escape</code>)</td></tr><tr><td>7</td><td><code>--output</code> produced no file</td></tr><tr><td>10</td><td><code>--output</code> framing violation (Layer 1 fill / margin gate, <code>gallery_framing</code>)</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>.</p>
-    </section>
-    <section class="detail-section src" id="source">
-      <h2>Source</h2>
-      <div class="src-meta">
-        <code>examples/driver-clock-movement/driver_clock_movement.py</code>
-        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/driver-clock-movement/driver_clock_movement.py">View the script on GitHub &rarr;</a>
-      </div>
-    </section>
-    <section class="detail-section" id="related" aria-labelledby="related-h">
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/driver-clock-movement/driver_clock_movement.py">examples/driver-clock-movement/driver_clock_movement.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
       <h2 id="related-h">Related</h2>
-      <div class="related-grid">
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/driver-wave-hero-640.webp" srcset="../assets/driver-wave-hero-640.webp 640w, ../assets/driver-wave-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A small pipe-organ facade: sixteen brass pipes on a walnut windchest in front of a dark walnut case, their tops rising and falling in a sine wave, tall at both ends and short in the middle." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../driver-wave/">Driver Wave</a></h3>
-            <p>A driver_namespace function driving sixteen organ-pipe heights through SCRIPTED drivers — the sine skyline of the pipe tops is entirely driver-evaluated.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/cloth-drape-table-hero-640.webp" srcset="../assets/cloth-drape-table-hero-640.webp 640w, ../assets/cloth-drape-table-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A cream linen tablecloth with indigo stripes hanging in natural folds from a round pedestal table, set with a teal jug and a bowl of lemons." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../cloth-drape-table/">Cloth Drape Table</a></h3>
-            <p>A headless Cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/ik-excavator-reach-hero-640.webp" srcset="../assets/ik-excavator-reach-hero-640.webp 640w, ../assets/ik-excavator-reach-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../ik-excavator-reach/">IK Excavator Reach</a></h3>
-            <p>A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.</p>
-          </div>
-        </article>
-      </div>
+      <ul><li class="b-item" data-name="driver-wave" data-kind="examples" data-cat="motion" data-tags="drivers animation" data-script="examples/driver-wave/driver_wave.py" data-words="driver-wave driver drivers animation driver_namespace driving organ-pipe scripted skyline entirely driver-evaluated"><a href="../driver-wave/"><img src="../assets/driver-wave-hero-640.webp" alt="A small pipe-organ facade: sixteen brass pipes on a walnut windchest in front of a dark walnut case, their tops rising and falling in a sine wave, tall at both ends and short in the middle." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Organ Pipes</span><span class="b-sum">Sixteen organ pipes whose heights follow a sine wave through your own Python function.</span></a></li><li class="b-item" data-name="cloth-drape-table" data-kind="examples" data-cat="motion" data-best data-tags="animation mesh modifiers depsgraph" data-script="examples/cloth-drape-table/cloth_drape_table.py" data-words="cloth-drape-table animation mesh modifiers depsgraph headless has visit every frame order the result measured for contact strain rest"><a href="../cloth-drape-table/"><img src="../assets/cloth-drape-table-hero-640.webp" alt="A cream linen tablecloth with indigo stripes hanging in natural folds from a round pedestal table, set with a teal jug and a bowl of lemons." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Draped Tablecloth</span><span class="b-sum">A tablecloth that falls and settles over a round table in a real cloth simulation.</span></a></li><li class="b-item" data-name="ik-excavator-reach" data-kind="examples" data-cat="motion" data-best data-tags="armature constraints animation depsgraph" data-script="examples/ik-excavator-reach/ik_excavator_reach.py" data-words="ik-excavator-reach armature constraints animation depsgraph two-bone chain solved headless checked against law cosines with chain_count pole_angle set way constraint needs them"><a href="../ik-excavator-reach/"><img src="../assets/ik-excavator-reach-hero-640.webp" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Excavator</span><span class="b-sum">An excavator arm that works out its own joint angles to put the bucket on a target.</span></a></li></ul>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../rigid-body-domino-spiral/" aria-label="Previous example: rigid-body-domino-spiral"><span aria-hidden="true">&larr;</span><span class="pager-label">rigid-body-domino-spiral</span></a><span class="pager-pos hud">64 of 64 examples</span><span></span></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
-    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/driver-clock-movement-hero.webp" alt="A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum." />
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/driver-clock-movement-stage.webp" alt="A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <a href="../../">Blender Developer Tools</a>
       <span>CC-BY-NC-ND-4.0 AND MIT</span>
       <span>generated from <code>examples/gallery.json</code></span>
-      <span class="ok">exit 0</span>
       <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
     </div>
   </footer>
@@ -166,6 +136,40 @@ blender --background --python driver_clock_movement.py -- --output driver_clock_
       });
     })();
 
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
     (function () {
       var hero = document.getElementById('heroZoom');
       var box = document.getElementById('lightbox');
@@ -180,17 +184,13 @@ blender --background --python driver_clock_movement.py -- --output driver_clock_
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -201,82 +201,33 @@ blender --background --python driver_clock_movement.py -- --output driver_clock_
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -292,7 +243,7 @@ blender --background --python driver_clock_movement.py -- --output driver_clock_
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

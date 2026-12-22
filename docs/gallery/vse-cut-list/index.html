@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>VSE Cut List (vse-cut-list) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="The sequencer API rename from 4.5 LTS to 5.x — strips (never .sequences), new_effect ending in length= vs frame_end=, and left_handle/right_handle/duration replacing the deprecated frame_final_*. A deterministic cut list — color programs, a clamped GAMMA_CROSS, a scene strip, a text strip — asserted before and after save/reload." />
+  <title>Video Timeline: Blender Developer Tools</title>
+  <meta name="description" content="A short video timeline of color clips, a cross-fade and a title, cut together from Python." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/vse-cut-list/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/vse-cut-list/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#1a1b1e" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="VSE Cut List (vse-cut-list) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="The sequencer API rename from 4.5 LTS to 5.x — strips (never .sequences), new_effect ending in length= vs frame_end=, and left_handle/right_handle/duration replacing the deprecated frame_final_*. A deterministic cut list — color programs, a clamped GAMMA_CROSS, a scene strip, a text strip — asserted before and after save/reload." />
+  <meta property="og:title" content="Video Timeline: Blender Developer Tools" />
+  <meta property="og:description" content="A short video timeline of color clips, a cross-fade and a title, cut together from Python." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -21,52 +21,54 @@
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/vse-cut-list-hero.webp" />
   <meta name="twitter:image:alt" content="A monitor on a walnut desk showing crimson, teal, amber and cross-blend cells, above a tilted timeline console laying out the same strips as coloured blocks under a playhead." />
   <meta property="og:site_name" content="Blender Developer Tools" />
-  <meta name="twitter:title" content="VSE Cut List (vse-cut-list) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="The sequencer API rename from 4.5 LTS to 5.x — strips (never .sequences), new_effect ending in length= vs frame_end=, and left_handle/right_handle/duration replacing the deprecated frame_final_*. A deterministic cut list — color programs, a clamped GAMMA_CROSS, a scene strip, a text strip — asserted before and after save/reload." />
-  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:title" content="Video Timeline: Blender Developer Tools" />
+  <meta name="twitter:description" content="A short video timeline of color clips, a cross-fade and a title, cut together from Python." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=7313648d1b" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
       <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
       </nav>
     </div>
   </header>
-  <header class="hero">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">vse-cut-list</li></ol></nav>
-    <h1>VSE Cut List</h1>
-    <p class="slug">examples/vse-cut-list/</p>
-    <p>The sequencer API rename from 4.5 LTS to 5.x — strips (never .sequences), new_effect ending in length= vs frame_end=, and left_handle/right_handle/duration replacing the deprecated frame_final_*. A deterministic cut list — color programs, a clamped GAMMA_CROSS, a scene strip, a text strip — asserted before and after save/reload.</p>
-  </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../uv-layer-grid/" aria-label="Previous example: uv-layer-grid"><span aria-hidden="true">&larr;</span><span class="pager-label">uv-layer-grid</span></a><span class="pager-pos hud">24 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../gltf-export-roundtrip/" aria-label="Next example: gltf-export-roundtrip"><span class="pager-label">gltf-export-roundtrip</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A monitor on a walnut desk showing crimson, teal, amber and cross-blend cells, above a tilted timeline console laying out the same strips as coloured blocks under a playhead.">
-      <img src="../assets/vse-cut-list-hero.webp" alt="A monitor on a walnut desk showing crimson, teal, amber and cross-blend cells, above a tilted timeline console laying out the same strips as coloured blocks under a playhead." width="1280" height="720" fetchpriority="high" />
-    </button>
-    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> Each side hard-fails the other&#x27;s spelling: TypeError on the wrong end kwarg, AttributeError on .sequences. The cross clamps to the source overlap, effect strips consume their inputs only when stacked above them, and a same-scene scene strip renders transparent.</div>
-    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=sequencer">sequencer</a> <a href="../#tag=rendering">rendering</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
-    <div class="runline">
-      <pre id="runCmd" tabindex="0">blender --background --python examples/vse-cut-list/vse_cut_list.py --</pre>
-      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/vse-cut-list-hero.webp" srcset="../assets/vse-cut-list-hero-640.webp 640w, ../assets/vse-cut-list-hero.webp 1280w" sizes="100vw" alt="A monitor on a walnut desk showing crimson, teal, amber and cross-blend cells, above a tilted timeline console laying out the same strips as coloured blocks under a playhead." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Video Timeline</h1>
+          <p class="stage-lead">A short video timeline of color clips, a cross-fade and a title, cut together from Python.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/vse-cut-list/vse_cut_list.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
     </div>
-    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 7</p>
-    <div class="runline falsify">
-      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/vse-cut-list/vse_cut_list.py -- --swap-inputs</pre>
-      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
-    </div>
-    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
-    <section class="detail-section md">
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../gltf-export-roundtrip/">Previous: Supply Crate</a><a rel="next" href="../uv-layer-grid/">Next: Tiles With and Without UVs</a><span class="pager-pos">47 of 144</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/vse-cut-list/vse_cut_list.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>The sequencer API rename from 4.5 LTS to 5.x — strips (never .sequences), new_effect ending in length= vs frame_end=, and left_handle/right_handle/duration replacing the deprecated frame_final_*. A deterministic cut list — color programs, a clamped GAMMA_CROSS, a scene strip, a text strip — asserted before and after save/reload.</p>
+        <details><summary>The details it proves</summary><p>Each side hard-fails the other&#x27;s spelling: TypeError on the wrong end kwarg, AttributeError on .sequences. The cross clamps to the source overlap, effect strips consume their inputs only when stacked above them, and a same-scene scene strip renders transparent.</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 7.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/vse-cut-list/vse_cut_list.py -- --swap-inputs</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=images">Images, video, drawing</a> <a href="../#tag=sequencer">sequencer</a> <a href="../#tag=rendering">rendering</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
 <p>A runnable example that witnesses the <strong>sequencer API rename between Blender 4.5 LTS and 5.x</strong> — the single most common way AI-generated VSE code dies on a modern Blender. Every tutorial-era snippet does <code>scene.sequence_editor.sequences.new_effect(..., frame_end=...)</code>; on 5.x that path is gone twice over (<code>sequences</code> removed, <code>frame_end</code> kwarg rejected), and on 4.5 the modern spelling (<code>strips</code>, <code>length=</code>) is already the only one the new collection accepts.</p>
 <p><strong>What it witnesses:</strong> a deterministic cut list — three color programs A/B/C, a GAMMA_CROSS fed by a dedicated source pair T1/T2, a scene strip, and a text strip — asserted against closed-form spans on each version&#x27;s canonical accessors, then re-asserted after a save/reload round-trip:</p>
 <ul><li><strong>Accessor rename</strong> — 5.x: <code>sequence_editor.sequences</code> raises AttributeError; only <code>.strips</code> exists. 4.5: both accessors exist and see the same strips (the transition bridge).</li><li><strong>Creation signature</strong> — <code>strips.new_effect(...)</code> ends a strip with <code>frame_end=</code> on 4.5 but <code>length=</code> on 5.x; the wrong kwarg raises TypeError on each side (asserted, not assumed). 5.x also rejects the removed <code>TRANSFORM</code> effect type — per-strip <code>strip.transform</code> (StripTransform) places strips in the frame on both versions.</li><li><strong>Frame-range closed form</strong> — every strip&#x27;s (start, end, duration) matches the authored end-exclusive span: <code>frame_final_*</code> on 4.5; <code>left_handle</code>/<code>right_handle</code>/<code>duration</code> on 5.x, where the <code>frame_final_*</code> names are deprecated aliases (removal announced for 6.0) that must still read equal — the bridge is asserted lossless, with the RNA <code>is_deprecated</code> flag checked on 5.x and its absence checked on 4.5.</li><li><strong>Effect wiring</strong> — <code>input_1</code>/<code>input_2</code> (not <code>input1</code>) on both versions, in authored order, and the cross clamped to exactly the T1/T2 overlap.</li><li><strong>Scene strip</strong> — 4-arg <code>new_scene(name, scene, channel, frame_start)</code> on both versions (no <code>length</code>/<code>frame_end</code> kwarg); default span is the source scene&#x27;s frame range; the strip sources a <em>separate</em> Stage scene.</li><li><strong>Round-trip</strong> — spans, channels, colors, GC wiring, text, and mosaic transforms (pixel-unit offsets, tol 1e-3) all survive <code>save_as_mainfile</code> → <code>open_mainfile</code>.</li><li><strong>Compositing (<code>--check-pixels</code>)</strong> — a 96×54 render asserts each mosaic cell center carries its strip color (tol 0.1), the cross cell is a true mid blend (strictly between the sources on every channel), and a margin point matches neither cross source — because a consumed input compositing independently would paint it full-frame.</li></ul>
@@ -100,58 +102,26 @@ blender --background --python vse_cut_list.py -- --output vse.png</code></pre>
 <p>Per-script sequential checks. <code>9</code> is a valid check code; there is no rule against it. <code>10</code> is also the shared framing helper.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td><code>.sequences</code> accessor contract for this Blender</td></tr><tr><td>4</td><td>Wrong-era <code>new_effect</code> end kwarg or TRANSFORM type did not TypeError</td></tr><tr><td>5</td><td>Strip span or channel off closed form</td></tr><tr><td>6</td><td><code>frame_final_*</code> deprecation bridge for this Blender</td></tr><tr><td>7</td><td>GC wiring or strip <code>.type</code> enum (<code>--swap-inputs</code> lands here)</td></tr><tr><td>8</td><td>Scene strip span or Stage source</td></tr><tr><td>9</td><td>Mosaic transform, compositing defaults, text body, or strip color</td></tr><tr><td>10</td><td>Gallery framing violation (<code>--output</code> only; <code>gallery_framing</code>)</td></tr><tr><td>12</td><td><code>--check-pixels</code> compositing contract (<code>--check-pixels --recolor-a</code> lands here: TL cell amber)</td></tr><tr><td>13</td><td>Save/reload round-trip re-assert failed</td></tr><tr><td>14</td><td><code>--output</code> produced no file</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check and the pixel witness on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>. Its catalog falsifiers are <code>--swap-inputs</code> (expects exit 7) and, on the pixel row, <code>--recolor-a</code> (expects exit 12).</p>
-    </section>
-    <section class="detail-section src" id="source">
-      <h2>Source</h2>
-      <div class="src-meta">
-        <code>examples/vse-cut-list/vse_cut_list.py</code>
-        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/vse-cut-list/vse_cut_list.py">View the script on GitHub &rarr;</a>
-      </div>
-    </section>
-    <section class="detail-section" id="related" aria-labelledby="related-h">
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/vse-cut-list/vse_cut_list.py">examples/vse-cut-list/vse_cut_list.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
       <h2 id="related-h">Related</h2>
-      <div class="related-grid">
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/vse-gamma-cross-hero-640.webp" srcset="../assets/vse-gamma-cross-hero-640.webp 640w, ../assets/vse-gamma-cross-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A hooded grading monitor showing two orange-to-blue filmstrips: the gamma cross on top sinks to dark grey in the middle, while the linear cross beneath it passes through violet." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../vse-gamma-cross/">VSE Gamma Cross</a></h3>
-            <p>The GAMMA_CROSS fade is not the naive linear mix: it blends in a gamma-0.5 space, so the mid-cross dips below the sRGB lerp. Tiny per-frame renders are asserted against the closed form per frame.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/swatch-grid-hero-640.webp" srcset="../assets/swatch-grid-hero-640.webp 640w, ../assets/swatch-grid-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Six material spheres in gunmetal collars on a two-tier walnut riser, each over an engraved brass plaque: gold, copper, red plastic behind; blue plastic, emissive, white rough in front." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../swatch-grid/">Swatch Grid</a></h3>
-            <p>Procedural Principled materials — metal and dielectric, the emission pattern, and the cross-version set_specular shim.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/compositor-glare-hero-640.webp" srcset="../assets/compositor-glare-hero-640.webp 640w, ../assets/compositor-glare-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Three glowing neon rings, violet, cyan and warm white, with fog-glow bloom and reflections on the floor." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../compositor-glare/">Compositor Glare</a></h3>
-            <p>Bloom where it actually lives — a compositor Glare (Fog Glow) node fed by Render Layers, wired via scene.compositing_node_group on 5.x and scene.node_tree on 4.x, with the Glare node&#x27;s legacy properties vs 5.x menu sockets.</p>
-          </div>
-        </article>
-      </div>
+      <ul><li class="b-item" data-name="vse-gamma-cross" data-kind="examples" data-cat="images" data-tags="sequencer rendering" data-script="examples/vse-gamma-cross/vse_gamma_cross.py" data-words="vse-gamma-cross vse sequencer rendering gamma_cross not naive blends gamma-0.5 space mid-cross below srgb lerp tiny per-frame renders are asserted against closed form per frame"><a href="../vse-gamma-cross/"><img src="../assets/vse-gamma-cross-hero-640.webp" alt="A hooded grading monitor showing two orange-to-blue filmstrips: the gamma cross on top sinks to dark grey in the middle, while the linear cross beneath it passes through violet." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Two Kinds of Fade</span><span class="b-sum">Two fades from orange to blue. Blender&#x27;s gamma cross dips darker in the middle than a plain mix.</span></a></li><li class="b-item" data-name="swatch-grid" data-kind="examples" data-cat="materials" data-tags="materials rendering" data-script="examples/swatch-grid/swatch_grid.py" data-words="swatch-grid swatch grid materials rendering procedural principled and dielectric emission pattern cross-version set_specular shim"><a href="../swatch-grid/"><img src="../assets/swatch-grid-hero-640.webp" alt="Six material spheres in gunmetal collars on a two-tier walnut riser, each over an engraved brass plaque: gold, copper, red plastic behind; blue plastic, emissive, white rough in front." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Material Samples</span><span class="b-sum">Six material samples, from gold to rough white, each built in code from the same Blender shader.</span></a></li><li class="b-item" data-name="compositor-glare" data-kind="examples" data-cat="materials" data-tags="compositor rendering" data-script="examples/compositor-glare/compositor_glare.py" data-words="compositor-glare glare where actually lives node fed layers wired via scene.compositing_node_group 5.x scene.node_tree 4.x node&#x27;s legacy properties menu sockets"><a href="../compositor-glare/"><img src="../assets/compositor-glare-hero-640.webp" alt="Three glowing neon rings, violet, cyan and warm white, with fog-glow bloom and reflections on the floor." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Neon Rings</span><span class="b-sum">Three neon rings with a soft glow, added after rendering in Blender&#x27;s compositor.</span></a></li></ul>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../uv-layer-grid/" aria-label="Previous example: uv-layer-grid"><span aria-hidden="true">&larr;</span><span class="pager-label">uv-layer-grid</span></a><span class="pager-pos hud">24 of 64 examples</span><a rel="next" href="../gltf-export-roundtrip/" aria-label="Next example: gltf-export-roundtrip"><span class="pager-label">gltf-export-roundtrip</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
-    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/vse-cut-list-hero.webp" alt="A monitor on a walnut desk showing crimson, teal, amber and cross-blend cells, above a tilted timeline console laying out the same strips as coloured blocks under a playhead." />
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/vse-cut-list-hero.webp" alt="A monitor on a walnut desk showing crimson, teal, amber and cross-blend cells, above a tilted timeline console laying out the same strips as coloured blocks under a playhead." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <a href="../../">Blender Developer Tools</a>
       <span>CC-BY-NC-ND-4.0 AND MIT</span>
       <span>generated from <code>examples/gallery.json</code></span>
-      <span class="ok">exit 0</span>
       <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
     </div>
   </footer>
@@ -178,6 +148,40 @@ blender --background --python vse_cut_list.py -- --output vse.png</code></pre>
       });
     })();
 
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
     (function () {
       var hero = document.getElementById('heroZoom');
       var box = document.getElementById('lightbox');
@@ -192,17 +196,13 @@ blender --background --python vse_cut_list.py -- --output vse.png</code></pre>
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -213,82 +213,33 @@ blender --background --python vse_cut_list.py -- --output vse.png</code></pre>
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -304,7 +255,7 @@ blender --background --python vse_cut_list.py -- --output vse.png</code></pre>
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

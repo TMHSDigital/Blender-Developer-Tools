@@ -2,16 +2,16 @@
 """Generate the examples gallery from examples/gallery.json.
 
 Emits the gallery index (docs/gallery/index.html) AND one detail page per
-example (docs/gallery/<name>/index.html) with the hero render (click to
-zoom), a run-it-yourself command, the example's README rendered inline, and
+example (docs/gallery/<name>/index.html) that opens on the large render, then a
+run-it-yourself command, the example's README rendered inline, and
 a link to the script on GitHub (the source is linked, not inlined, so a page
 does not change when only its script does).
 
-The index carries a sticky controls bar (search, tag chips, compact/detailed
-density toggle, back-to-top) driven by inline vanilla JS — no external
-dependencies. Everything is no-JS safe: compact density and chip collapsing
-are applied only via JS-added classes, so with JavaScript disabled every
-card renders expanded and readable.
+The index is the Asset Browser from scripts/site/browser.py, the same one the
+landing page carries: categories, search and a panel for the selected piece.
+Each entry needs a plain ``summary`` and a ``category``; the build fails without
+them, so a new entry reaches both pages from its gallery.json line alone. With
+JavaScript disabled every card is a plain link.
 
 This is a LOCAL, this-repo gallery that rides alongside the generated
 docs/index.html (which scripts/site/build_site.py owns and overwrites). It
@@ -47,7 +47,9 @@ TOKENS_CSS = REPO / "scripts" / "site" / "tokens.css"
 
 # The shared header/footer (scripts/site/chrome.py), also used by the landing build.
 sys.path.insert(0, str(REPO / "scripts" / "site"))
+import browser  # noqa: E402
 import chrome  # noqa: E402
+from browser import CATEGORIES, display_title, is_prop  # noqa: E402,F401  (validate.yml imports CATEGORIES)
 
 GALLERY_ASSETS = REPO / "scripts" / "site" / "gallery"
 
@@ -63,30 +65,10 @@ SITE_TITLE = "Blender Developer Tools"
 # manifest field, so the two cannot disagree (#454).
 LICENSE = json.loads((REPO / ".cursor-plugin" / "plugin.json").read_text(encoding="utf-8"))["license"]
 
-# Slug words that a plain .capitalize() would mangle in a display title.
-TITLE_WORDS = {
-    "gn": "GN", "sdf": "SDF", "gltf": "glTF", "vse": "VSE", "uv": "UV", "lod": "LOD",
-    "png": "PNG", "exr": "EXR", "ao": "AO", "usd": "USD", "gp": "GP", "bmesh": "BMesh",
-    "ik": "IK", "fcurve": "F-Curve",
-}
-
-
-def display_title(entry: dict) -> str:
-    """``title`` from gallery.json when present, else the slug as words:
-    ``gn-sdf-remesh`` -> ``GN SDF Remesh``."""
-    if entry.get("title"):
-        return entry["title"]
-    return " ".join(TITLE_WORDS.get(w, w.capitalize()) for w in entry["name"].split("-"))
-
-
 def thumb_path(hero: str) -> str:
     """``…-hero.webp`` -> ``…-hero-640.webp`` (written by scripts/make_thumbs.py)."""
     return re.sub(r"\.webp$", "-640.webp", hero)
 
-
-# Card renders: srcset lets a compact card or a 1x screen take the 640 variant.
-CARD_SIZES = "(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw"
-MINI_SIZES = "(min-width: 560px) 340px, 100vw"
 
 # Social card for the gallery index, shared with the landing page (site.json).
 OG_CARD_SIZE = (1200, 630)
@@ -96,18 +78,6 @@ OG_CARD_ALT = ("Four renders from the examples gallery: a teal and cream vintage
 
 # Upper bound for an entry's ``alt`` (one descriptive sentence, never truncated).
 ALT_MAX = 200
-
-# Showcase categories, in display order: key -> chip label. Every showcase
-# piece must carry one of these keys as ``category``; examples carry none.
-CATEGORIES = {
-    "village": "Village",
-    "sports": "Sports",
-    "nature": "Nature",
-    "household": "Household",
-    "vehicles": "Vehicles",
-    "terrain": "Terrain",
-}
-
 
 def load_gallery_entries() -> tuple[dict, list]:
     """Examples gallery metadata plus concatenated example + showcase cards."""
@@ -166,21 +136,6 @@ def inline_code(text: str) -> str:
     return "".join(f"<code>{p}</code>" if i % 2 else p for i, p in enumerate(parts))
 
 
-def check_categories(entries: list) -> None:
-    """Every showcase piece names a known ``category``; no example names one.
-
-    The category chips are built from the values present, so a typo would
-    silently spawn a one-card chip instead of failing.
-    """
-    for e in entries:
-        cat = e.get("category")
-        if kind_noun(e) == "showcase piece":
-            if cat not in CATEGORIES:
-                raise SystemExit(f"showcase piece {e['name']!r} has category {cat!r}; "
-                                 f"expected one of {', '.join(CATEGORIES)}")
-        elif cat is not None:
-            raise SystemExit(f"example {e['name']!r} has a 'category'; only showcase pieces do")
-
 # ---------------------------------------------------------------------------
 # Shared page shell. __ROOT__ is the relative prefix from the page to the
 # gallery root ("" for the index, "../" for detail pages); __SITEROOT__ is the
@@ -203,12 +158,10 @@ __CANONICALTAGS__  <link rel="icon" href="__SITEROOT__assets/favicon.svg" type="
 __OGIMAGETAGS__  <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="__TITLE__" />
   <meta name="twitter:description" content="__DESC__" />
-  <link rel="preload" href="__SITEROOT__fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="__SITEROOT__fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="__SITEROOT__fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="__SITEROOT__fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="__SITEROOT__fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="__GALLERYROOT__gallery.css?v=__CSSV__" />
-  <script>document.documentElement.classList.add('js');</script>__HEADJS__
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -225,49 +178,12 @@ __PAGEJS__
 """
 
 # One stylesheet for every gallery page, written to docs/gallery/gallery.css
-# (cached once instead of inlined into each page). __TOKENS__ and __CHROME__
-# are filled from scripts/site/tokens.css and scripts/site/chrome.py.
+# (cached once instead of inlined into each page). Its placeholders
+# are filled from tokens.css, chrome.py and browser.css in scripts/site/.
 GALLERY_CSS = _gallery_asset("gallery.css")
 
 
-# Index-only head script: runs before first paint so the persisted/default
-# density never flashes as a full-height detailed page first. Adds the `js`
-# class that gates every JS-only affordance (collapsible chips, scroll strip);
-# with JS disabled no class is ever applied and every card renders expanded.
-INDEX_HEADJS = _gallery_asset("index-head.js")
-
-INDEX_JS = _gallery_asset("index.js")
-
 DETAIL_JS = _gallery_asset("detail.js")
-
-CARD = """      <article class="card" data-tags="__TAGS__" data-kind="__KINDKEY__"__CATATTR__ data-name="__NAME__" data-search="__SEARCH__">
-        <div class="card-media">
-          <img src="__THUMB__" srcset="__THUMB__ 640w, __HERO__ 1280w" sizes="__SIZES__" alt="__ALT__" width="1280" height="720" loading="__LOADING__" decoding="async" />
-        </div>
-        <div class="card-body">
-          <h2><a class="stretch" href="__HREF__">__TITLE__</a></h2>
-          <p class="slug">__NAME__</p>
-          <p class="teaches">__TEACHES__</p>
-          <p class="witnesses"><span class="tag">witnesses</span> __WITNESSES__</p>
-          <span class="card-link" aria-hidden="true">View __KIND__ &rarr;</span>
-        </div>
-      </article>"""
-
-# Compact card for a detail page's Related strip (same visual family as CARD).
-MINI_CARD = """        <article class="card mini">
-          <div class="card-media">
-            <img src="__THUMB__" srcset="__THUMB__ 640w, __HERO__ 1280w" sizes="__SIZES__" alt="__ALT__" width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="__HREF__">__TITLE__</a></h3>
-            <p>__TEACHES__</p>
-          </div>
-        </article>"""
-
-# Cards above the fold on a typical desktop load eagerly; the rest stay lazy.
-EAGER_CARDS = 4
-
-
 
 # ---------------------------------------------------------------------------
 # Minimal Markdown renderer for the example READMEs (headings, paragraphs,
@@ -339,7 +255,7 @@ def _starts_block(lines: list[str], i: int) -> bool:
 
 # Ids the detail page itself uses; a README heading must never collide with them.
 RESERVED_IDS = frozenset({"main", "heroZoom", "lightbox", "runCmd", "copyRun", "falsifyCmd", "copyFalsify",
-                          "related", "related-h", "source"})
+                          "related", "related-h", "source", "stageImg", "crumbGallery"})
 
 
 def slugify(text: str, seen: set[str]) -> str:
@@ -482,7 +398,9 @@ def gallery_css() -> str:
     """The full docs/gallery/gallery.css text: tokens + shared chrome + gallery."""
     return (GALLERY_CSS
             .replace("__TOKENS__", tokens_css())
-            .replace("__CHROME__", chrome.CSS.strip("\n")))
+            .replace("__BASE__", chrome.base_css("../"))
+            .replace("__CHROME__", chrome.CSS.strip("\n"))
+            .replace("__BROWSER__", browser.CSS.rstrip("\n")))
 
 
 def css_version(css: str) -> str:
@@ -494,7 +412,7 @@ def css_version(css: str) -> str:
 def shell(*, title: str, desc: str, canonical: str, og_image: str,
           og_size: tuple[int, int], og_alt: str, og_type: str,
           site_root: str, gallery_root: str, repo_url: str, css_v: str,
-          content: str, page_js: str, head_js: str = "",
+          content: str, page_js: str, current: str = "",
           sources: tuple[str, ...] = ("examples/gallery.json",),
           twitter_image: str = "", twitter_alt: str = "") -> str:
     canon = ""
@@ -528,13 +446,12 @@ def shell(*, title: str, desc: str, canonical: str, og_image: str,
             .replace("__GALLERYROOT__", gallery_root)
             .replace("__CSSV__", css_v)
             .replace("__HEADER__", chrome.header(
-                root=site_root, repo=repo_url, title=SITE_TITLE, home_anchors=False).rstrip("\n"))
+                root=site_root, repo=repo_url, title=SITE_TITLE, current=current, home_anchors=False).rstrip("\n"))
             .replace("__FOOTER__", chrome.footer(
                 root=site_root, repo=repo_url, title=SITE_TITLE, license_=LICENSE,
                 source_html=source_html).rstrip("\n"))
             .replace("__CHROMEJS__", chrome.JS.strip("\n"))
             .replace("__PAGEJS__", page_js)
-            .replace("__HEADJS__", head_js)
             # Content last, so README and source text are never scanned for
             # the other placeholders.
             .replace("__CONTENT__", content))
@@ -556,161 +473,125 @@ def related_entries(ex: dict, entries: list, limit: int = 3) -> list:
     return [o for _, _, o in sorted(scored, key=lambda t: t[:2])[:limit]]
 
 
-def pager_html(prev: dict | None, nxt: dict | None, pos: int, total: int, noun: str,
-               *, foot: bool = False) -> str:
-    """Prev/next links between entries of one kind. Never wraps."""
-    plural = "showcase pieces" if noun == "showcase piece" else "examples"
-    def link(e: dict | None, rel: str) -> str:
-        if e is None:
-            return "<span></span>"
-        n = html.escape(e["name"])
-        name = f'<span class="pager-label">{n}</span>'
-        label = (f'<span aria-hidden="true">&larr;</span>{name}' if rel == "prev"
-                 else f'{name}<span aria-hidden="true">&rarr;</span>')
-        return (f'<a rel="{rel}" href="../{html.escape(e["name"], quote=True)}/" '
-                f'aria-label="{"Previous" if rel == "prev" else "Next"} {noun}: {n}">{label}</a>')
-    cls = "pager pager-foot" if foot else "pager"
-    hint = "" if foot else '<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span>'
-    return (f'    <nav class="{cls}" aria-label="{plural.capitalize()}">'
-            f'{link(prev, "prev")}'
-            f'<span class="pager-pos hud">{pos} of {total} {plural}{hint}</span>'
-            f'{link(nxt, "next")}</nav>')
+def pager_html(prev: dict | None, nxt: dict | None, pos: int, total: int) -> str:
+    """Links to the neighbours, strongest first. Never wraps."""
+    links = "".join(
+        f'<a rel="{rel}" href="../{html.escape(e["name"], quote=True)}/">{word}: {html.escape(display_title(e))}</a>'
+        for e, rel, word in ((prev, "prev", "Previous"), (nxt, "next", "Next")) if e)
+    return f'<nav class="pager" aria-label="Pieces">{links}<span class="pager-pos">{pos} of {total}</span></nav>'
+
+
+def run_box(cmd: str, ident: str, copy_id: str) -> str:
+    return (f'<div class="runbox"><pre id="{ident}">{html.escape(cmd)}</pre>'
+            f'<button class="btn quiet small" id="{copy_id}" type="button" data-copy-from="{ident}">Copy</button></div>')
 
 
 def build_detail(ex: dict, entries: list, *, base: str, repo_root_url: str, site: str,
                  css_v: str) -> str:
-    noun = kind_noun(ex)
-    kind_title = "Showcase" if noun == "showcase piece" else "Examples"
-    name = ex["name"]
+    name, title = ex["name"], display_title(ex)
+    prop = is_prop(ex)
     ex_dir = REPO / ex["dir"]
     script = find_script(ex_dir)
     hero_file = page_relative(ex["hero"]).split("/")[-1]
+    full_file = browser.asset(ex, "stage") if ex.get("stage") else hero_file
+    alt = html.escape(ex["alt"], quote=True)
+    # Link the script rather than inline it: inlined, highlighted source made
+    # every page several times its script's size and rewrote the page on every
+    # script edit (the bulk of repo history growth).
+    script_rel = f"{ex['dir']}/{script.name}" if script else ""
+    blob = html.escape(f"{base.replace('/tree/', '/blob/', 1)}/{script_rel}", quote=True)
 
-    peers = [e for e in entries if kind_noun(e) == noun]
-    idx = next(i for i, e in enumerate(peers) if e["name"] == name)
-    prev = peers[idx - 1] if idx > 0 else None
-    nxt = peers[idx + 1] if idx + 1 < len(peers) else None
+    order = browser.ordered(entries)
+    idx = next(i for i, e in enumerate(order) if e["name"] == name)
+    pager = pager_html(order[idx - 1] if idx else None,
+                       order[idx + 1] if idx + 1 < len(order) else None, idx + 1, len(order))
 
-    parts: list[str] = []
-    kind_key = "showcase" if noun == "showcase piece" else "examples"
-    parts.append('  <header class="hero">')
-    # The Gallery crumb's href is upgraded by JS to the filters the reader left.
-    parts.append('    <nav class="crumbs" aria-label="Breadcrumb"><ol>'
-                 '<li><a href="../" id="crumbGallery">Gallery</a></li>'
-                 f'<li><a href="../#k={kind_key}">{kind_title}</a></li>'
-                 f'<li aria-current="page">{html.escape(name)}</li></ol></nav>')
-    parts.append(f'    <h1>{html.escape(display_title(ex))}</h1>')
-    parts.append(f'    <p class="slug">{html.escape(ex["dir"])}/</p>')
-    parts.append(f'    <p>{inline_code(ex["teaches"])}</p>')
-    parts.append("  </header>")
-    parts.append('  <main id="main">')
-    parts.append(pager_html(prev, nxt, idx + 1, len(peers), noun))
-    parts.append(f'    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: {html.escape(ex["alt"], quote=True)}">')
-    parts.append(f'      <img src="../assets/{html.escape(hero_file)}" alt="{html.escape(ex["alt"], quote=True)}" width="1280" height="720" fetchpriority="high" />')
-    parts.append("    </button>")
-    parts.append(f'    <p class="zoom-hint">Rendered headless by the {noun} itself. Select it to enlarge.</p>')
-    parts.append(f'    <div class="callout"><span class="tag">witnesses</span> {inline_code(ex["witnessesFix"])}</div>')
-    cat = ex.get("category")
-    if cat:
-        parts.append(f'    <p class="taglist"><span class="tag">category</span> '
-                     f'<a href="../#k=showcase&amp;c={html.escape(cat, quote=True)}">'
-                     f'{html.escape(CATEGORIES[cat])}</a></p>')
-    tags = ex.get("tags") or []
-    if tags:
-        links = " ".join(
-            f'<a href="../#tag={html.escape(urllib.parse.quote(t), quote=True)}">{html.escape(t)}</a>'
-            for t in tags)
-        parts.append(f'    <p class="taglist"><span class="tag">tags</span> {links}</p>')
+    # The picture first, then one plain sentence, then the ways in.
+    parts = [
+        '  <main id="main">',
+        f'    <div class="stage piece-stage{"" if ex.get("stage") else " std"}">',
+        f'      {browser.stage_img(ex, gallery="../")}',
+        '      <div class="stage-cap">',
+        f'        <div><h1>{html.escape(title)}</h1>',
+        f'          <p class="stage-lead">{html.escape(ex["summary"])}</p></div>',
+        '        <div class="stage-side stage-actions">'
+        f'<a class="btn" href="{blob}">View the script</a>'
+        '<button class="btn quiet" id="heroZoom" type="button">Full size</button></div>',
+        '      </div>',
+        '    </div>',
+        '    <div class="piece">',
+        # The Gallery link's href is upgraded by JS to the view the reader left.
+        '      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav>'
+        f'{pager}</div>',
+    ]
 
-    idx_row = example_index().get(name)
-    if idx_row:
-        since = idx_row.get("min_version", "4.5")
+    row = example_index().get(name) or {}
+    cmd = f"blender --background --python {script_rel} --"
+    parts += ['      <section>', '        <h2>Run it yourself</h2>',
+              '        <p>From a copy of the repository, with Blender installed. No window opens.</p>',
+              f'        {run_box(cmd, "runCmd", "copyRun")}']
+    if row:
+        since = row.get("min_version", "4.5")
         runs = [label for ver, label in SMOKED_SERIES if version_key(ver) >= version_key(since)]
-        skip = f" (skips below {since})" if since != SMOKED_SERIES[0][0] else ""
-        parts.append(f'    <p class="taglist"><span class="tag">runs on</span> '
-                     f'{" &middot; ".join(html.escape(r) for r in runs)}{html.escape(skip)}</p>')
+        parts.append(f'        <p class="quiet-text">Tested on Blender {html.escape(", ".join(runs))}.</p>')
+    parts.append('      </section>')
 
-    if script is not None:
-        cmd = f"blender --background --python {ex['dir']}/{script.name} --"
-        parts.append('    <div class="runline">')
-        parts.append(f'      <pre id="runCmd" tabindex="0">{html.escape(cmd)}</pre>')
-        parts.append('      <button class="copy-btn" id="copyRun" type="button">Copy</button>')
-        parts.append("    </div>")
-        fals = next((f for f in (idx_row or {}).get("falsifiers", []) if "expect_exit" in f), None)
-        if fals:
-            only = f", on {fals['min_version']}+" if fals.get("min_version") else ""
-            parts.append(f'    <p class="taglist"><span class="tag">falsify it</span> '
-                         f'Breaks the contract on purpose and must exit {int(fals["expect_exit"])}{html.escape(only)}</p>')
-            parts.append('    <div class="runline falsify">')
-            parts.append(f'      <pre id="falsifyCmd" tabindex="0">{html.escape(cmd + " " + shlex.join(fals["args"]))}</pre>')
-            parts.append('      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>')
-            parts.append("    </div>")
+    parts += ['      <section>', '        <h2>What the script checks</h2>']
+    if prop:
+        # Showcase copy is a parts list and a page of measurements: there for
+        # whoever wants it, folded for whoever came for the picture.
+        parts += [
+            '        <p>The script builds the model, then measures it: size, triangle count, and that no part floats '
+            'or cuts through another. If a measurement is off, it stops with an error.</p>',
+            f'        <details><summary>How it is built</summary><p>{inline_code(ex["teaches"])}</p></details>',
+            f'        <details><summary>Every measurement</summary><p>{inline_code(ex["witnessesFix"])}</p></details>',
+        ]
+    else:
+        parts += [f'        <p>{inline_code(ex["teaches"])}</p>',
+                  f'        <details><summary>The details it proves</summary><p>{inline_code(ex["witnessesFix"])}</p></details>']
+    fals = next((f for f in row.get("falsifiers", []) if "expect_exit" in f), None)
+    if fals:
+        only = f" on Blender {fals['min_version']} or newer" if fals.get("min_version") else ""
+        parts += [f'        <p>To see the check catch a mistake, run it with the mistake switched on. '
+                  f'It should stop with exit code {int(fals["expect_exit"])}{html.escape(only)}.</p>',
+                  f'        {run_box(cmd + " " + shlex.join(fals["args"]), "falsifyCmd", "copyFalsify")}']
+    parts.append('      </section>')
+
+    kind_key, kind_label = ("showcase", "Finished props") if prop else ("examples", "Examples")
+    links = [(f"k={kind_key}", kind_label), (f"c={ex['category']}", browser.ALL_CATEGORIES[ex["category"]])]
+    links += [(f"tag={urllib.parse.quote(t)}", t) for t in ex.get("tags") or [] if t != "showcase"]
+    parts.append('      <section>\n        <h2>More like this</h2>\n        <p class="topics">'
+                 + " ".join(f'<a href="../#{html.escape(h, quote=True)}">{html.escape(t)}</a>' for h, t in links)
+                 + '</p>\n      </section>')
 
     readme = ex_dir / "README.md"
-    readme_html = ""
     if readme.is_file():
-        resolve = make_resolver(base, ex["dir"])
-        readme_html = md_to_html(readme.read_text(encoding="utf-8"), resolve)
+        parts += ['      <section class="md">', '        <h2>Notes from the README</h2>',
+                  md_to_html(readme.read_text(encoding="utf-8"), make_resolver(base, ex["dir"])),
+                  '      </section>']
+    parts += ['      <section id="source">', '        <h2>Source</h2>',
+              f'        <p><a href="{blob}">{html.escape(script_rel)}</a></p>', '      </section>',
+              '    </div>']
 
-    # Jump links only to anchors that exist on this page (README headings vary).
     related = related_entries(ex, entries)
-    jumps = [(label, anchor) for label, anchor, present in (
-        ("Run", "run", 'id="run"' in readme_html),
-        ("Exit codes", "exit-codes", 'id="exit-codes"' in readme_html),
-        ("Source", "source", script is not None),
-        ("Related", "related", bool(related)),
-    ) if present]
-    if len(jumps) >= 2:
-        links = " ".join(f'<a href="#{a}">{label}</a>' for label, a in jumps)
-        parts.append(f'    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> {links}</nav>')
-
-    if readme_html:
-        parts.append('    <section class="detail-section md">')
-        parts.append(readme_html)
-        parts.append("    </section>")
-
-    if script is not None:
-        # Link the script rather than inline it: inlined, highlighted source
-        # made every detail page several times its script's size and rewrote
-        # the page on every script edit (the bulk of repo history growth).
-        blob = f"{base.replace('/tree/', '/blob/', 1)}/{ex['dir']}/{script.name}"
-        parts.append('    <section class="detail-section src" id="source">')
-        parts.append("      <h2>Source</h2>")
-        parts.append('      <div class="src-meta">')
-        parts.append(f"        <code>{html.escape(ex['dir'])}/{html.escape(script.name)}</code>")
-        parts.append(f'        <a href="{html.escape(blob, quote=True)}">View the script on GitHub &rarr;</a>')
-        parts.append("      </div>")
-        parts.append("    </section>")
-
     if related:
-        parts.append('    <section class="detail-section" id="related" aria-labelledby="related-h">')
-        parts.append('      <h2 id="related-h">Related</h2>')
-        parts.append('      <div class="related-grid">')
-        for r in related:
-            parts.append(
-                MINI_CARD
-                .replace("__HREF__", html.escape(f'../{r["name"]}/', quote=True))
-                .replace("__THUMB__", html.escape("../" + page_relative(thumb_path(r["hero"])), quote=True))
-                .replace("__HERO__", html.escape("../" + page_relative(r["hero"]), quote=True))
-                .replace("__SIZES__", MINI_SIZES)
-                .replace("__ALT__", html.escape(r["alt"], quote=True))
-                .replace("__TITLE__", html.escape(display_title(r)))
-                .replace("__TEACHES__", inline_code(r["teaches"])))
-        parts.append("      </div>")
-        parts.append("    </section>")
-
-    parts.append(pager_html(prev, nxt, idx + 1, len(peers), noun, foot=True))
-    parts.append("  </main>")
-    parts.append('  <dialog class="lightbox" id="lightbox" aria-label="Full-size render">')
-    parts.append('    <div class="lightbox-bar">'
-                 '<button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button>'
-                 '<button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>')
-    parts.append(f'    <img src="../assets/{html.escape(hero_file)}" alt="{html.escape(ex["alt"], quote=True)}" />')
-    parts.append("  </dialog>")
+        parts += ['    <section class="related" id="related" aria-labelledby="related-h">',
+                  '      <h2 id="related-h">Related</h2>',
+                  '      <ul>' + "".join(browser.card(r, gallery="../", eager=False) for r in related) + '</ul>',
+                  '    </section>']
+    parts += [
+        '  </main>',
+        '  <dialog class="lightbox" id="lightbox" aria-label="Full-size render">',
+        '    <div class="lightbox-bar">'
+        '<button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button>'
+        '<button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>',
+        f'    <img src="../assets/{html.escape(full_file)}" alt="{alt}" loading="lazy" />',
+        '  </dialog>',
+    ]
 
     return shell(
-        title=f"{display_title(ex)} ({name}) — {kind_title} — Blender Developer Tools",
-        desc=ex["teaches"],
+        title=f"{title}: {SITE_TITLE}",
+        desc=ex["summary"],
         canonical=f"{site}/gallery/{name}/" if site else "",
         og_image=f"{site}/assets/og-card.jpg" if site else "",
         og_size=OG_CARD_SIZE,
@@ -724,8 +605,7 @@ def build_detail(ex: dict, entries: list, *, base: str, repo_root_url: str, site
         repo_url=repo_root_url,
         content="\n".join(parts),
         page_js=DETAIL_JS,
-        sources=(("showcase/gallery.json",) if noun == "showcase piece"
-                 else ("examples/gallery.json",)),
+        sources=(("showcase/gallery.json",) if prop else ("examples/gallery.json",)),
     )
 
 
@@ -769,175 +649,30 @@ def check_only_examples() -> list[dict]:
     return [e for e in json.loads(path.read_text(encoding="utf-8")) if not e.get("render")]
 
 
-def check_only_html(rendered: int, repo_root_url: str) -> str:
-    """One header line explaining why the gallery shows fewer examples than
-    the repo has, expanding to the list of check-only examples."""
+def check_only_html(repo_root_url: str) -> str:
+    """The examples with nothing to see, listed under the browser so the
+    gallery's count never looks like the whole set."""
     items = check_only_examples()
     if not items:
         return ""
     lis = "\n".join(
-        f'          <li><a href="{html.escape(repo_root_url + "/tree/main/" + e["path"], quote=True)}">'
+        f'        <li><a href="{html.escape(repo_root_url + "/tree/main/" + e["path"], quote=True)}">'
         f'{html.escape(e["name"])}</a>: {inline_code(first_sentence(e.get("summary", "")))}</li>'
         for e in items
     )
     return (
         '    <details class="check-only" id="check-only">\n'
-        f"      <summary>{rendered} rendered &middot; {len(items)} check-only examples "
-        "(data contracts with nothing to see)</summary>\n"
-        "      <div>\n"
-        "        A check-only example asserts a fact no render can show, such as a datablock name,\n"
-        "        an RNA attribute, a post-exit sidecar or a topology count. It runs in the same\n"
-        "        smoke workflow on every PR, with its own falsifier; its source is on GitHub.\n"
-        f"        <ul>\n{lis}\n        </ul>\n"
-        "      </div>\n"
+        f"      <summary>{len(items)} more examples have no picture, because they check data rather than something you can see</summary>\n"
+        f"      <ul>\n{lis}\n      </ul>\n"
         "    </details>\n"
     )
 
 
 def build_index(data: dict, *, base: str, repo_root_url: str, site: str, css_v: str) -> str:
-    examples = data["examples"]
-    title = data.get("title", "Examples and Showcase")
-    desc = data.get("description", "")
-    total = len(examples)
-    # Showcase pieces share this grid but are not examples. Count and
-    # label them separately; the merged total only means anything while
-    # filtering, where it is rendered as "N of M" with no noun attached.
-    showcase_total = sum(1 for ex in examples if "showcase" in (ex.get("tags") or []))
-    example_total = total - showcase_total
-    count_label = (
-        f"{example_total} examples, {showcase_total} showcase pieces"
-        if showcase_total
-        else f"{example_total} examples"
-    )
-
-    all_tags = sorted({t for ex in examples for t in ex.get("tags", [])} - {"showcase"})
-    chips_html = ""
-    if all_tags:
-        chips = ['<button class="chip active" data-tag="" type="button" aria-pressed="true">All</button>']
-        tag_counts = {t: sum(1 for ex in examples if t in ex.get("tags", [])) for t in all_tags}
-        chips += [
-            f'<button class="chip" data-tag="{html.escape(t, quote=True)}" type="button" aria-pressed="false">'
-            f'{html.escape(t)} <span class="n">{tag_counts[t]}</span></button>'
-            for t in all_tags
-        ]
-        chips_html = ('      <div class="chips" id="chips" role="toolbar" aria-label="Filter by topic (combine several)">\n        '
-                      + "\n        ".join(chips) + "\n      </div>\n"
-                      f'      <button class="chips-more" id="chipsMore" type="button" aria-expanded="false" hidden>Show all {len(all_tags)} topics</button>\n')
-
-    # Category row: only categories that have pieces get a button, in
-    # CATEGORIES order, each labelled with its piece count.
-    cat_counts: dict[str, int] = {}
-    for ex in examples:
-        if ex.get("category"):
-            cat_counts[ex["category"]] = cat_counts.get(ex["category"], 0) + 1
-    cats_html = ""
-    if cat_counts:
-        btns = ['          <button class="cat-btn" data-cat-filter="" type="button" aria-pressed="true">All</button>']
-        btns += [
-            f'          <button class="cat-btn" data-cat-filter="{key}" type="button" aria-pressed="false">'
-            f'{html.escape(label)} <span aria-hidden="true">{cat_counts[key]}</span></button>'
-            for key, label in CATEGORIES.items() if key in cat_counts
-        ]
-        cats_html = ('      <div class="controls-row cats" id="cats">\n'
-                     '        <span class="cats-label" id="catsLabel">Showcase category</span>\n'
-                     '        <div class="density" role="group" aria-labelledby="catsLabel">\n'
-                     + "\n".join(btns) + "\n        </div>\n      </div>\n")
-
-    # Sticky controls bar. Every control is inert but harmless with JS
-    # disabled: the search box and toggles do nothing, the count already reads
-    # correctly, and all cards render expanded (the compact class is JS-only).
-    controls = (
-        '  <div class="controls">\n'
-        '    <div class="controls-inner">\n'
-        '      <div class="controls-row controls-main">\n'
-        '        <div class="searchwrap">\n'
-        '          <input id="q" name="q" type="search" placeholder="Search the gallery (press /)"\n'
-        '            autocomplete="off" spellcheck="false" aria-label="Search examples and showcase pieces" />\n'
-        '          <button class="q-clear" id="qClear" type="button" aria-label="Clear search" hidden>&times;</button>\n'
-        '        </div>\n'
-        '        <button class="filters-toggle" id="filtersToggle" type="button" aria-expanded="false" aria-controls="filters">Filters</button>\n'
-        '        <div class="view-controls">\n'
-        '          <div class="density" role="group" aria-label="Show">\n'
-        '            <button class="density-btn" data-kind-filter="" type="button" aria-pressed="true">All</button>\n'
-        '            <button class="density-btn" data-kind-filter="examples" type="button" aria-pressed="false">Examples</button>\n'
-        '            <button class="density-btn" data-kind-filter="showcase" type="button" aria-pressed="false">Showcase</button>\n'
-        '          </div>\n'
-        '          <label class="sort"><span class="sr-only">Sort</span>\n'
-        '            <select id="sort">\n'
-        '              <option value="default">Gallery order</option>\n'
-        '              <option value="az">Name A&ndash;Z</option>\n'
-        '              <option value="kind">Examples first</option>\n'
-        '              <option value="cat">By category</option>\n'
-        '            </select>\n'
-        '          </label>\n'
-        '          <div class="density view-mode" role="group" aria-label="Card density">\n'
-        '            <button class="density-btn" data-density="compact" type="button" aria-pressed="false">Compact</button>\n'
-        '            <button class="density-btn" data-density="detailed" type="button" aria-pressed="false">Detailed</button>\n'
-        '          </div>\n'
-        '        </div>\n'
-        '        <div class="active-filters" id="activeFilters" aria-label="Active filters" hidden></div>\n'
-        '      </div>\n'
-        '      <div class="filters" id="filters">\n'
-        + cats_html
-        + chips_html +
-        '      </div>\n'
-        '    </div>\n'
-        '  </div>\n'
-        f'  <p class="count results" id="count" role="status" aria-live="polite">{html.escape(count_label)}</p>\n'
-    )
-
-    cards = []
-    for i, ex in enumerate(examples):
-        alt = ex["alt"]
-        # Search covers what a reader would type: title, slug, the teaching
-        # line, tags and category. Not the WITNESSES prose or link labels.
-        search = " ".join([display_title(ex), ex["name"], ex["teaches"],
-                           " ".join(ex.get("tags", [])),
-                           CATEGORIES.get(ex.get("category") or "", "")]).lower()
-        cards.append(
-            CARD
-            .replace("__LOADING__", ("eager\" fetchpriority=\"high" if i == 0 else "eager")
-                     if i < EAGER_CARDS else "lazy")
-            .replace("__TAGS__", html.escape(" ".join(ex.get("tags", [])), quote=True))
-            .replace("__SEARCH__", html.escape(search, quote=True))
-            .replace("__HREF__", html.escape(f'{ex["name"]}/', quote=True))
-            .replace("__THUMB__", html.escape(page_relative(thumb_path(ex["hero"])), quote=True))
-            .replace("__HERO__", html.escape(page_relative(ex["hero"]), quote=True))
-            .replace("__SIZES__", CARD_SIZES)
-            .replace("__ALT__", html.escape(alt, quote=True))
-            .replace("__TITLE__", html.escape(display_title(ex)))
-            .replace("__NAME__", html.escape(ex["name"]))
-            .replace("__KINDKEY__", "showcase" if kind_noun(ex) == "showcase piece" else "examples")
-            .replace("__CATATTR__", f' data-category="{html.escape(ex["category"], quote=True)}"'
-                     if ex.get("category") else "")
-            .replace("__KIND__", kind_noun(ex))
-            .replace("__TEACHES__", inline_code(ex["teaches"]))
-            .replace("__WITNESSES__", inline_code(ex["witnessesFix"]))
-        )
-
-    content = (
-        '  <header class="hero">\n'
-        '    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li>'
-        '<li aria-current="page">Gallery</li></ol></nav>\n'
-        f"    <h1>{html.escape(title)}</h1>\n"
-        f"    <p>{html.escape(desc)}</p>\n"
-        + check_only_html(example_total, repo_root_url)
-        + "  </header>\n"
-        + controls
-        + '  <main id="main">\n    <div class="grid" id="grid">\n'
-        + "\n".join(cards)
-        + "\n    </div>\n"
-        + '    <p class="noresults" id="noResults" hidden>Nothing matches the current filters.\n'
-        + '      <button class="chip" id="resetFilters" type="button">Clear all filters</button></p>\n'
-        + "  </main>\n"
-        + '  <button class="to-top" id="toTop" type="button"><span aria-hidden="true">&uarr;</span> Top</button>'
-    )
-
-    # The landing build copies repo-root assets/ (og-card.jpg included) to docs/assets/.
-    # A 1200x630 JPEG is the size and format every link-preview scraper accepts.
+    title = data.get("title", "Gallery")
     return shell(
-        title=f"{title} — Blender Developer Tools",
-        desc=desc,
+        title=f"{title}: {SITE_TITLE}",
+        desc=data.get("description", ""),
         canonical=f"{site}/gallery/" if site else "",
         og_image=f"{site}/assets/og-card.jpg" if site else "",
         og_size=OG_CARD_SIZE,
@@ -947,9 +682,11 @@ def build_index(data: dict, *, base: str, repo_root_url: str, site: str, css_v: 
         gallery_root="",
         css_v=css_v,
         repo_url=repo_root_url,
-        content=content,
-        page_js=INDEX_JS.replace("__COUNT_LABEL__", count_label),
-        head_js=INDEX_HEADJS,
+        content=('  <main id="main">\n'
+                 + browser.render(data["examples"], gallery="", repo=repo_root_url, heading="h1")
+                 + check_only_html(repo_root_url) + '  </main>'),
+        page_js=browser.JS.rstrip("\n"),
+        current="browse",
         sources=("examples/gallery.json", "showcase/gallery.json"),
     )
 
@@ -982,7 +719,7 @@ def main(argv=None) -> int:
             return 5
 
     check_alts(examples)
-    check_categories(examples)
+    browser.check_entries(examples)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     css = gallery_css()

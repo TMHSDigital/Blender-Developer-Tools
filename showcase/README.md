@@ -803,11 +803,11 @@ its 640×360 card variant `<name>-hero-640.webp` (`python scripts/make_thumbs.py
 
 ## Categories
 
-Every entry in `showcase/gallery.json` carries a `category`. The gallery
-renders one filter button per category that has pieces (deep link
-`#k=showcase&c=<key>`), and the build fails on a missing or unknown key.
-The keys live in `CATEGORIES` in `scripts/build_gallery.py`, which the
-`validate` workflow imports; add a category there, nowhere else.
+Every entry in `showcase/gallery.json` carries a `category` and a plain
+one-sentence `summary`. The gallery and the landing page list each category
+that has pieces (deep link `#c=<key>`), and the build fails on a missing or
+unknown key. The keys live in `CATEGORIES` in `scripts/site/browser.py`; add a
+category there, nowhere else.
 
 | Key | Holds |
 | --- | --- |

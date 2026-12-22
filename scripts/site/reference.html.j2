@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% set root = "../" %}
+{% set page_title = "Skills, rules and snippets: " ~ plugin.displayName %}
+{% set page_desc = "Every skill, rule, snippet and starter template in the pack, with what each one is for." %}
+{% set page_url = site.canonical ~ "reference/" %}
+{% include "_head.html.j2" %}
+  <style>
+    {% include "tokens.css" %}
+{{ base_css | safe }}
+{{ chrome_css | safe }}
+    main { max-width: 900px; margin: 0 auto; padding: 2.6rem 2rem 0; }
+    h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.05; text-align: center; }
+    h1 { font-size: clamp(2.4rem, 5vw, 3.4rem); }
+    h2 { font-size: 2.2rem; }
+    .lead { max-width: 60ch; margin: 0.7rem auto 0; text-align: center; color: var(--soft); }
+    .find { position: sticky; top: 46px; z-index: 5; display: flex; justify-content: center; margin-top: 1.4rem;
+      padding: 0.6rem 0; background: var(--bg); }
+    .find input { width: 100%; max-width: 29rem; height: 40px; padding: 0 0.75rem; background: var(--bg2); color: var(--text);
+      border: 1px solid var(--line); border-radius: 5px; font: 400 1rem var(--font-body); }
+    html:not(.js) .find { display: none; }
+    section { margin-top: 2.6rem; scroll-margin-top: 110px; }
+    .rows { list-style: none; margin-top: 1.2rem; }
+    .rows li { padding: 0.7rem 0; }
+    .rows li > a { font-weight: 500; overflow-wrap: anywhere; }
+    .rows p { margin-top: 0.15rem; color: var(--soft); }
+    .rows .scope { font-size: var(--fs-md); }
+    details { margin-top: 0.3rem; color: var(--soft); }
+    summary { cursor: pointer; min-height: 28px; font-size: var(--fs-md); }
+    details ul { padding: 0.2rem 0 0 1.2rem; }
+    details li { padding: 0.1rem 0; }
+    .names { list-style: none; columns: 3 15rem; column-gap: 2rem; margin-top: 1.2rem; }
+    .names li { break-inside: avoid; padding: 0.25rem 0; overflow-wrap: anywhere; }
+    @media (max-width: 820px) { main { padding: 1.8rem 1.15rem 0; } }
+  </style>
+</head>
+<body>
+  {% set repo = site.links.github | default(plugin.repository) %}
+  <a class="skip" href="#main">Skip to content</a>
+{{ chrome_header | safe }}
+  <main id="main">
+    <h1>Skills, rules and snippets</h1>
+    <p class="lead">Everything the plugin gives your agent. All of it is plain text you can read on GitHub.</p>
+    <div class="find"><input type="search" id="find" placeholder="Search this page" aria-label="Search skills, rules and snippets" autocomplete="off" spellcheck="false" /></div>
+
+    <section id="skills">
+      <h2>{{ skill_count }} skills</h2>
+      <p class="lead">Your agent opens one when a task matches it. Each shows the working pattern and the mistakes to avoid.</p>
+      <ul class="rows">
+        {% for skill in skills %}
+        <li data-row><a href="{{ repo }}/blob/main/skills/{{ skill.category }}/SKILL.md">{{ skill.category }}</a>
+          <p>{{ skill.description | inline_code }}</p>
+          {% if skill.triggers %}
+          <details><summary>When it helps</summary>
+            <ul>{% for t in skill.triggers %}<li>{{ t | inline_code }}</li>{% endfor %}</ul></details>
+          {% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section id="rules">
+      <h2>{{ rule_count }} rules</h2>
+      <p class="lead">Each names one mistake that makes Blender code fail or run slowly, and the fix.</p>
+      <ul class="rows">
+        {% for rule in rules %}
+        <li data-row><a href="{{ repo }}/blob/main/rules/{{ rule.file }}">{{ rule.slug | default(rule.name) }}</a>
+          <p>{{ rule.description | inline_code }}</p>
+          <p class="scope">Applies to {{ rule.scope }}</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section id="snippets">
+      <h2>{{ snippet_count }} snippets</h2>
+      <p class="lead">Small files of working code, each doing one thing.</p>
+      <ul class="names">
+        {% for sn in snippets %}<li data-row><a href="{{ repo }}/blob/main/{{ sn.path }}">{{ sn.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section id="templates">
+      <h2>{{ template_count }} starter templates</h2>
+      <p class="lead">Whole projects to copy and build on.</p>
+      <ul class="names">
+        {% for t in templates %}<li data-row><a href="{{ repo }}/tree/main/{{ t.path }}">{{ t.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <p class="lead" id="none" hidden>Nothing matches that search.</p>
+  </main>
+{{ chrome_footer | safe }}
+  <p class="sr-only" id="srStatus" role="status" aria-live="polite"></p>
+  <script>
+{{ chrome_js | safe }}
+    (function () {
+      var find = document.getElementById('find');
+      var sections = Array.prototype.slice.call(document.querySelectorAll('main section'));
+      find.addEventListener('input', function () {
+        var words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean), total = 0;
+        sections.forEach(function (s) {
+          var n = 0;
+          s.querySelectorAll('[data-row]').forEach(function (r) {
+            var text = r.textContent.toLowerCase();
+            r.hidden = !words.every(function (w) { return text.indexOf(w) !== -1; });
+            if (!r.hidden) n++;
+          });
+          s.hidden = !n;
+          total += n;
+        });
+        document.getElementById('none').hidden = total > 0;
+        document.getElementById('srStatus').textContent = total + (total === 1 ? ' match' : ' matches');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== find) { e.preventDefault(); find.focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

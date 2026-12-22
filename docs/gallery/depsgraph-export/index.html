@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Depsgraph Export (depsgraph-export) — Examples — Blender Developer Tools</title>
-  <meta name="description" content="The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object." />
+  <title>Rotary Telephone: Blender Developer Tools</title>
+  <meta name="description" content="A rotary telephone modeled from a few points. The export must carry the smooth version, not the rough cage." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/depsgraph-export/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/depsgraph-export/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#1a1b1e" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="Depsgraph Export (depsgraph-export) — Examples — Blender Developer Tools" />
-  <meta property="og:description" content="The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object." />
+  <meta property="og:title" content="Rotary Telephone: Blender Developer Tools" />
+  <meta property="og:description" content="A rotary telephone modeled from a few points. The export must carry the smooth version, not the rough cage." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -21,52 +21,54 @@
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/depsgraph-export-hero.webp" />
   <meta name="twitter:image:alt" content="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." />
   <meta property="og:site_name" content="Blender Developer Tools" />
-  <meta name="twitter:title" content="Depsgraph Export (depsgraph-export) — Examples — Blender Developer Tools" />
-  <meta name="twitter:description" content="The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object." />
-  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="twitter:title" content="Rotary Telephone: Blender Developer Tools" />
+  <meta name="twitter:description" content="A rotary telephone modeled from a few points. The export must carry the smooth version, not the rough cage." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="../../fonts/jetbrains-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../gallery.css?v=93d4ba9a34" />
+  <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../gallery.css?v=7313648d1b" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="../../"><span class="site-brand-dot" aria-hidden="true"></span>Blender Developer Tools</a>
+      <a class="site-brand" href="../../">Blender Developer Tools</a>
       <button class="site-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><span class="site-menu-icon" aria-hidden="true"></span>Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul><li><a href="../../gallery/#k=examples">Examples</a></li><li><a href="../../gallery/#k=showcase">Showcase</a></li><li><a href="../../#install">Install</a></li><li><a href="../../#new">What&#x27;s new</a></li><li><a href="../../#skills">Skills</a></li><li><a href="../../#rules">Rules</a></li><li><a href="../../#snippets">Snippets</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
+        <ul><li><a href="../../gallery/">Browse</a></li><li><a href="../../#install">Install</a></li><li><a href="../../reference/#skills">Skills</a></li><li><a href="../../reference/#rules">Rules</a></li><li><a href="../../reference/#snippets">Snippets</a></li><li><a href="../../#new">What&#x27;s new</a></li><li class="gh"><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a></li></ul>
       </nav>
     </div>
   </header>
-  <header class="hero">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../" id="crumbGallery">Gallery</a></li><li><a href="../#k=examples">Examples</a></li><li aria-current="page">depsgraph-export</li></ol></nav>
-    <h1>Depsgraph Export</h1>
-    <p class="slug">examples/depsgraph-export/</p>
-    <p>The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object.</p>
-  </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../gn-sdf-remesh/" aria-label="Previous example: gn-sdf-remesh"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-sdf-remesh</span></a><span class="pager-pos hud">4 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../wave-displace/" aria-label="Next example: wave-displace"><span class="pager-label">wave-displace</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord.">
-      <img src="../assets/depsgraph-export-hero.webp" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." width="1280" height="720" fetchpriority="high" />
-    </button>
-    <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> Exports ship evaluated geometry: the telephone&#x27;s housing and handset subdivide to exactly their Catmull-Clark closed forms, and the exported vertex count equals the subsurf-applied count, strictly greater than the base meshes.</div>
-    <p class="taglist"><span class="tag">tags</span> <a href="../#tag=depsgraph">depsgraph</a> <a href="../#tag=export">export</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
-    <div class="runline">
-      <pre id="runCmd" tabindex="0">blender --background --python examples/depsgraph-export/depsgraph_export.py --</pre>
-      <button class="copy-btn" id="copyRun" type="button">Copy</button>
+    <div class="stage piece-stage std">
+      <img id="stageImg" src="../assets/depsgraph-export-hero.webp" srcset="../assets/depsgraph-export-hero-640.webp 640w, ../assets/depsgraph-export-hero.webp 1280w" sizes="100vw" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." width="1280" height="720" fetchpriority="high" />
+      <div class="stage-cap">
+        <div><h1>Rotary Telephone</h1>
+          <p class="stage-lead">A rotary telephone modeled from a few points. The export must carry the smooth version, not the rough cage.</p></div>
+        <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/depsgraph-export/depsgraph_export.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
+      </div>
     </div>
-    <p class="taglist"><span class="tag">falsify it</span> Breaks the contract on purpose and must exit 5</p>
-    <div class="runline falsify">
-      <pre id="falsifyCmd" tabindex="0">blender --background --python examples/depsgraph-export/depsgraph_export.py -- --unevaluated</pre>
-      <button class="copy-btn" id="copyFalsify" type="button">Copy</button>
-    </div>
-    <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
-    <section class="detail-section md">
+    <div class="piece">
+      <div class="piece-bar"><nav aria-label="Breadcrumb"><a href="../" id="crumbGallery">Back to the gallery</a></nav><nav class="pager" aria-label="Pieces"><a rel="prev" href="../wave-displace/">Previous: Rippled Bronze Tile</a><a rel="next" href="../turntable/">Next: Turntable</a><span class="pager-pos">67 of 144</span></nav></div>
+      <section>
+        <h2>Run it yourself</h2>
+        <p>From a copy of the repository, with Blender installed. No window opens.</p>
+        <div class="runbox"><pre id="runCmd">blender --background --python examples/depsgraph-export/depsgraph_export.py --</pre><button class="btn quiet small" id="copyRun" type="button" data-copy-from="runCmd">Copy</button></div>
+        <p class="quiet-text">Tested on Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3.</p>
+      </section>
+      <section>
+        <h2>What the script checks</h2>
+        <p>The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object.</p>
+        <details><summary>The details it proves</summary><p>Exports ship evaluated geometry: the telephone&#x27;s housing and handset subdivide to exactly their Catmull-Clark closed forms, and the exported vertex count equals the subsurf-applied count, strictly greater than the base meshes.</p></details>
+        <p>To see the check catch a mistake, run it with the mistake switched on. It should stop with exit code 5.</p>
+        <div class="runbox"><pre id="falsifyCmd">blender --background --python examples/depsgraph-export/depsgraph_export.py -- --unevaluated</pre><button class="btn quiet small" id="copyFalsify" type="button" data-copy-from="falsifyCmd">Copy</button></div>
+      </section>
+      <section>
+        <h2>More like this</h2>
+        <p class="topics"><a href="../#k=examples">Examples</a> <a href="../#c=game-export">Game export</a> <a href="../#tag=depsgraph">depsgraph</a> <a href="../#tag=export">export</a></p>
+      </section>
+      <section class="md">
+        <h2>Notes from the README</h2>
 <p>A runnable example that proves <strong>modifiers actually ship in exports</strong> and demonstrates the <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a> lifetime contract. It builds a rotary telephone whose housing (150 vertices) and handset (90) are sparse quad control cages under level-2 <code>SUBSURF</code> modifiers; the dial, cradle, receiver caps and coiled cord are ordinary modeled parts. It measures every mesh via <code>evaluated_get().to_mesh()</code> (each paired with <code>to_mesh_clear()</code>), exports the scene through <code>wm.obj_export</code>, and asserts:</p>
 <ul><li>each evaluated cage has exactly the vertex count the Catmull-Clark closed form predicts from its own topology — per level <code>V&#x27; = V + E + F</code>, <code>E&#x27; = 2E + S</code>, <code>F&#x27; = S</code> (S = face corners): <strong>2,370</strong> for the housing (V=150, E=296, F=148, S=592) and <strong>1,410</strong> for the handset (V=90, E=176, F=88, S=352);</li><li>the exported OBJ vertex count equals the summed <strong>evaluated</strong> counts of every mesh (21,869), not the summed base counts (18,329).</li></ul>
 <p><strong>What it witnesses:</strong> the <code>evaluated_get</code> → <code>to_mesh</code> → <code>to_mesh_clear</code> contract, and that <code>wm.obj_export</code> writes the depsgraph-evaluated geometry (so modifiers are baked into the export) rather than the unmodified base mesh.</p>
@@ -91,58 +93,26 @@ blender --background --python depsgraph_export.py -- --obj exported.obj</code></
 <p><code>--obj</code> is a path selector, not a falsifier.</p>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code> or <code>--obj</code>. Its catalog falsifier is <code>--unevaluated</code> (expects exit 5).</p>
 <p>The <code>--output</code> render path additionally measures framing against the Layer 1 band via <code>examples/gallery_framing.py</code> (exit 10) and the asset-quality floors on the shipped telephone via <code>examples/gallery_asset_quality.py</code> (exit 11) before writing the still.</p>
-    </section>
-    <section class="detail-section src" id="source">
-      <h2>Source</h2>
-      <div class="src-meta">
-        <code>examples/depsgraph-export/depsgraph_export.py</code>
-        <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/depsgraph-export/depsgraph_export.py">View the script on GitHub &rarr;</a>
-      </div>
-    </section>
-    <section class="detail-section" id="related" aria-labelledby="related-h">
+      </section>
+      <section id="source">
+        <h2>Source</h2>
+        <p><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/examples/depsgraph-export/depsgraph_export.py">examples/depsgraph-export/depsgraph_export.py</a></p>
+      </section>
+    </div>
+    <section class="related" id="related" aria-labelledby="related-h">
       <h2 id="related-h">Related</h2>
-      <div class="related-grid">
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/usd-export-evaluation-mode-hero-640.webp" srcset="../assets/usd-export-evaluation-mode-hero-640.webp 640w, ../assets/usd-export-evaluation-mode-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Two brass goblets on dark plinths, each re-imported from its own USDA export: an eight-sided 130-point goblet labelled VIEWPORT on the left and a smooth 8450-point goblet labelled RENDER on the right." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../usd-export-evaluation-mode/">USD Export Evaluation Mode</a></h3>
-            <p>The USD exporter evaluation_mode chooses viewport versus render modifier quality. TESSELLATE makes the split observable; BEST_MATCH writes the cage and the mode is silent.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/armature-bend-hero-640.webp" srcset="../assets/armature-bend-hero-640.webp 640w, ../assets/armature-bend-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="Three ribbed bellows hoses with brass collars on steel foot flanges, banded teal to amber to coral, standing straight, half curled and fully curled by an armature." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../armature-bend/">Armature Bend</a></h3>
-            <p>Rigging end to end in the data API — edit_bones chain construction, name-bound vertex groups with smoothstep blend zones, posing, and depsgraph evaluation — bending a ribbed bellows hose through rest, half, and full curl.</p>
-          </div>
-        </article>
-        <article class="card mini">
-          <div class="card-media">
-            <img src="../assets/text-version-stamp-hero-640.webp" srcset="../assets/text-version-stamp-hero-640.webp 640w, ../assets/text-version-stamp-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="The Blender version number in polished gold 3D characters on a chamfered two-tier dark stone plinth, with BLENDER inked on a brushed-steel nameplate across its face." width="1280" height="720" loading="lazy" decoding="async" />
-          </div>
-          <div class="card-body">
-            <h3><a class="stretch" href="../text-version-stamp/">Text Version Stamp</a></h3>
-            <p>The TextCurve data API — curves.new(type=&#x27;FONT&#x27;), live body text from bpy.app.version_string, extrude and bevel_depth solids, and evaluated-mesh conversion — so every render self-documents which Blender produced it.</p>
-          </div>
-        </article>
-      </div>
+      <ul><li class="b-item" data-name="usd-export-evaluation-mode" data-kind="examples" data-cat="game-export" data-tags="depsgraph export" data-script="examples/usd-export-evaluation-mode/usd_export_evaluation_mode.py" data-words="usd-export-evaluation-mode evaluation mode depsgraph exporter evaluation_mode chooses versus modifier tessellate makes split observable best_match writes cage silent"><a href="../usd-export-evaluation-mode/"><img src="../assets/usd-export-evaluation-mode-hero-640.webp" alt="Two brass goblets on dark plinths, each re-imported from its own USDA export: an eight-sided 130-point goblet labelled VIEWPORT on the left and a smooth 8450-point goblet labelled RENDER on the right." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Goblet at Two Qualities</span><span class="b-sum">One goblet exported at preview and at render quality. One setting decides which one you get.</span></a></li><li class="b-item" data-name="armature-bend" data-kind="examples" data-cat="motion" data-tags="armature depsgraph" data-script="examples/armature-bend/armature_bend.py" data-words="armature-bend depsgraph rigging the data api edit_bones construction name-bound vertex groups smoothstep blend zones posing evaluation through rest"><a href="../armature-bend/"><img src="../assets/armature-bend-hero-640.webp" alt="Three ribbed bellows hoses with brass collars on steel foot flanges, banded teal to amber to coral, standing straight, half curled and fully curled by an armature." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Bending Hose</span><span class="b-sum">A ribbed hose bent by a chain of bones, shown straight, half curled and fully curled.</span></a></li><li class="b-item" data-name="text-version-stamp" data-kind="examples" data-cat="modeling" data-tags="curves depsgraph rendering" data-script="examples/text-version-stamp/text_version_stamp.py" data-words="text-version-stamp stamp curves depsgraph rendering textcurve data api curves.new type=&#x27;font live body from bpy.app.version_string extrude and bevel_depth solids evaluated-mesh conversion every self-documents which produced"><a href="../text-version-stamp/"><img src="../assets/text-version-stamp-hero-640.webp" alt="The Blender version number in polished gold 3D characters on a chamfered two-tier dark stone plinth, with BLENDER inked on a brushed-steel nameplate across its face." width="640" height="360" loading="lazy" decoding="async" /><span class="b-title">Version Nameplate</span><span class="b-sum">Solid 3D text that spells out the version of Blender that rendered it.</span></a></li></ul>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../gn-sdf-remesh/" aria-label="Previous example: gn-sdf-remesh"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-sdf-remesh</span></a><span class="pager-pos hud">4 of 64 examples</span><a rel="next" href="../wave-displace/" aria-label="Next example: wave-displace"><span class="pager-label">wave-displace</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
-    <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/depsgraph-export-hero.webp" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." />
+    <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
+    <img src="../assets/depsgraph-export-hero.webp" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <a href="../../">Blender Developer Tools</a>
       <span>CC-BY-NC-ND-4.0 AND MIT</span>
       <span>generated from <code>examples/gallery.json</code></span>
-      <span class="ok">exit 0</span>
       <span class="links"><a href="../../gallery/">Gallery</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/releases">Releases</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/TMHSDigital/Blender-Developer-Tools">GitHub</a><a href="https://github.com/sponsors/TMHSDigital">Sponsor</a><a href="https://tmhsdigital.github.io/Developer-Tools-Directory/">All tools</a></span>
     </div>
   </footer>
@@ -169,6 +139,40 @@ blender --background --python depsgraph_export.py -- --obj exported.obj</code></
       });
     })();
 
+    // Copy buttons: data-copy holds the text, data-copy-from an element id.
+    // Clipboard API first; execCommand for non-secure origins (file://,
+    // plain-http previews) where navigator.clipboard is undefined.
+    (function () {
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (ok) resolve(); else reject();
+        });
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-copy], [data-copy-from]');
+        if (!btn) return;
+        var from = btn.getAttribute('data-copy-from');
+        var label = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', label);
+        copyText(from ? document.getElementById(from).textContent : btn.getAttribute('data-copy')).then(function () {
+          return 'Copied';
+        }, function () { return 'Copy failed'; }).then(function (msg) {
+          btn.textContent = msg;
+          var sr = document.getElementById('srStatus');
+          if (sr) sr.textContent = msg;
+          setTimeout(function () { btn.textContent = label; if (sr) sr.textContent = ''; }, 1600);
+        });
+      });
+    })();
+
     (function () {
       var hero = document.getElementById('heroZoom');
       var box = document.getElementById('lightbox');
@@ -183,17 +187,13 @@ blender --background --python depsgraph_export.py -- --obj exported.obj</code></
           nativeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
           nativeBtn.textContent = on ? 'Fit to screen' : 'Actual size';
         }
-        hero.addEventListener('click', function () { setNative(false); box.showModal(); });
+        function zoom() { setNative(false); box.showModal(); }
+        hero.addEventListener('click', zoom);
+        document.getElementById('stageImg').addEventListener('click', zoom);
         box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
         document.getElementById('lightboxClose').addEventListener('click', function () { box.close(); });
         full.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
         nativeBtn.addEventListener('click', function () { setNative(!box.classList.contains('native')); });
-      }
-
-      var srStatus = document.getElementById('srStatus');
-      function announce(msg) {
-        srStatus.textContent = '';
-        setTimeout(function () { srStatus.textContent = msg; }, 50);
       }
 
       // Back to the gallery with the filters the reader left it with, and
@@ -204,82 +204,33 @@ blender --background --python depsgraph_export.py -- --obj exported.obj</code></
         var savedHash = sessionStorage.getItem('bdt-gallery-hash');
         var crumb = document.getElementById('crumbGallery');
         if (crumb && savedHash) crumb.setAttribute('href', '../' + savedHash);
-        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || 'null');
-        var at = order ? order.indexOf(here) : -1;
+        // Pairs of [name, title], in the order the reader last saw.
+        var order = JSON.parse(sessionStorage.getItem('bdt-gallery-order') || '[]');
+        var at = order.findIndex(function (o) { return o[0] === here; });
         if (at !== -1) {
-          Array.prototype.forEach.call(document.querySelectorAll('.pager'), function (nav) {
-            function slot(name, rel) {
-              if (!name) return document.createElement('span');
+          document.querySelectorAll('.pager').forEach(function (nav) {
+            nav.textContent = '';
+            [[order[at - 1], 'prev', 'Previous: '], [order[at + 1], 'next', 'Next: ']].forEach(function (s) {
+              if (!s[0]) return;
               var a = document.createElement('a');
-              a.rel = rel; a.href = '../' + name + '/';
-              a.setAttribute('aria-label', (rel === 'prev' ? 'Previous' : 'Next') + ' in your filter: ' + name);
-              a.innerHTML = rel === 'prev'
-                ? '<span aria-hidden="true">&larr;</span> ' + name
-                : name + ' <span aria-hidden="true">&rarr;</span>';
-              return a;
-            }
-            var pos = nav.querySelector('.pager-pos');
-            var keys = pos.querySelector('.pager-keys');
-            nav.replaceChild(slot(order[at - 1], 'prev'), nav.firstElementChild);
-            nav.replaceChild(slot(order[at + 1], 'next'), nav.lastElementChild);
-            pos.textContent = (at + 1) + ' of ' + order.length + ' in your filter';
-            if (keys) pos.appendChild(keys);
-            nav.setAttribute('aria-label', 'Your filtered gallery');
+              a.rel = s[1]; a.href = '../' + s[0][0] + '/'; a.textContent = s[2] + s[0][1];
+              nav.appendChild(a);
+            });
+            var pos = document.createElement('span');
+            pos.className = 'pager-pos';
+            pos.textContent = (at + 1) + ' of ' + order.length + ' in your selection';
+            nav.appendChild(pos);
           });
         }
       } catch (e) {}
 
-      // Clipboard API first; execCommand for non-secure origins (file://,
-      // plain-http previews) where navigator.clipboard is undefined.
-      function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(text);
-        }
-        return new Promise(function (resolve, reject) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          document.body.removeChild(ta);
-          if (ok) { resolve(); } else { reject(); }
-        });
-      }
-      function wireCopy(btn, getText) {
-        btn.addEventListener('click', function () {
-          copyText(getText()).then(function () {
-            btn.textContent = 'Copied'; btn.classList.add('done'); announce('Copied to clipboard');
-          }, function () {
-            btn.textContent = 'Copy failed'; btn.classList.add('fail'); announce('Copy failed');
-          }).then(function () {
-            setTimeout(function () {
-              btn.textContent = 'Copy'; btn.classList.remove('done', 'fail');
-            }, 1600);
-          });
-        });
-      }
-      [['copyRun', 'runCmd'], ['copyFalsify', 'falsifyCmd']].forEach(function (ids) {
-        var copy = document.getElementById(ids[0]);
-        if (copy) {
-          wireCopy(copy, function () { return document.getElementById(ids[1]).textContent; });
-        }
-      });
-      Array.prototype.forEach.call(document.querySelectorAll('.md pre'), function (block) {
-        var wrap = block;
-        if (block.tagName === 'PRE') {
-          wrap = document.createElement('div');
-          block.parentNode.insertBefore(wrap, block);
-          wrap.appendChild(block);
-        }
-        wrap.classList.add('codewrap');
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copy';
-        var src = block.tagName === 'PRE' ? block : block.querySelector('.code-lines');
-        btn.setAttribute('aria-label', 'Copy code');
-        wireCopy(btn, function () { return src.textContent; });
+      document.querySelectorAll('.md pre').forEach(function (block) {
+        var wrap = document.createElement('div'), btn = document.createElement('button');
+        wrap.className = 'codewrap';
+        block.parentNode.insertBefore(wrap, block);
+        wrap.appendChild(block);
+        btn.type = 'button'; btn.className = 'btn quiet small'; btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', block.textContent);
         wrap.appendChild(btn);
       });
 
@@ -295,7 +246,7 @@ blender --background --python depsgraph_export.py -- --obj exported.obj</code></
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         if (box && box.open) return;
         var scroller = lastPointer && lastPointer.closest
-          && lastPointer.closest('pre, .code-lines, .codewrap');
+          && lastPointer.closest('pre, .table-wrap');
         if (scroller && scroller.scrollWidth > scroller.clientWidth) return;
         var ae = document.activeElement;
         if (ae && ae !== document.body && ae !== document.documentElement) return;

@@ -1,13 +1,16 @@
 {
-  "_comment": "FORWARD-COMPATIBLE SOURCE OF TRUTH for the examples gallery. The local page at docs/gallery/index.html is GENERATED from this file by scripts/build_gallery.py -- do not hand-edit the HTML. When the fleet template (Developer-Tools-Directory: site-template/build_site.py + template.html.j2) gains examples support (see ROADMAP: 'Fleet Pages examples support'), it reads this same file and the local page is retired. That migration is a lift-and-shift, not a rewrite: keep this schema stable. Per-entry schema: {name, dir, teaches, witnessesFix, hero, preview, tags?, assetSelect?}; hero/preview/dir are repo-root-relative; tags is an optional additive list driving the gallery filter chips; assetSelect ({include, exclude?} regexes on object names) tells scripts/asset_sheet.py which objects are the hero asset. build_gallery.py also emits a detail page per example at docs/gallery/<name>/.",
-  "title": "Examples and Showcase",
-  "description": "Runnable Blender Python examples, each run headless on Blender 5.2 LTS and 4.5 LTS in CI, so every render reflects code that actually runs — shown beside budget-conformance showcase props.",
+  "_comment": "SOURCE OF TRUTH for the examples in the gallery. docs/gallery/ is GENERATED from this file and showcase/gallery.json by scripts/build_gallery.py, and the landing page's browser by scripts/site/build_site.py -- do not hand-edit the HTML. Required per entry: name, dir, category (EXAMPLE_CATEGORIES in scripts/site/browser.py), summary (one plain sentence, 115 characters at most, for someone new to Blender scripting), teaches, witnessesFix, hero, preview, alt. Optional: title (a plain name for what the picture shows; without it the slug is used), tags (search words and topic links), featured_rank (1 is shown first; one list shared with showcase/gallery.json), stage (true puts a featured piece in the landing page's opening and needs scripts/render_hero.py --stage), assetSelect ({include, exclude?} regexes on object names, tells scripts/asset_sheet.py which objects are the hero asset). hero, preview and dir are repo-root-relative.",
+  "title": "Gallery",
+  "description": "Things made by Blender Python scripts. Pick one to see the full render, what its script checks, and the command that runs it.",
   "repoBaseUrl": "https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main",
   "siteBaseUrl": "https://tmhsdigital.github.io/Blender-Developer-Tools",
   "examples": [
     {
       "name": "swatch-grid",
+      "title": "Material Samples",
       "dir": "examples/swatch-grid",
+      "category": "materials",
+      "summary": "Six material samples, from gold to rough white, each built in code from the same Blender shader.",
       "teaches": "Procedural Principled materials — metal and dielectric, the emission pattern, and the cross-version set_specular shim.",
       "alt": "Six material spheres in gunmetal collars on a two-tier walnut riser, each over an engraved brass plaque: gold, copper, red plastic behind; blue plastic, emissive, white rough in front.",
       "witnessesFix": "EEVEE engine-id mapping: BLENDER_EEVEE on 5.x, BLENDER_EEVEE_NEXT on 4.2–4.5.",
@@ -20,7 +23,10 @@
     },
     {
       "name": "turntable",
+      "title": "Turntable",
       "dir": "examples/turntable",
+      "category": "motion",
+      "summary": "A display turntable that spins a copper monkey head, keyframed so it works in old and new Blender.",
       "teaches": "A slotted-actions Z-rotation turntable keyed through the cross-version channelbag path (get_channelbag_for_slot).",
       "alt": "A copper Suzanne turned three-quarters on a lathed display turntable: vented motor base with a status lamp, a steel platter ticked every keyed frame, and an amber arrow on the mat.",
       "witnessesFix": "Slotted-actions boundary: ensure-helper channelbag on 5.x, strip.channelbag on 4.4/4.5.",
@@ -32,7 +38,10 @@
     },
     {
       "name": "gn-sdf-remesh",
+      "title": "Fused Vase",
       "dir": "examples/gn-sdf-remesh",
+      "category": "geometry-nodes",
+      "summary": "A vase assembled from overlapping shapes, then fused into one smooth piece by geometry nodes.",
       "teaches": "A Geometry Nodes SDF remesh (MeshToSDFGrid → GridToMesh at the SDF zero-level), with a Set Material node carrying the material through the remesh.",
       "alt": "Two amphora vases on walnut bats: left, a kit of overlapping clay primitives under their own ring-topology cage; right, the same kit SDF-remeshed into one fused cobalt-glazed shell.",
       "witnessesFix": "An SDF grid is meshed with Grid to Mesh, not Volume to Mesh; GN geometry needs Set Material or it renders untextured.",
@@ -41,11 +50,15 @@
       "tags": [
         "geometry-nodes",
         "materials"
-      ]
+      ],
+      "featured_rank": 16
     },
     {
       "name": "depsgraph-export",
+      "title": "Rotary Telephone",
       "dir": "examples/depsgraph-export",
+      "category": "game-export",
+      "summary": "A rotary telephone modeled from a few points. The export must carry the smooth version, not the rough cage.",
       "teaches": "The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object.",
       "alt": "The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord.",
       "witnessesFix": "Exports ship evaluated geometry: the telephone's housing and handset subdivide to exactly their Catmull-Clark closed forms, and the exported vertex count equals the subsurf-applied count, strictly greater than the base meshes.",
@@ -61,7 +74,10 @@
     },
     {
       "name": "wave-displace",
+      "title": "Rippled Bronze Tile",
       "dir": "examples/wave-displace",
+      "category": "modeling",
+      "summary": "A bronze tile rippled into waves by moving 9,409 points in one fast step instead of one by one.",
       "teaches": "Bulk vertex IO at real scale — 9,409 vertices displaced into a standing wave with one foreach_get and one foreach_set, no per-vertex access.",
       "alt": "A cast bronze tile in a walnut frame whose top is a grid displaced into rolling sine-wave crests, polished on the peaks with green verdigris pooled in the troughs.",
       "witnessesFix": "The bulk path is correct, not just fast: the Z span matches the wave amplitude and every vertex matches the closed-form wave, so a stride bug in the flat buffer cannot hide.",
@@ -74,7 +90,10 @@
     },
     {
       "name": "driver-wave",
+      "title": "Organ Pipes",
       "dir": "examples/driver-wave",
+      "category": "motion",
+      "summary": "Sixteen organ pipes whose heights follow a sine wave through your own Python function.",
       "teaches": "A driver_namespace function driving sixteen organ-pipe heights through SCRIPTED drivers — the sine skyline of the pipe tops is entirely driver-evaluated.",
       "alt": "A small pipe-organ facade: sixteen brass pipes on a walnut windchest in front of a dark walnut case, their tops rising and falling in a sine wave, tall at both ends and short in the middle.",
       "witnessesFix": "Driven values appear after a view-layer update in two places that must agree: the evaluated copy and the original datablock the animation system flushes for display.",
@@ -87,7 +106,10 @@
     },
     {
       "name": "bmesh-gear",
+      "title": "Gear Train",
       "dir": "examples/bmesh-gear",
+      "category": "modeling",
+      "summary": "A fourteen-tooth gear built from nothing but code, point by point and face by face.",
       "teaches": "A 14-tooth gear built entirely with bmesh — profile ring, face, extrude — with bm.free() in a try/finally, exactly as the ownership contract demands.",
       "alt": "A brass fourteen-tooth gear meshing with a blued pinion and a spoked gunmetal wheel, each bolted through a hub to a dark steel backplate on a walnut plinth.",
       "witnessesFix": "Parametric bmesh topology is exactly predictable: verts, edges, and faces match their closed forms, and every edge borders exactly two faces (watertight).",
@@ -96,12 +118,14 @@
       "tags": [
         "mesh",
         "bmesh"
-      ],
-      "featured_rank": 7
+      ]
     },
     {
       "name": "shader-node-group",
+      "title": "Five Glazed Mugs",
       "dir": "examples/shader-node-group",
+      "category": "materials",
+      "summary": "Five mugs in five colors that all share one glaze. Change the glaze once and every mug follows.",
       "teaches": "One reusable shader group declared via tree.interface.new_socket, instanced in five materials with different Tint values — one dipped-glaze group, five stoneware mugs, five colors.",
       "alt": "Five speckled stoneware mugs in oxblood, amber, celadon, teal and cobalt on a walnut riser, each with the same bare clay foot and wavy dip line from one shared glaze group.",
       "witnessesFix": "Grouping contract: interface sockets appear on every instance, all five materials share one group datablock (users == 5), and per-material parameters live on the group node, not inside the tree.",
@@ -114,7 +138,10 @@
     },
     {
       "name": "temp-override-join",
+      "title": "Hurricane Lantern",
       "dir": "examples/temp-override-join",
+      "category": "modeling",
+      "summary": "Seven lantern parts joined into one object from a script, using the method that replaced a removed one.",
       "teaches": "Join seven lantern parts into one object under bpy.context.temp_override — the supported replacement for the removed context.copy() dict-pass form.",
       "alt": "A red enamel hurricane lantern with a glowing amber glass globe, black wire guard, side air tubes, brass wick knob and a wire bail with a wooden grip, all one joined object on a dark studio floor.",
       "witnessesFix": "temp_override actually applies: join consumes all six sources, exactly one mesh remains, no geometry is lost, the five part materials merge into one slot each with every face still on its own material, and local Z spans foot to grip.",
@@ -130,7 +157,10 @@
     },
     {
       "name": "gn-instance-grid",
+      "title": "Macropad",
       "dir": "examples/gn-instance-grid",
+      "category": "geometry-nodes",
+      "summary": "A small keyboard whose nine keycaps are copies of one key, laid out by geometry nodes.",
       "teaches": "A generative Geometry Nodes tree — Mesh Grid → Instance on Points (a modeled keycap via Object Info) → Realize Instances → Set Shade Smooth → Set Material — attached as a NODES modifier with no Group Input geometry.",
       "alt": "A cobalt-blue macropad with a brass knob and a glowing OLED meter, its three-by-three key field of cream keycaps instanced by Geometry Nodes, with one orange accent key at the front right.",
       "witnessesFix": "Realized instances produce closed-form topology (9 keycaps × 121 = 1089 verts, 1089 faces), Set Material carries the keycap plastic, a position-field Set Material lands the accent on exactly one keycap, and the corner keycap sits at its closed-form grid coordinate.",
@@ -146,7 +176,10 @@
     },
     {
       "name": "gn-modifier-inputs",
+      "title": "Spiral Staircases",
       "dir": "examples/gn-modifier-inputs",
+      "category": "geometry-nodes",
+      "summary": "Three spiral staircases from one design. Only the step count set from Python differs.",
       "teaches": "Per-modifier Geometry Nodes Float inputs on a shared tree — 4.5/5.1 write mod[identifier], 5.2 writes mod.properties.inputs.Socket_1.value.",
       "alt": "Three spiral staircases of one design, with oak treads, teal posts and brass rails, rising left to right from seven steps to seventeen to twenty-seven.",
       "witnessesFix": "The 5.1 dict form raises TypeError on 5.2 rather than silently no-opping; RNA properties are AttributeError on 4.5. Readback and evaluated Z-extent match written heights 1/2/3, which the shared tree turns into 7/17/27 treads.",
@@ -162,7 +195,10 @@
     },
     {
       "name": "shape-key-blend",
+      "title": "Morphing Vase",
       "dir": "examples/shape-key-blend",
+      "category": "motion",
+      "summary": "One vase that morphs from a squat jar to a tall trumpet shape with a single slider.",
       "teaches": "A relative Tall shape key that turns a squat ceramic jar into a trumpet vase — lifting and flaring the rim — authored via shape_key_add / key_blocks / .value and read back from the depsgraph-evaluated mesh.",
       "alt": "One cobalt vase with an ochre band at shape-key values 0, 0.5 and 1: squat jar, amphora, tall trumpet vase, with pale rings of the jar's belly around the tallest.",
       "witnessesFix": "Shape keys do not rewrite mesh.vertices: every evaluated vert matches basis + value × (key − basis), including the lifted, flared rim ring.",
@@ -178,7 +214,10 @@
     },
     {
       "name": "curve-bevel-arc",
+      "title": "Horseshoe Magnet",
       "dir": "examples/curve-bevel-arc",
+      "category": "modeling",
+      "summary": "A horseshoe magnet made by giving one curved line a round thickness.",
       "teaches": "A beveled Bezier semicircle authored on bpy.types.Curve — splines.new('BEZIER'), bezier_points, bevel_depth, use_fill_caps — so the curve renders as a solid tube without a prior mesh conversion.",
       "alt": "A red horseshoe magnet made of one beveled Bezier curve on a dark floor, its filled end caps facing the camera as steel pole faces, iron filings arcing between them.",
       "witnessesFix": "Curve tubes are curve datablocks: eight Bezier points, bevel_depth == 0.15, filled caps, and the evaluated mesh has deterministic topology (1044 verts, 1028 faces) resting on the floor.",
@@ -194,7 +233,10 @@
     },
     {
       "name": "compositor-glare",
+      "title": "Neon Rings",
       "dir": "examples/compositor-glare",
+      "category": "materials",
+      "summary": "Three neon rings with a soft glow, added after rendering in Blender's compositor.",
       "teaches": "Bloom where it actually lives — a compositor Glare (Fog Glow) node fed by Render Layers, wired via scene.compositing_node_group on 5.x and scene.node_tree on 4.x, with the Glare node's legacy properties vs 5.x menu sockets.",
       "alt": "Three glowing neon rings, violet, cyan and warm white, with fog-glow bloom and reflections on the floor.",
       "witnessesFix": "scene.node_tree is gone in 5.x and EEVEE has no use_bloom on either side: the halo beyond the ring silhouette falls off strictly with the compositor on and is exactly zero with it off.",
@@ -207,7 +249,10 @@
     },
     {
       "name": "damped-track-aim",
+      "title": "Aiming Spotlights",
       "dir": "examples/damped-track-aim",
+      "category": "motion",
+      "summary": "Twelve spotlights that all turn to face one glowing orb and stay aimed at it.",
       "teaches": "Aim constraints via the data API — Object.constraints.new('DAMPED_TRACK') with target and TRACK_Z, not bpy.ops.object.constraint_add in a headless loop. Gallery still: twelve spotlight heads on stands, all swung onto one glowing orb.",
       "alt": "Twelve red-and-brass spotlight heads on low and high stands in an open ring, every lens swung to face a glowing amber orb on a brass pedestal.",
       "witnessesFix": "Every lamp head has one unmuted DAMPED_TRACK on the orb; evaluated local +Z (the lens) aligns toward the orb (dot ≥ 0.998). TRACK_TO stand-ins and flipped axes fail.",
@@ -216,12 +261,14 @@
       "tags": [
         "constraints",
         "animation"
-      ],
-      "featured_rank": 3
+      ]
     },
     {
       "name": "color-attribute-wheel",
+      "title": "Color Wheel Plate",
       "dir": "examples/color-attribute-wheel",
+      "category": "materials",
+      "summary": "A plate painted with a full color wheel by storing colors on the mesh itself, with no image file.",
       "teaches": "The modern color-attributes API — mesh.color_attributes.new() on the CORNER domain, filled by expanding per-vertex HSV across face corners with foreach_get/foreach_set, then wired into a shader Attribute node.",
       "alt": "A domed ceramic plate glazed with a full hue wheel that fades to white at the centre, ringed in a brass bezel and standing on a walnut easel.",
       "witnessesFix": "CORNER-domain attributes are sized to loop count, not vertex count; the check asserts the sizing, that active_color points at it, and that the Attribute node is actually linked to Base Color, not just present.",
@@ -235,7 +282,10 @@
     },
     {
       "name": "parent-inverse-orrery",
+      "title": "Brass Orrery",
       "dir": "examples/parent-inverse-orrery",
+      "category": "motion",
+      "summary": "A brass model of the planets, linked so that moons follow planets without jumping out of place.",
       "teaches": "Data-API parenting for a brass orrery — the keep-world idiom (child.parent = pivot; child.matrix_parent_inverse = pivot.matrix_world.inverted()) carrying arms, planets, and a two-level moon through spinning pivots.",
       "alt": "A brass orrery on a turned walnut base: a glowing gold sun atop the column, mottled blue, green and orange planets on riser posts, orbit rings beneath them, and a silver moon.",
       "witnessesFix": "Bare `.parent =` really does teleport the child; the idiom restores world position exactly; matrix_world stays stale until view_layer.update(); every orbit lands on its closed form.",
@@ -248,7 +298,10 @@
     },
     {
       "name": "grease-pencil-rosette",
+      "title": "Neon Rosette",
       "dir": "examples/grease-pencil-rosette",
+      "category": "images",
+      "summary": "Five glowing neon loops drawn by code with Blender's 2D pencil tool.",
       "teaches": "Grease Pencil v3's attribute-based API — layer → frames.new(1).drawing → add_strokes → per-point position/radius/opacity/vertex_color — drawing five nested neon rose curves.",
       "alt": "A neon rosette sign: five nested Grease Pencil rose loops, cyan through magenta to red, glowing a few centimetres proud of a black lacquer board in a brass frame on a dark wall.",
       "witnessesFix": "The GPv3 address break: 4.5 keeps GPv3 at grease_pencils_v3 while grease_pencils is still legacy GPencil (frame.strokes, no .drawing); 5.x deletes legacy and GPv3 takes over the grease_pencils name. Point writes lazily materialize attribute layers, and every position round-trips through the raw POINT buffer.",
@@ -261,7 +314,10 @@
     },
     {
       "name": "armature-bend",
+      "title": "Bending Hose",
       "dir": "examples/armature-bend",
+      "category": "motion",
+      "summary": "A ribbed hose bent by a chain of bones, shown straight, half curled and fully curled.",
       "teaches": "Rigging end to end in the data API — edit_bones chain construction, name-bound vertex groups with smoothstep blend zones, posing, and depsgraph evaluation — bending a ribbed bellows hose through rest, half, and full curl.",
       "alt": "Three ribbed bellows hoses with brass collars on steel foot flanges, banded teal to amber to coral, standing straight, half curled and fully curled by an armature.",
       "witnessesFix": "edit_bones exists only in edit mode (empty in object mode), vertex groups bind to bones strictly by name, and the armature modifier is exactly linear blend skinning: every evaluated vertex must equal Σ wᵢ·(pose_bone.matrix @ bone.matrix_local.inverted()) @ rest, root ring pinned, tip deflected — a straight tube fails.",
@@ -270,12 +326,14 @@
       "tags": [
         "armature",
         "depsgraph"
-      ],
-      "featured_rank": 6
+      ]
     },
     {
       "name": "text-version-stamp",
+      "title": "Version Nameplate",
       "dir": "examples/text-version-stamp",
+      "category": "modeling",
+      "summary": "Solid 3D text that spells out the version of Blender that rendered it.",
       "teaches": "The TextCurve data API — curves.new(type='FONT'), live body text from bpy.app.version_string, extrude and bevel_depth solids, and evaluated-mesh conversion — so every render self-documents which Blender produced it.",
       "alt": "The Blender version number in polished gold 3D characters on a chamfered two-tier dark stone plinth, with BLENDER inked on a brushed-steel nameplate across its face.",
       "witnessesFix": "TextCurve solids are exactly predictable: evaluated z-extent = 2 × (extrude + bevel_depth), bevel widens the outline by 2 × bevel_depth, editing body regenerates geometry — and version_string is not bare semver on LTS (\"4.5.11 LTS\"), so parse bpy.app.version instead.",
@@ -289,7 +347,10 @@
     },
     {
       "name": "image-pixels-testcard",
+      "title": "TV Test Card",
       "dir": "examples/image-pixels-testcard",
+      "category": "images",
+      "summary": "A TV test card written straight into an image, pixel by pixel, from Python.",
       "teaches": "The Image pixel-buffer contract — a procedural broadcast test card written into bpy.data.images.new() with one pixels.foreach_set (589,824 floats), byte vs float_buffer storage, scale() reallocation, and the save() vs save_render() lifecycle.",
       "alt": "A hooded broadcast reference monitor on a walnut desk showing a colour-bar test card with a black circle, a greyscale ramp and a PLUGE row.",
       "witnessesFix": "pixels is always flat RGBA (channels == 4 even with alpha=False), byte storage quantizes at exactly ≤ 0.5/255 and strictly > 0, stale-size bulk reads raise after scale() — and save() silently flips source to FILE and drops the buffer, so later pixels reads come from whatever sits on disk (proven with an imposter file).",
@@ -303,7 +364,10 @@
     },
     {
       "name": "png-exr-alpha",
+      "title": "PNG and EXR Compared",
       "dir": "examples/png-exr-alpha",
+      "category": "images",
+      "summary": "The same dark, see-through image saved two ways: PNG washes it out, EXR keeps it right.",
       "teaches": "Float-image PNG save trap — float_buffer=True Image.save() writes RGBA16 and unpremultiplies as if associated-alpha, clamping straight-authored dark values at low alpha to white (closed-form err 0.98 at RGB 0.02 / a=1/255).",
       "alt": "Two thin-bezel monitors on a walnut console with brass desk plates reading FLOAT to PNG and FLOAT to EXR; the PNG screen washes its dark rows to white while the EXR screen keeps every bar.",
       "witnessesFix": "float→PNG IHDR is RGBA16 and matches q16(min(1, c/q16(a))); OpenEXR round-trips within 1e-5; byte→PNG is straight RGBA8; EXR color_mode=RGB drops alpha to opaque.",
@@ -317,7 +381,10 @@
     },
     {
       "name": "uv-layer-grid",
+      "title": "Tiles With and Without UVs",
       "dir": "examples/uv-layer-grid",
+      "category": "game-export",
+      "summary": "Two tile panels: without a UV map the texture turns into one flat color, with one it shows correctly.",
       "teaches": "The UV-layer authoring hazard — bmesh.ops.create_grid(..., calc_uvs=True) is a silent no-op unless a UV layer already exists; without one an Image Texture samples texel (0,0) everywhere.",
       "alt": "Two walnut-framed tile panels on oak easels with brass placards: NO UV LAYER on the left, flat teal, and UV LAYER FIRST on the right, a full magenta, cyan and green checker.",
       "witnessesFix": "calc_uvs=True alone leaves 0 UV layers; pre-create + calc_uvs fills loops to the closed-form grid UVs ((x/size+1)/2, (y/size+1)/2) within 1e-6; explicit loop assignment is the calc_uvs-free fallback. The still is self-witnessing: the script re-reads its render and exits non-zero unless the hazard panel is one flat teal and the repaired panel a high-contrast checker.",
@@ -332,7 +399,10 @@
     },
     {
       "name": "vse-cut-list",
+      "title": "Video Timeline",
       "dir": "examples/vse-cut-list",
+      "category": "images",
+      "summary": "A short video timeline of color clips, a cross-fade and a title, cut together from Python.",
       "teaches": "The sequencer API rename from 4.5 LTS to 5.x — strips (never .sequences), new_effect ending in length= vs frame_end=, and left_handle/right_handle/duration replacing the deprecated frame_final_*. A deterministic cut list — color programs, a clamped GAMMA_CROSS, a scene strip, a text strip — asserted before and after save/reload.",
       "alt": "A monitor on a walnut desk showing crimson, teal, amber and cross-blend cells, above a tilted timeline console laying out the same strips as coloured blocks under a playhead.",
       "witnessesFix": "Each side hard-fails the other's spelling: TypeError on the wrong end kwarg, AttributeError on .sequences. The cross clamps to the source overlap, effect strips consume their inputs only when stacked above them, and a same-scene scene strip renders transparent.",
@@ -345,7 +415,10 @@
     },
     {
       "name": "gltf-export-roundtrip",
+      "title": "Supply Crate",
       "dir": "examples/gltf-export-roundtrip",
+      "category": "game-export",
+      "summary": "A supply crate exported to glTF and loaded back, to prove that nothing changed on the way.",
       "teaches": "A sci-fi supply crate exported to glTF and re-imported, verifying the round-trip against the depsgraph-evaluated mesh within float tolerances. Positions, loop normals, box-mapped UVs, and per-triangle material bindings must all survive; the on-disk JSON proves the +Y-up conversion and the V-flipped UV layout.",
       "alt": "One olive sci-fi supply crate with a cyan light strip, its right half traced by an amber wire cage of the re-imported glTF triangles that lands exactly on every bevel, rivet and vent slat.",
       "witnessesFix": "export_yup bakes (x, y, z) -> (x, z, -y) into the vertex data with no node rotation (probed identical on 4.5.11 and 5.1.2); export_apply ships the evaluated mesh, not the base cage; exporter/importer RNA is guarded so a future kwarg rename fails loudly.",
@@ -361,7 +434,10 @@
     },
     {
       "name": "export-preset-axis",
+      "title": "Radio Mast",
       "dir": "examples/export-preset-axis",
+      "category": "game-export",
+      "summary": "One radio mast exported twice: with the right setting it stands up, with the wrong one it lies down.",
       "teaches": "A radio mast exported once with the engine glTF preset (export_yup=True, shared by Unity, Godot and Unreal) and once naively Z-up, then re-imported: the Z-up file lies on its back",
       "alt": "Two re-imports of a red-and-white radio mast with axis gizmos: the engine-preset copy stands with blue Z up, the naive Z-up copy lies on the floor with green Y up and blue Z along the mast.",
       "witnessesFix": "The engine preset (export_yup=True) round-trips standing (x,y,z); a naive export_yup=False file reimports lying along -Y as (x,-z,y), as it would in any glTF engine; --same-axis exits 9; exporter RNA is guarded so a future kwarg rename fails loudly",
@@ -376,7 +452,10 @@
     },
     {
       "name": "lod-decimate-chain",
+      "title": "Rocket in Three Detail Levels",
       "dir": "examples/lod-decimate-chain",
+      "category": "game-export",
+      "summary": "A toy rocket at three levels of detail, so a game can use simpler versions when it is far away.",
       "teaches": "A retro rocket at LOD0/1/2 via the Decimate modifier evaluated through the depsgraph, with a wireframe of each evaluated mesh. The check proves the reduction is non-destructive, the triangle count hits ratio x base within bounds, and silhouette-critical dimensions survive.",
       "alt": "Three identical cream-and-red retro rockets with brass trim and a porthole, each covered in a dark triangle wireframe that grows coarser left to right, labelled 4784, 2392 and 860 tris.",
       "witnessesFix": "Evaluated-vs-original: the depsgraph carries the reduction while obj.data keeps the closed-form counts. A stacked Decimate halves the effective ratio (caught); a fin extreme on an oblique plate corner is shaved at ratio 0.18 (caught).",
@@ -392,7 +471,10 @@
     },
     {
       "name": "vertex-weight-limit",
+      "title": "Robot Arm",
       "dir": "examples/vertex-weight-limit",
+      "category": "game-export",
+      "summary": "A robot arm trimmed to the four-bones-per-point limit of game engines, without spoiling its pose.",
       "teaches": "A rigged industrial robot arm pruned to the game-engine cap of four bone influences per vertex, through the data API. The check proves no vertex exceeds the cap, weights still sum to one, the pose survives pruning, and the modifier is still exact linear blend skinning.",
       "alt": "An orange industrial robot arm reaching down with a two-jaw gripper, each segment glowing in its bone colour and the cables on its back grading from colour to colour across each joint.",
       "witnessesFix": "Limit-total and normalize without bpy.ops: keep the top four groups, VertexGroup.remove the rest, renormalize. LBS is verified against the weights read back from the mesh's own deform layer, not the authoring function.",
@@ -408,7 +490,10 @@
     },
     {
       "name": "triangulate-tangents",
+      "title": "Steel Buckler",
       "dir": "examples/triangulate-tangents",
+      "category": "game-export",
+      "summary": "A steel shield prepared so that a game engine lights its fine surface detail correctly.",
       "teaches": "A machined buckler verifying the tangent-space contract a game engine's normal mapping depends on. Deterministic triangulation, unit orthogonal tangent frames, and the edge/UV-delta formula matching mikktspace within welding tolerance.",
       "alt": "A steel buckler on a walnut stand, turned three-quarter: pointed brass boss, domed face cut with two bands of concentric lathe grooves, brass rim ringed with steel rivets.",
       "witnessesFix": "calc_tangents aborts on any ngon; planar UVs on a cylindrical wall collapse tangents onto normals; a MeshUVLoopLayer handle held across calc_tangents dangles on 4.5 (471 phantom flips, silent exit 0) while the mikktspace math is byte-identical on both versions.",
@@ -424,7 +509,10 @@
     },
     {
       "name": "gltf-skin-roundtrip",
+      "title": "Robot Scorpion",
       "dir": "examples/gltf-skin-roundtrip",
+      "category": "game-export",
+      "summary": "A robot scorpion exported with its skeleton and loaded back, then posed to show it still moves.",
       "teaches": "A rigged mech scorpion exported to glTF with skins and re-imported, verifying the skinning contract the geometry round-trip left uncovered. Skeleton, weights, and deformation must all survive the format.",
       "alt": "Two orange-plated mech scorpions face off: the authored one coils its tail with claws tucked; the re-imported one, driven by its imported bones, rears its tail to strike with claws raised.",
       "witnessesFix": "skins[0].joints names all 21 bones; JOINTS_0/WEIGHTS_0 per primitive with unit sums; every split copy's weights bit-exact on re-import; deformation matches within 6.0e-07. The mesh must be parented to the armature or the exporter binds by name.",
@@ -440,7 +528,10 @@
     },
     {
       "name": "vse-gamma-cross",
+      "title": "Two Kinds of Fade",
       "dir": "examples/vse-gamma-cross",
+      "category": "images",
+      "summary": "Two fades from orange to blue. Blender's gamma cross dips darker in the middle than a plain mix.",
       "teaches": "The GAMMA_CROSS fade is not the naive linear mix: it blends in a gamma-0.5 space, so the mid-cross dips below the sRGB lerp. Tiny per-frame renders are asserted against the closed form per frame.",
       "alt": "A hooded grading monitor showing two orange-to-blue filmstrips: the gamma cross on top sinks to dark grey in the middle, while the linear cross beneath it passes through violet.",
       "witnessesFix": "out = ((1-t)*sqrt(A) + t*sqrt(B))^2 with t = (frame - start) / duration, never 1 inside the effect. The mid lerp deviation is 0.250; AgX-default sampling poisons the fit (Standard is mandatory).",
@@ -453,7 +544,10 @@
     },
     {
       "name": "light-link-studio",
+      "title": "Two Chess Kings",
       "dir": "examples/light-link-studio",
+      "category": "materials",
+      "summary": "Two chess kings side by side, with a lamp set up so that it lights only one of them.",
       "teaches": "One key, one hero: a light linked to a receiver collection lights only the hero, proven by two pixel renders in one pass. Linked: 3.6x luminance ratio; unlinked in the same check: the decoy rises 233% while the hero holds at 0.3% drift.",
       "alt": "Two identical porcelain chess kings on dark plinths: the left, labelled LINKED, glows under an amber key; the right, labelled UNLINKED, stays cool grey.",
       "witnessesFix": "The API is obj.light_linking on the light OBJECT (ld.light_linking is an AttributeError). Luminance is sampled at each sphere's projected center; EEVEE honors linking too (probe-measured 3.8x on 4.5.11 EEVEE Next and 5.1.2 EEVEE), Cycles pinned for deterministic samples.",
@@ -462,12 +556,14 @@
       "tags": [
         "rendering",
         "objects"
-      ],
-      "featured_rank": 4
+      ]
     },
     {
       "name": "collision-hull-proxy",
+      "title": "Fire Hydrant",
       "dir": "examples/collision-hull-proxy",
+      "category": "game-export",
+      "summary": "A fire hydrant inside the simple invisible shell a game uses to detect bumps.",
       "teaches": "A fire hydrant street prop inside its compound collision shell: four convex pieces hulled by bmesh.ops.convex_hull from a coarse inflated cage. The dense render mesh is never hulled - its hull would measure 380 faces, over the 255-face per-piece engine budget. Closed-form plane tests prove containment, convexity, watertightness, outward winding, and Euler characteristic 2 per piece.",
       "alt": "A red and yellow fire hydrant wrapped in a cyan wireframe convex collision hull.",
       "witnessesFix": "A hull of the dense render mesh measures 380 faces, over the 255-face per-piece budget - the cage is a coarser lathe with rings inflated by sec(pi/n) so each cage ring circumscribes its render ring exactly (containment 4.4e-08). Proud details cost cage rows; concave grooves are free under the hull. Piece budgets: body 70, caps 60+60+60, compound 250.",
@@ -477,14 +573,16 @@
         "bmesh",
         "mesh"
       ],
-      "featured_rank": 5,
       "assetSelect": {
         "include": "^(Body|Nut|PumperCap|Lug\\d|SideCap\\d)$"
       }
     },
     {
       "name": "custom-normals-shade",
+      "title": "Jerry Can, Three Ways",
       "dir": "examples/custom-normals-shade",
+      "category": "modeling",
+      "summary": "One jerry can shaded three ways: faceted, smeared, and smooth with crisp edges.",
       "teaches": "A jerry can prop shaded three ways to prove the post-4.1 shading contract: hard edges are mesh data, landing exactly where the dihedral crosses. Face smooth flags plus a sharp_edge attribute, verified against an independently recomputed dihedral test, and per-loop custom normals surviving depsgraph evaluation within their int16 storage quantization (3.904e-05 over 8196 loops, not float-exact).",
       "alt": "Three olive jerry cans with X-pressed panels, triple handles and red-sealed spouts: faceted flat, glossy-smeared smooth-everywhere, and crisp by-angle with its sharp edges traced in thin amber lines.",
       "witnessesFix": "use_auto_smooth, use_custom_normals and calc_normals are AttributeError on BOTH 4.5 LTS and 5.1 - AI code still emits them. The legacy shade_auto_smooth operator CANCELS headless on 4.5 (asset load never finishes; mesh untouched; no exception) while 5.1 FINISHES with the Smooth by Angle NODES modifier. By-angle sharp sets match the independent dihedral recompute exactly (1304 of 4738 edges over 3 meshes).",
@@ -500,7 +598,10 @@
     },
     {
       "name": "sky-texture-sun-elevation",
+      "title": "Obelisk at Dusk and Midday",
       "dir": "examples/sky-texture-sun-elevation",
+      "category": "materials",
+      "summary": "A stone obelisk lit only by Blender's sky, once at dusk and once with the sun high.",
       "teaches": "World ShaderNodeTexSky driving Background Color — the sky contract across 4.5 LTS and 5.1. sky_type is NISHITA on 4.5 and MULTIPLE_SCATTERING on 5.1 (NISHITA gone); dust_density exists only on 4.5 (aerosol_density on 5.1). Two tiny Cycles OPEN_EXR zenith probes prove sun_elevation 8 deg to 55 deg brightens zenith (rise 2.25x on 5.1.2, 1.50x on 4.5.11, gate >= 1.25).",
       "alt": "A red-granite obelisk on a paved plaza lit only by the sky: navy dusk with an orange horizon glow at sun elevation 8 degrees, bright blue midday and a short shadow at 55 degrees.",
       "witnessesFix": "AI code still assigns sky_type='NISHITA' and dust_density on 5.1 — both are wrong (NISHITA removed; dust_density is AttributeError; use MULTIPLE_SCATTERING + aerosol_density). A near-black Background Strength alone is not a sky: Sky must link into Background Color. Elevation that does not brighten zenith fails the rise gate.",
@@ -514,7 +615,10 @@
     },
     {
       "name": "gp-lineart-contour",
+      "title": "Lighthouse in Ink",
       "dir": "examples/gp-lineart-contour",
+      "category": "images",
+      "summary": "A lighthouse scene that Blender outlines in black ink, like a comic panel.",
       "teaches": "Grease Pencil LINEART modifier ink via the depsgraph on a cel-shaded lighthouse diorama. source_object is load-bearing (clear yields 0 strokes); every edge type off yields 0; the drawing is 255 strokes / 1393 points on 4.5.11, 5.1.2 and 5.2.1, gated above the count left when any one of contour, crease, material-border or intersection edges is dropped. Stroke width: thickness exists on 4.5, AttributeError on 5.1 — portable path is radius.",
       "alt": "A red-and-white lighthouse on a rocky islet with a keeper's cottage and a rowboat, on a round blue sea with white wave crests, drawn like a comic panel in bold black Line Art ink.",
       "witnessesFix": "AI code still sets LINEART.thickness on 5.1 (AttributeError) or hand-draws strokes / enables Freestyle instead of modifiers.new(..., 'LINEART'). Clearing source_object or leaving every edge type off silently yields an empty drawing — the check proves both failure modes and recovery.",
@@ -528,7 +632,10 @@
     },
     {
       "name": "mesh-hygiene-audit",
+      "title": "Street Valve Check",
       "dir": "examples/mesh-hygiene-audit",
+      "category": "modeling",
+      "summary": "A checker that finds holes, flipped faces and stray points, shown on a damaged and a clean valve.",
       "teaches": "Engine-ingest mesh hygiene on every part of a flanged street valve: no ngons, no loose verts, manifold edges, no zero-area faces, contiguous and outward winding, Euler V-E+F==2 on the body casting. A dirty copy carries a hole, a flipped patch, an ngon and loose verts, each marked from live audit incidence; the paint glows red wherever the renderer sees a back face.",
       "alt": "Two blue street valves with brass handwheels: the left has a red-outlined hole, a red bonnet patch, an amber flange patch and three red beads beside it; the right is intact.",
       "witnessesFix": "Pipelines that skip topology gates ship open boundaries, flipped patches, ngons, loose verts or stray shells into engine ingest. The still shows the first four on a dirty copy; zero-area faces and a buried second shell remain check-only.",
@@ -545,7 +652,10 @@
     },
     {
       "name": "prop-origin-transform",
+      "title": "Street Pedestal",
       "dir": "examples/prop-origin-transform",
+      "category": "modeling",
+      "summary": "A street box given a clean scale and base point, so the pipe bolted to it stays in place.",
       "teaches": "Street pedestal origin-to-base-center + data-API scale apply + matrix_parent_inverse for a flanged conduit elbow. After bake: scale (1,1,1), local min.z==0, world AABB unchanged. Bare parent throws the elbow off its mount; MPI keeps it seated.",
       "alt": "Two green street utility pedestals in floor pivot rings: the left one keeps its orange conduit elbow bolted on, the right one's elbow hangs in the air beside a glowing cyan outline of its seat.",
       "witnessesFix": "Bare child.parent = parent teleports accessories off their mounts; skipping view_layer.update() before matrix_world, or leaving non-uniform scale / centered origin, breaks engine ingest placement.",
@@ -562,7 +672,10 @@
     },
     {
       "name": "soccer-ball-goldberg",
+      "title": "Soccer Ball",
       "dir": "examples/soccer-ball-goldberg",
+      "category": "modeling",
+      "summary": "A soccer ball made by slicing the corners off a triangle sphere, then coloring the panels.",
       "teaches": "A soccer ball as a Goldberg polyhedron: a bmesh icosphere truncated at 1/3 per edge, faces ordered by link-topology walks, panels bound by face vertex count.",
       "alt": "A white soccer ball with black pentagon panels and dark stitched seams, pressed into mown pitch turf on a chalked penalty spot with a touchline behind it.",
       "witnessesFix": "Goldberg invariants are closed forms — counts, degree 3, uniform edges, planar faces, one circumsphere — and panels bind by vertex count, never enumeration order.",
@@ -571,12 +684,14 @@
       "tags": [
         "bmesh",
         "mesh"
-      ],
-      "featured_rank": 2
+      ]
     },
     {
       "name": "car-mirror-symmetry",
+      "title": "City Car",
       "dir": "examples/car-mirror-symmetry",
+      "category": "modeling",
+      "summary": "A 1960s-style city car modeled as one half. Blender mirrors the other side.",
       "teaches": "A 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the Mirror modifier, evaluated through the depsgraph. Wheels, lamps, grille and bumpers mirror about object origins parked on the symmetry plane; grille and bumpers are authored as halves and welded on it.",
       "alt": "A small teal 1960s-style car with a cream roof in front three-quarter view, its seats and steering wheel visible through the glass, with round headlamps and a chrome bumper.",
       "witnessesFix": "Mirror is a modifier, not applied data: the original keeps the authored half while the evaluated mesh is the welded, watertight, exactly symmetric whole.",
@@ -586,14 +701,18 @@
         "modifiers",
         "depsgraph"
       ],
-      "featured_rank": 1,
       "assetSelect": {
         "include": "^(CarBody|Wheel(Front|Rear)|Headlamp|Indicator|Taillamp|Grille(Mouth|Top|Low)?|Bumper(Front|Rear)|Overrider|DoorMirror|DoorHandle)$"
-      }
+      },
+      "featured_rank": 7,
+      "stage": true
     },
     {
       "name": "attribute-domain-shear",
+      "title": "Striped Parasols",
       "dir": "examples/attribute-domain-shear",
+      "category": "materials",
+      "summary": "Two parasols: store stripe colors one way and they stay crisp, store them the other and they smear.",
       "teaches": "POINT vs CORNER color-attribute domains on a shared-vertex fan: CORNER stays exact per face while a naive per-wedge POINT loop shears to the last write at the hub. A striped parasol keeps crisp stripes under CORNER and smears, with one panel turned the wrong color, under POINT; the measured shear equals the palette closed form.",
       "alt": "Two patio parasols on a terracotta paver deck behind CORNER and POINT slate placards: the left has crisp crimson and cream stripes, the right has its stripes smeared pink.",
       "witnessesFix": "Authoring per-face colors into a POINT-domain attribute overwrites shared vertices once per neighbor; the last write wins and intended colors shear across every shared vertex.",
@@ -607,7 +726,10 @@
     },
     {
       "name": "degenerate-bevel-weld",
+      "title": "Hard-Shell Cases",
       "dir": "examples/degenerate-bevel-weld",
+      "category": "modeling",
+      "summary": "Two hard cases that show how an oversized rounded edge collapses into broken, zero-size faces.",
       "teaches": "Bevel offset >= half the min box dimension collapses the band into zero-area faces — and they ship: a stdlib GLB re-parse counts the degenerate triangles crossing the export boundary. Two rugged cases whose shells are the check's meshes: flat end panel versus a rolled knife ridge, the collapsed seam traced hot from live mesh data.",
       "alt": "Two blue hard-shell cases with steel latches: the left with clean chamfer bands, the right with its rim collapsed into a ridge traced by a thin red-orange seam and amber pins at the degenerate faces.",
       "witnessesFix": "At offset == min_dimension/2 the bevel band pinches to exactly 12 zero-area faces (4 edges x 3 segments); 32 degenerate triangles cross into the exported GLB, waiting for any merge-by-distance to weld them.",
@@ -624,7 +746,10 @@
     },
     {
       "name": "modular-kit-snap",
+      "title": "Sci-Fi Corridor",
       "dir": "examples/modular-kit-snap",
+      "category": "game-export",
+      "summary": "A sci-fi corridor built from repeating sections that meet with no gaps and no overlaps.",
       "teaches": "A tiling corridor kit whose open-end boundary verts snap to the tile grid, so instances at 4 m multiples join with zero gap or overlap.",
       "alt": "A sci-fi corridor built from snapped modular segments, with painted teal wall panels, diamond-plate walkways, hazard-striped trim rails and a lit doorway at the far end.",
       "witnessesFix": "16 boundary verts on x∈{0,4} within 1e-6 m, linked-duplicate joint deviation 0.0, bbox == declared tile; unsnapped probe fails at 3e-3 m.",
@@ -636,7 +761,6 @@
         "game-pipeline",
         "instancing"
       ],
-      "featured_rank": 8,
       "assetSelect": {
         "include": "^Kit\\.CorridorSeg\\.",
         "exclude": "\\.0\\d\\d$"
@@ -644,7 +768,10 @@
     },
     {
       "name": "lightmap-uv-channel",
+      "title": "Market Cart",
       "dir": "examples/lightmap-uv-channel",
+      "category": "game-export",
+      "summary": "A market cart with a second UV map laid out for baked lighting, shown on the board beside it.",
       "teaches": "A market cart carrying the two-channel UV contract for baked lighting: UV0 untouched, UVLight packed with no overlaps and a respected margin.",
       "alt": "A covered wooden cart on spoked wheels with draw shafts, beside a walnut-framed slate display showing its packed lightmap UV atlas as coloured islands on a quarter grid.",
       "witnessesFix": "Per-part UVMap/UVLight with active vs active_render pinned (ops clear both flags), UV0 drift 0.0, 3680 islands with 0 SAT overlaps, min island distance 0.00401.",
@@ -661,7 +788,10 @@
     },
     {
       "name": "socket-attach-points",
+      "title": "Survey Drone",
       "dir": "examples/socket-attach-points",
+      "category": "game-export",
+      "summary": "A survey drone with named mounting points, so a game can attach parts exactly where they belong.",
       "teaches": "A survey drone whose named SKT_ empties are the spawn contract: modules parented with an identity local transform seat exactly on their mount pads.",
       "alt": "A cobalt-and-graphite survey quadcopter with carbon-weave arms hovering over a dark stage, orange mount pads ringing each rotor, with a sensor mast and belly camera pod seated on their sockets.",
       "witnessesFix": "7 socket world matrices within 1.788e-07 of the authored transform, socket +Z == the pad's Newell normal (1.794e-07), seating offset 0.0; the no-parent-inverse probe jumps 0.690128 m.",
@@ -679,7 +809,10 @@
     },
     {
       "name": "vertex-color-ao",
+      "title": "Shaded Stone Well",
       "dir": "examples/vertex-color-ao",
+      "category": "materials",
+      "summary": "A stone well with soft shadows in its joints, worked out in code and stored on the mesh.",
       "teaches": "A stone well carrying baked ambient occlusion in a colour attribute, with the bake held to the closed-form hemisphere integral rather than to a captured value.",
       "alt": "A round well of chamfered, irregular stone blocks with a timber windlass frame, every masonry joint and the shaft darkened by baked vertex-colour ambient occlusion.",
       "witnessesFix": "Integrator matches 1 - 0.5(1 - 1/sqrt(1+k^2)) to 6.760e-04, unoccluded plate exactly 1.0, FLOAT_COLOR exact vs BYTE_COLOR sRGB-quantised (model agreement 3.189e-07), evaluated deviation 0.0.",
@@ -697,7 +830,10 @@
     },
     {
       "name": "cross-version-property-delete",
+      "title": "Two Stage Lamps",
       "dir": "examples/cross-version-property-delete",
+      "category": "modeling",
+      "summary": "How to really remove a custom value from an object: the lamp that still has it glows, the other is off.",
       "teaches": "Custom ID properties are removed with del, not property_unset. The IDs are built through bpy.data.objects.new so the check does not depend on active_object.",
       "alt": "Two stage lamps on one stand: the left, still carrying its ID property, glows over a placard reading obj[\"accession\"] = 42; the right, after del obj[\"accession\"], stands dark.",
       "witnessesFix": "Factory-empty has no active_object; property_unset raises TypeError and leaves the key; del removes it (clear_has=False). --skip-delete and --unset-instead exit 7.",
@@ -710,7 +846,10 @@
     },
     {
       "name": "usd-export-evaluation-mode",
+      "title": "Goblet at Two Qualities",
       "dir": "examples/usd-export-evaluation-mode",
+      "category": "game-export",
+      "summary": "One goblet exported at preview and at render quality. One setting decides which one you get.",
       "teaches": "The USD exporter evaluation_mode chooses viewport versus render modifier quality. TESSELLATE makes the split observable; BEST_MATCH writes the cage and the mode is silent.",
       "alt": "Two brass goblets on dark plinths, each re-imported from its own USDA export: an eight-sided 130-point goblet labelled VIEWPORT on the left and a smooth 8450-point goblet labelled RENDER on the right.",
       "witnessesFix": "TESSELLATE+VIEWPORT writes 26/24; TESSELLATE+RENDER writes 98/96 subdivisionScheme=none; BEST_MATCH writes the 8-vert catmullClark cage. --evaluation-mode VIEWPORT and --subdivision BEST_MATCH exit 4.",
@@ -723,7 +862,10 @@
     },
     {
       "name": "gn-zone-iterate",
+      "title": "Toy Train",
       "dir": "examples/gn-zone-iterate",
+      "category": "geometry-nodes",
+      "summary": "A toy train and a ring stacker built by geometry nodes loops, one wagon or ring per turn.",
       "teaches": "Repeat Zone and For Each Element only iterate after pair_with_output. A Repeat zone couples toy wagons into a train and a For Each zone stacks tapering rings; evaluated counts, centers and radii follow closed forms.",
       "alt": "A wooden toy train: a red engine pulling four wagons in orange, yellow, green and blue along a beech track, in front of a rainbow ring stacker.",
       "witnessesFix": "Repeat evaluates to W*(1+N) verts with X-centers at k*1.2; For Each to R*P verts with Z-centers at i*0.36 and ring radii on the taper to 6.3e-8. Unpaired evaluates empty; For Each main Geometry passthrough is 6 verts.",
@@ -735,7 +877,10 @@
     },
     {
       "name": "gn-sim-fountain",
+      "title": "Droplet Fountain",
       "dir": "examples/gn-sim-fountain",
+      "category": "geometry-nodes",
+      "summary": "A fountain whose water drops move frame by frame in a geometry nodes simulation.",
       "teaches": "A Simulation Zone only advances one step per consecutive frame_set. A direct jump to frame N runs a single step, and only a bake gives random access to the stepped state.",
       "alt": "A two-tier sandstone fountain in a dark studio whose twenty jets are strings of glowing cyan droplet beads, each string threaded on a thin line tracing its ballistic arc into the pool.",
       "witnessesFix": "24 stepped frames match p0 + v0 t - g t^2/2 within 6.6e-7 m. An unbaked jump 1->25 runs one step and sits 1.68-2.42 m off the arc; calculate_to_frame returns PASS_THROUGH headless; after a bake, random-access frames match within 5.6e-7 m.",
@@ -743,11 +888,15 @@
       "preview": "examples/gn-sim-fountain/preview.webp",
       "tags": [
         "geometry-nodes"
-      ]
+      ],
+      "featured_rank": 13
     },
     {
       "name": "bake-normal-high-to-low",
+      "title": "Carved Rosette",
       "dir": "examples/bake-normal-high-to-low",
+      "category": "game-export",
+      "summary": "A detailed carving baked into an image, so a plate with 900 triangles looks just as rich.",
       "teaches": "A 900-tri collapse-decimated plate receiving a Cycles cage-baked tangent normal map from a 131,072-tri carved rosette",
       "alt": "Left to right: a lilac baked normal-map card, the carved plaster rosette it came from at 131072 tris, and a 900-tri plate wearing the map, showing the same leaves and beads.",
       "witnessesFix": "Statistical gates not byte-identity: detail frac 0.7498 / MAD 0.20536 vs flat 0.0000 / 0.00277; --flat-source exits 5; type=NORMAL not bake_type; measured identically on 4.5.14 and 5.2.1",
@@ -759,7 +908,10 @@
     },
     {
       "name": "gn-socket-rename",
+      "title": "Height Gauge",
       "dir": "examples/gn-socket-rename",
+      "category": "geometry-nodes",
+      "summary": "A height gauge built with nodes that were renamed in Blender 5.2, wired so it works before and after.",
       "teaches": "Compare and Random Value socket identifiers collapsed onto reused names in 5.2; enabled-name lookup wires on 4.5, 5.1, and 5.2",
       "alt": "A steel height gauge with an engraved scale on a granite plate, its scriber touching a blue bearing block at the centre height of the bore.",
       "witnessesFix": "A_INT and Min_001 present on 4.5.11 and 5.1.2, absent on 5.2.1. --legacy-ids exits 5 only on 5.2. Evaluated 16 verts and gauge_h 2.50 on eight beam verts; the still draws the beam's scale from gauge_h, so an unwired Random Value renders a blank beam",
@@ -771,7 +923,10 @@
     },
     {
       "name": "ray-cast-space",
+      "title": "Laser Scanner",
       "dir": "examples/ray-cast-space",
+      "category": "motion",
+      "summary": "A laser scanner tracing a vase. It shows why rays miss if you mix up object and world positions.",
       "teaches": "Object.ray_cast is object-local while Scene.ray_cast is world space: rays mapped through matrix_world.inverted() (directions by its 3x3 only) hit the same points both ways, and raw world coords handed to Object.ray_cast miss.",
       "alt": "A desktop laser scanner sweeping a painted Greek vase on a turntable: an orange scan line runs down the vase, and a short red line shows where unmapped rays land.",
       "witnessesFix": "Five closed-form rays on a translated, Z-rotated, non-uniformly scaled block: Scene.ray_cast hits each world point and normal exactly; Object.ray_cast fed matrix_world.inverted() coordinates hits the same polygons, and mapped back lands within 5e-7 m; world coords fed to Object.ray_cast land 0.287 m or more off. --world-to-object exits 4 (1.125 m error). In the still, 260 more rays scan a vase through both calls, which must agree.",
@@ -785,7 +940,10 @@
     },
     {
       "name": "lattice-deform",
+      "title": "Leaning Clock",
       "dir": "examples/lattice-deform",
+      "category": "modeling",
+      "summary": "A tall clock bent by pulling four corners of the simple cage around it.",
       "teaches": "A 2x2x2 Lattice modifier set to KEY_LINEAR on all three axes, with the four top control points moved through LatticePoint.co_deform, read back through the depsgraph (evaluated_get, to_mesh, to_mesh_clear).",
       "alt": "Two walnut longcase clocks on a dark plinth, each in a thin steel cage: the left one upright, the right one leaning and flared where four amber cage corners were pulled out.",
       "witnessesFix": "Linear lattice deform is exact trilinear interpolation: all 4316 evaluated verts of a longcase clock land on the closed-form blend of the eight co_deform corners (max error 4.9e-7 through a translated, non-uniformly scaled lattice), the undeformed lattice is the identity, and --bspline (the default interpolation) misses by 0.1283 and exits 4.",
@@ -799,7 +957,10 @@
     },
     {
       "name": "solidify-even-thickness",
+      "title": "Folded Desk Racks",
       "dir": "examples/solidify-even-thickness",
+      "category": "modeling",
+      "summary": "Two folded plywood racks: one setting pinches the wood at the folds, the other keeps it even.",
       "teaches": "Solidify's use_even_offset on a folded strip: off, each fold vertex moves t along the bisector of its face normals and the shell thins to t*cos(phi/2); on, it moves t/cos(phi/2) and stays exactly t thick at 60, 90 and 120 degree folds.",
       "alt": "Two desk racks folded from plywood, holding letters and pencils: on the left the plies pinch at each fold, short of a red full-thickness line; on the right they stay evenly spaced.",
       "witnessesFix": "Simple-mode Solidify (offset -1, t = 0.16) on a strip folded at 60, 90 and 120 degrees: the even shell is exactly t thick at every fold, its copies t/cos(phi/2) along the bisector; the plain shell is t*cos(phi/2) thick: 0.1386, 0.1131, 0.0800 (max error 3.7e-8). --no-even exits 4 at 0.0800 vs 0.1600.",
@@ -813,7 +974,10 @@
     },
     {
       "name": "boolean-exact-volume",
+      "title": "Dovetail Joint",
       "dir": "examples/boolean-exact-volume",
+      "category": "modeling",
+      "summary": "A dovetail joint joined, cut and intersected, with the amount of wood measured each time.",
       "teaches": "The Boolean modifier on the EXACT solver: a half-lap dovetail joint whose two rails share a coplanar top face, united, cut and intersected, read back through the depsgraph and measured by the divergence theorem.",
       "alt": "A dovetail joint in walnut and maple on a dark slab, shown three ways behind brass plaques: UNION joined, DIFFERENCE with the empty socket, INTERSECT with the loose tail in a wire outline.",
       "witnessesFix": "EXACT booleans are closed-form even on coplanar faces: through translated, turned operands the union, difference and intersection measure 7.776, 5.50128 and 1.02672 m³ and are closed 2-manifolds with no loose geometry; the floating-point solver ('FAST' on 4.5, 'FLOAT' on 5.x) loses the whole cross rail (6.528) and --float-solver exits 3.",
@@ -827,7 +991,10 @@
     },
     {
       "name": "gn-phyllotaxis-sunflower",
+      "title": "Sunflower",
       "dir": "examples/gn-phyllotaxis-sunflower",
+      "category": "geometry-nodes",
+      "summary": "A sunflower head: 1,076 seeds and petals placed by one node tree, using the angle real flowers use.",
       "teaches": "One Geometry Nodes tree places 1,076 florets, rays and bracts on a golden-angle spiral from the Index field, read back through depsgraph.object_instances.",
       "alt": "A sunflower head on a small walnut stand, turned three-quarter: golden rays round a disc whose dark seeds and green buds sit on interlocking spirals.",
       "witnessesFix": "Every instance lands on r = C*sqrt(n + 1/2), theta = n * 137.5 degrees (worst error 2.05e-4), the closest pair is 1.546 C apart and neighbour index gaps are 34, 55 and 89; --rational-turn (135 degrees) collapses the spacing to 0.136 C and exits 5; --degrees exits 4.",
@@ -837,11 +1004,16 @@
         "geometry-nodes",
         "instancing",
         "depsgraph"
-      ]
+      ],
+      "featured_rank": 2,
+      "stage": true
     },
     {
       "name": "cloth-drape-table",
+      "title": "Draped Tablecloth",
       "dir": "examples/cloth-drape-table",
+      "category": "motion",
+      "summary": "A tablecloth that falls and settles over a round table in a real cloth simulation.",
       "teaches": "A headless Cloth simulation has to visit every frame in order; the draped result is measured for contact, hang, strain and rest.",
       "alt": "A cream linen tablecloth with indigo stripes hanging in natural folds from a round pedestal table, set with a teal jug and a bowl of lemons.",
       "witnessesFix": "Stepped frame by frame the cloth rests 0.008 m above the top with corners hanging 0.458 m, mean strain 0.0028 and under 1 mm of motion; --jump sets only the last frame and the cloth lands 4.8 m below the table with no error raised (exit 3); --short-cache freezes it mid-fall (exit 4).",
@@ -852,11 +1024,16 @@
         "mesh",
         "modifiers",
         "depsgraph"
-      ]
+      ],
+      "featured_rank": 10,
+      "stage": true
     },
     {
       "name": "true-displacement-moon",
+      "title": "Two Moons",
       "dir": "examples/true-displacement-moon",
+      "category": "materials",
+      "summary": "Two moons with the same craters: one only looks bumpy, the other really has a rough outline.",
       "teaches": "Material.displacement_method decides whether a height field moves the surface or only shades it; the default is BUMP. Measured from rendered silhouettes.",
       "alt": "Two cratered moons on small stands labelled BUMP and DISPLACEMENT: the same relief on both, but only the right one has a broken, uneven outline.",
       "witnessesFix": "With the default BUMP the rendered outline stays a circle to 0.00000 R while DISPLACEMENT roughens it, and a constant height of 0.10 grows the radius by 0.0999; --default-method exits 4, and the Displacement node's default Midlevel of 0.5 shrinks that sphere by 0.40 (--midlevel exits 5).",
@@ -866,11 +1043,15 @@
         "materials",
         "rendering",
         "mesh"
-      ]
+      ],
+      "featured_rank": 11
     },
     {
       "name": "ik-excavator-reach",
+      "title": "Excavator",
       "dir": "examples/ik-excavator-reach",
+      "category": "motion",
+      "summary": "An excavator arm that works out its own joint angles to put the bucket on a target.",
       "teaches": "A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.",
       "alt": "A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket's heavy steel teeth resting on the floor.",
       "witnessesFix": "The stick's tip lands within 2.5e-7 m and the elbow within 1e-6 m of the law of cosines on three targets, and an unreachable one is missed by exactly 1.2621 m; the default chain_count of 0 pulls in the root bone (--whole-chain exits 4) and a pole target without pole_angle folds the arm out of its plane (--no-pole-angle exits 4).",
@@ -884,11 +1065,16 @@
       ],
       "assetSelect": {
         "include": "^(Undercarriage|House|Boom|Stick|Bucket|BucketLink|Hose.*)$"
-      }
+      },
+      "featured_rank": 1,
+      "stage": true
     },
     {
       "name": "curve-tracery-window",
+      "title": "Stained-Glass Window",
       "dir": "examples/curve-tracery-window",
+      "category": "modeling",
+      "summary": "A gothic window whose stonework is cut from one flat drawing of nested curves.",
       "teaches": "Splines nested in a 2D curve are filled as holes: gothic tracery cut from one Curve datablock and measured as a closed solid through the depsgraph.",
       "alt": "Sun shining through a gothic stained-glass window in a dark stone wall, throwing its blue, ruby and amber pattern across the flagstone floor.",
       "witnessesFix": "The evaluated tracery is a closed solid with six through openings, 0.252571 m³ against the same figure from Green's theorem over its arcs, and 0.085 m bars where the circles touch; extrude is a half depth, so --full-extrude doubles the volume (exit 5), and '3D' dimensions fill nothing (--three-d exits 3).",
@@ -899,11 +1085,16 @@
         "mesh",
         "materials",
         "depsgraph"
-      ]
+      ],
+      "featured_rank": 3,
+      "stage": true
     },
     {
       "name": "fcurve-cycles-cradle",
+      "title": "Newton's Cradle",
       "dir": "examples/fcurve-cycles-cradle",
+      "category": "motion",
+      "summary": "A Newton's cradle that swings forever from just a few keyframes set to repeat.",
       "teaches": "A Newton's cradle on four SINE-eased keys per outer ball and a CYCLES F-modifier, slotted-action safe, checked against the closed-form pendulum swing.",
       "alt": "A Newton's cradle with five polished steel balls in a metal frame on a dark wooden base, one end ball swung out at the top of its arc.",
       "witnessesFix": "Between hand-eased SINE keys the F-curve is exactly A*cos(2*pi*t/T): the evaluated balls match it to 5.4e-8 rad, and again five periods later. BEZIER keys (--bezier) or AUTO easing (--auto-easing) exit 3; without the CYCLES modifier the swing stops (--no-cycles exits 4).",
@@ -912,11 +1103,16 @@
       "tags": [
         "animation",
         "depsgraph"
-      ]
+      ],
+      "featured_rank": 8,
+      "stage": true
     },
     {
       "name": "rigid-body-domino-spiral",
+      "title": "Domino Spiral",
       "dir": "examples/rigid-body-domino-spiral",
+      "category": "motion",
+      "summary": "132 dominoes in a spiral, knocked over by a ball in a real physics simulation.",
       "teaches": "132 dominoes on a spiral, knocked over by a ball in a headless rigid-body simulation and read back frame by frame through the depsgraph.",
       "alt": "A spiral of 132 dominoes shading from teal through ivory to orange, the outer turns already toppled behind a steel ball and the inner ones still standing.",
       "witnessesFix": "All 132 dominoes fall, in order and at a steady speed. The traps are silent: one frame_set to the last frame simulates nothing (--jump), the point cache stops at frame 250 (--default-cache, 69 left standing), and a BOX shape is centred on the object origin, not the mesh (--offset-table).",
@@ -925,11 +1121,16 @@
       "tags": [
         "animation",
         "depsgraph"
-      ]
+      ],
+      "featured_rank": 6,
+      "stage": true
     },
     {
       "name": "driver-clock-movement",
+      "title": "Clock Movement",
       "dir": "examples/driver-clock-movement",
+      "category": "motion",
+      "summary": "A working clock where every wheel turns because of the wheel next to it, down to the hour hand.",
       "teaches": "A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand.",
       "alt": "A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum.",
       "witnessesFix": "The hands keep time over twelve hours within 4e-6 rad, and no tooth of the five gear pairs or the escapement passes through another (BVHTree.overlap). Dropping the minus sign from both motion-work pairs still tells the right time; only the teeth collide (--same-sense exits 4).",
@@ -939,7 +1140,9 @@
         "animation",
         "drivers",
         "depsgraph"
-      ]
+      ],
+      "featured_rank": 4,
+      "stage": true
     }
   ]
 }

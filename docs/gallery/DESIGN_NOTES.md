@@ -1,31 +1,25 @@
-# Site design — the Blender viewport system
+# Site design: the render stage and the Asset Browser
 
-The whole site (landing page `docs/index.html` via `scripts/site/`, gallery
-`docs/gallery/` via `scripts/build_gallery.py`) shares one design system: the
-site reads as a Blender viewport session. This replaced the earlier purple
-fleet-template look (2026-07-03); the previous plan to upstream that look into
-the shared template was dropped — the fleet template only scaffolds new tools,
-and each tool's site evolves independently after that.
+The whole site (landing page and `/reference/` via `scripts/site/`, gallery via
+`scripts/build_gallery.py`) shares one design, chosen from three mockups on
+2026-12-22. It replaced the Blender-viewport HUD look of 2026-07-03.
 
-## Vocabulary
+- **The picture comes first.** The landing page opens on one full-screen render
+  over a filmstrip of the strongest pieces; every piece page opens on its own
+  render. On a phone the picture sits above the text.
+- **Blender's own Asset Browser** is the way through the gallery: categories on
+  the left, renders in the middle, the selected piece on the right. The landing
+  page and `/gallery/` carry the same one (`scripts/site/browser.py`, `.css`,
+  `.js`). Everything is a plain link, so it works without JavaScript.
+- **Strongest first.** `featured_rank` in the two `gallery.json` files, then
+  newest first, examples before props.
+- **Color:** Blender's panel grays. Orange means "this piece is selected" (and
+  keyboard focus), blue is the open category, as in Blender. Buttons and links
+  take the sand color of the studio backdrop in the renders.
+- **Type:** Barlow Condensed 600 for headings in sentence case, Inter for text,
+  JetBrains Mono for commands only.
+- **Words:** plain sentences a newcomer to Blender scripting understands. API
+  detail lives on the piece page, below the picture.
 
-- **Conceit**: topbar = Blender's topbar, footer = its status bar, sections =
-  its panels (caret + mono label headers), hero = a viewport with a
-  perspective grid floor, red-X/green-Y origin lines, and HUD overlays in the
-  corners (mode, axis gizmo, statistics overlay with the pack counts, render
-  status `smoke-gated · exit 0`).
-- **Color**: Blender panel grays (`#1a1b1e` bg, `#222327` panel, `#3a3b40`
-  border). ONE accent: selection orange `#ff8c19` (Blender's selected-object
-  outline; cards use it as a hover outline). Axis colors
-  `#ff3352 / #8bdc00 / #2890ff` appear only in the gizmo and grid origin
-  lines — they encode, never decorate. Dark only; there is no theme toggle.
-- **Type**: Barlow Condensed 600 uppercase for display; Inter for body;
-  JetBrains Mono for every HUD label, stat, name, and chip. Fonts are
-  self-hosted in `scripts/site/fonts/` and deployed to `docs/fonts/` by the
-  landing build — gallery pages reference them at `../fonts/` / `../../fonts/`.
-- **Copy**: benefit-led headers ("Every render here is a CI artifact"), the
-  smoke-gate claim is the headline thesis.
-
-Keep both builders in this system when editing either; the tokens are
-duplicated (template.html.j2 and build_gallery.py SHELL) — change them in
-both places.
+The palette and type live in `scripts/site/tokens.css`, shared chrome and base
+styles in `scripts/site/chrome.py`. Change them there, never in a page.

@@ -141,5 +141,45 @@ class CardAlt(unittest.TestCase):
                 self.assertIn(f'alt="{h.escape(e["alt"], quote=True)}"', html)
 
 
+def entry(**kw) -> dict:
+    return {"name": "x", "dir": "examples/x", "category": "modeling", "summary": "A gear.",
+            "alt": "A gear.", "teaches": "Gears.", **kw}
+
+
+class CheckEntries(unittest.TestCase):
+    def test_shipped_entries_pass(self):
+        bg.browser.check_entries(bg.load_gallery_entries()[1])
+
+    def test_bad_entries_fail(self):
+        for bad in ({"summary": ""}, {"summary": "x" * (bg.browser.SUMMARY_MAX + 1)}, {"summary": "uses `bpy`"},
+                    {"category": None}, {"category": "village"}, {"dir": "showcase/x"},
+                    {"stage": True}, {"stage": True, "featured_rank": 1}):
+            with self.subTest(bad=str(bad)[:40]), self.assertRaises(SystemExit):
+                bg.browser.check_entries([entry(**bad)])
+
+    def test_shared_rank_fails(self):
+        with self.assertRaises(SystemExit):
+            bg.browser.check_entries([entry(featured_rank=1), entry(name="y", featured_rank=1)])
+
+
+class Browser(unittest.TestCase):
+    def test_strongest_first_then_newest_then_props(self):
+        es = [entry(name="old"), entry(name="new"), entry(name="best", featured_rank=1),
+              entry(name="prop", dir="showcase/prop", category="village")]
+        self.assertEqual([e["name"] for e in bg.browser.ordered(es)], ["best", "new", "old", "prop"])
+
+    def test_every_entry_is_a_plain_link(self):
+        entries = bg.load_gallery_entries()[1]
+        out = bg.browser.render(entries, gallery="gallery/", repo="https://example.invalid")
+        for e in entries:
+            with self.subTest(name=e["name"]):
+                self.assertIn(f'<a href="gallery/{e["name"]}/">', out)
+
+    def test_card_text_is_escaped(self):
+        out = bg.browser.card(entry(title="<b>", summary='a "q" & b'), gallery="", eager=False)
+        self.assertIn("&lt;b&gt;", out)
+        self.assertNotIn("<b>", out)
+
+
 if __name__ == "__main__":
     unittest.main()
