@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Wooden Barrel: Blender Developer Tools</title>
-  <meta name="description" content="A wooden wine barrel held together by four iron hoops." />
+  <meta name="description" content="A wine cask lying on its cradle, with a brass tap and a jug waiting under it." />
   <link rel="canonical" href="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/wooden-barrel/" />
   <meta property="og:url" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/wooden-barrel/" />
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
@@ -12,17 +12,17 @@
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Wooden Barrel: Blender Developer Tools" />
-  <meta property="og:description" content="A wooden wine barrel held together by four iron hoops." />
+  <meta property="og:description" content="A wine cask lying on its cradle, with a brass tap and a jug waiting under it." />
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Four renders from the examples gallery: a teal and cream vintage car, a yellow mini excavator, a stained-glass window casting colored light, and a sunflower" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/wooden-barrel-hero.webp" />
-  <meta name="twitter:image:alt" content="A wooden stave barrel bound by four iron hoops, its head made of boards." />
+  <meta name="twitter:image:alt" content="A branded oak wine barrel lying on a wooden cradle, bound by eight riveted iron hoops, with a brass tap in its front and a clay jug below the spout." />
   <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="Wooden Barrel: Blender Developer Tools" />
-  <meta name="twitter:description" content="A wooden wine barrel held together by four iron hoops." />
+  <meta name="twitter:description" content="A wine cask lying on its cradle, with a brass tap and a jug waiting under it." />
   <link rel="preload" href="../../fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../../fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../gallery.css?v=2079d34ca7" />
@@ -41,10 +41,10 @@
   </header>
   <main id="main">
     <div class="stage piece-stage std">
-      <img id="stageImg" src="../assets/wooden-barrel-hero.webp" srcset="../assets/wooden-barrel-hero-640.webp 640w, ../assets/wooden-barrel-hero.webp 1280w" sizes="100vw" alt="A wooden stave barrel bound by four iron hoops, its head made of boards." width="1280" height="720" fetchpriority="high" />
+      <img id="stageImg" src="../assets/wooden-barrel-hero.webp" srcset="../assets/wooden-barrel-hero-640.webp 640w, ../assets/wooden-barrel-hero.webp 1280w" sizes="100vw" alt="A branded oak wine barrel lying on a wooden cradle, bound by eight riveted iron hoops, with a brass tap in its front and a clay jug below the spout." width="1280" height="720" fetchpriority="high" />
       <div class="stage-cap">
         <div><h1>Wooden Barrel</h1>
-          <p class="stage-lead">A wooden wine barrel held together by four iron hoops.</p></div>
+          <p class="stage-lead">A wine cask lying on its cradle, with a brass tap and a jug waiting under it.</p></div>
         <div class="stage-side stage-actions"><a class="btn" href="https://github.com/TMHSDigital/Blender-Developer-Tools/blob/main/showcase/wooden-barrel/wooden_barrel.py">View the script</a><button class="btn quiet" id="heroZoom" type="button">Full size</button></div>
       </div>
     </div>
@@ -58,8 +58,8 @@
       <section>
         <h2>What the script checks</h2>
         <p>The script builds the model, then measures it: size, triangle count, and that no part floats or cuts through another. If a measurement is off, it stops with an error.</p>
-        <details><summary>How it is built</summary><p>A procedural wine-cask with boarded, croze-seated heads and chord-lofted hoops through UVs, bake, LOD, collider, and Unity glTF, asserting recomputed budgets rather than an API contract.</p></details>
-        <details><summary>Every measurement</summary><p>Recomputed: 7312 tris, two materials with 2584 wood and 1440 metal faces, UVs in 0..1 with zero AABB overlap, outer AABB 0.722×0.714×0.880 m, 20 grounded staves, hoop bite 0.003 m, head-croze gap 0.007 m, four boards per head with 1.5 mm seams, LOD ratios in band, convex collider 226 tris, non-empty glTF. --skip-decimate exits 9; --round-band exits 18 on the hoop-seat budget; --one-piece-head exits 17 on the head-board budget.</p></details>
+        <details><summary>How it is built</summary><p>A many-part prop (bent staves, riveted hoops, boarded heads, a turned tap) through UVs, bake, LOD, colliders and Unity glTF, asserting recomputed budgets rather than an API contract.</p></details>
+        <details><summary>Every measurement</summary><p>Recomputed from the finished mesh: every hoop grips every stave, the heads sit in the staves, the cask holds 215 to 235 litres, the jug clears the cask and the tap, grain follows every board, no square wood edge, the barrel balances on its cradle. --float-beam exits 16; --loose-hoops 17; --long-spout 18; --thin-staves 19; --bunch-beams 20; --cross-grain 21; --sharp-board 22.</p></details>
       </section>
       <section>
         <h2>More like this</h2>
@@ -67,39 +67,35 @@
       </section>
       <section class="md">
         <h2>Notes from the README</h2>
-<p>A showcase piece, not an example. Procedural wine-cask (20 staves with seeded width jitter, heads of four boards seated in a croze below a chime, iron hoops lofted on the stave faces, a bung) then the shipped pipeline: unique-cell UVs, Cycles high-to-low normal bake, LOD chain, convex collider, Unity glTF export.</p>
-<p>Hoops evaluate the same <code>host_outer_r</code> chord as the stave flats. <code>--round-band</code> is the falsifier: a circle of <code>radius_at(z)</code> instead of the chord, which is what made the old capped cylinder float off every face. Heads follow the inner stave polygon, not a circle, so they fill the croze instead of leaving triangular slots at every joint. Each head is that outline cut across into four boards with a 1.5 mm seam, so the seat is unchanged and the head no longer reads as a lid.</p>
-<p>It asserts <strong>budget conformance</strong> of the generated result. It does not witness an API contract. &quot;It rendered without error&quot; is not a check.</p>
-<p><strong>Composes</strong> skills <code>mesh-editing-and-bmesh</code>, <code>bake-high-to-low</code>, <code>depsgraph-and-evaluated-data</code>, <code>engine-export-presets</code>, and snippets <code>bake_normal_high_to_low.py</code>, <code>setup_bake_target_image.py</code>, <code>lod_chain.py</code> / <code>decimate_to_budget.py</code>, <code>convex_hull_collider.py</code>, <code>export_preset_unity.py</code> (helpers copied, not imported as a package).</p>
+<p>A showcase piece, not an example. A Bordeaux wine cask on its cradle, with a bung on top, a brass tap in the front head and an earthenware jug waiting under the spout.</p>
+<p>Each stave is one bent board that follows the curve of the cask from end to end, and no two neighbours are the same width. The hoops are strips lapped and riveted over the staves, the heads are boards sprung into them, and the brand is drawn from Blender&#x27;s own font into a mask image.</p>
+<p>It asserts <strong>budget conformance</strong> of the generated result. It does not witness an API contract.</p>
+<p><strong>Composes</strong> skills <code>mesh-editing-and-bmesh</code>, <code>bake-high-to-low</code>, <code>depsgraph-and-evaluated-data</code>, <code>engine-export-presets</code>, and snippets <code>bake_normal_high_to_low.py</code>, <code>lod_chain.py</code>, <code>convex_hull_collider.py</code>, <code>export_preset_unity.py</code> (helpers copied, not imported as a package).</p>
+<h2 id="real-sizes">Real sizes<a class="anchor" href="#real-sizes" aria-label="Link to this section">#</a></h2>
+<ul><li>A 225 litre barrique is <a href="https://www.decanter.com/learn/wine-barrels-464044/">93 to 95 cm long</a>, 56 to 57 cm across the head and 67 to 70 cm at the bilge, with six or eight hoops (<a href="https://cantoncooperage.com/grand-cru">Canton Cooperage</a>).</li><li>The staves are 27 mm thick. The space between the heads is measured from the mesh in litres, so length, curve and stave thickness have to be right together.</li></ul>
 <h2 id="budgets">Budgets<a class="anchor" href="#budgets" aria-label="Link to this section">#</a></h2>
-<p>Declared as named constants; every gate <strong>recomputes</strong> from the mesh, materials, UVs, evaluated LOD, collider, or export file.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Axis</th><th scope="col">Declared</th><th scope="col">Measured (4.5.11 / 5.1.2 / 5.2.1)</th></tr></thead><tbody><tr><td>Base triangles</td><td>6000–8500</td><td>7312 / 7312 / 7312</td></tr><tr><td>LOD1 ratio</td><td>0.32–0.62 of base</td><td>0.5000 / 0.5000 / 0.5000</td></tr><tr><td>LOD2 ratio</td><td>0.10–0.35 of base</td><td>0.2199 / 0.2199 / 0.2199</td></tr><tr><td>Materials</td><td>exactly 2 distinct; ≥400 wood, ≥200 metal faces</td><td>2 slots; 2584 / 1440</td></tr><tr><td>UVs</td><td>in <code>0..1</code>, AABB overlap ≤ 1e-5</td><td>in range, overlap 0</td></tr><tr><td>Outer AABB</td><td>(0.722, 0.714, 0.880) m ± 0.015</td><td>(0.7220, 0.7142, 0.8800), zmin 0</td></tr><tr><td>Collider tris</td><td>≤ 400</td><td>226</td></tr><tr><td>Export</td><td>written, size &gt; 0</td><td>555344 / 555344 / 555340 bytes (4.5.11 / 5.1.2 / 5.2.1)</td></tr></tbody></table></div>
-<p>Base triangles rose from <strong>4312 to 7216</strong> in the quality pass: 12 identical staves with 5 mm daylight and circular hoops became 20 jittered staves, 8-ring bulge, chord-seated hoops, polygonal croze heads, and a bung. Cutting each head into four boards added 96 more (7312).</p>
-<p>DECIMATE COLLAPSE triangle counts are <strong>not</strong> identical across series — the gate is a ratio band, not an exact count. Bake pixels are stochastic; the gate is <code>has_data</code> plus operator <code>FINISHED</code>, not byte-identity. Stave-width jitter uses fixed seed 17. Export byte counts differ by 16 B on 5.2.1 (glTF serializer), not a gated axis.</p>
-<h3 id="hygiene">Hygiene<a class="anchor" href="#hygiene" aria-label="Link to this section">#</a></h3>
-<p>Recomputed from the generated mesh, not asserted about the script.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Axis</th><th scope="col">Declared</th><th scope="col">Measured (all three)</th></tr></thead><tbody><tr><td>Non-manifold edges</td><td>0</td><td>0</td></tr><tr><td>Loose verts / edges</td><td>0 / 0</td><td>0 / 0</td></tr><tr><td>Doubles merged at 1e-5</td><td>0</td><td>0</td></tr><tr><td>Zero-area faces</td><td>0</td><td>0</td></tr><tr><td>N-gons</td><td>0</td><td>0</td></tr><tr><td>Coplanar disjoint face pairs</td><td>0</td><td>0</td></tr><tr><td>Grounded: <code>zmin</code></td><td>within 1e-4 of 0</td><td>0.0000</td></tr><tr><td>Named supports: 20 staves</td><td>each <code>zmin</code> ≤ 0.001</td><td>20, stave_z 0.00000</td></tr><tr><td>Body plan</td><td>0.714 m dia × 0.880 m high ± 0.04</td><td>0.7142 × 0.8800</td></tr></tbody></table></div>
-<h3 id="joint-fit-and-seat">Joint fit and seat<a class="anchor" href="#joint-fit-and-seat" aria-label="Link to this section">#</a></h3>
-<div class="table-wrap"><table><thead><tr><th scope="col">Axis</th><th scope="col">Declared</th><th scope="col">Measured (all three)</th></tr></thead><tbody><tr><td>Head-croze rim BVH gap</td><td>≤ 0.010 m</td><td>0.00710</td></tr><tr><td>Head boards</td><td>4 per head; every seam 0.0008–0.003 m</td><td>4 + 4; 0.00150</td></tr><tr><td>Hoop bite (host r − inner hoop r)</td><td>0.0012–0.008 m</td><td>0.00300</td></tr></tbody></table></div>
-<h3 id="falsifiers">Falsifiers<a class="anchor" href="#falsifiers" aria-label="Link to this section">#</a></h3>
-<p>Each violates one named budget. All seven were run on 4.5.11, 5.1.2 and 5.2.1 and returned the same code on each.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Budget violated</th><th scope="col">Exit</th></tr></thead><tbody><tr><td><code>--skip-decimate</code></td><td>LOD1 ratio band</td><td>9</td></tr><tr><td><code>--stray-vert</code></td><td>loose vertex count is 0</td><td>15</td></tr><tr><td><code>--lift-z</code></td><td>bounding box <code>zmin</code> is 0</td><td>16</td></tr><tr><td><code>--short-staves</code></td><td>named stave supports at Z=0</td><td>16</td></tr><tr><td><code>--float-head</code></td><td>head-croze gap</td><td>17</td></tr><tr><td><code>--round-band</code></td><td>hoop bite band</td><td>18</td></tr><tr><td><code>--one-piece-head</code></td><td>head boards: 4 per head</td><td>17</td></tr></tbody></table></div>
-<h2 id="surface">Surface<a class="anchor" href="#surface" aria-label="Link to this section">#</a></h2>
-<p>The staves were one flat tone and the hoops bright polished steel. Each stave and each head board now carries a seeded <code>PlankTone</code> and a <code>GrainDir</code> (its own long axis) as face attributes. <code>wood_material</code> stretches grain along that axis, so it runs up the curved staves and across the head boards. The hoops are dark rusted iron, the same recipe as <code>shipping-crate</code>. The temp <code>.glb</code> is removed once its size is measured.</p>
+<p>Every gate recomputes its number from the finished mesh, which carries each face&#x27;s part number and grain direction. One measured value means 5.2.1 and 4.5.14 agree.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Axis</th><th scope="col">Declared</th><th scope="col">Measured (5.2.1 / 4.5.14)</th></tr></thead><tbody><tr><td>Triangles</td><td>33000 to 36000</td><td>34388</td></tr><tr><td>LOD1, LOD2</td><td>0.32 to 0.62, 0.1 to 0.35 of the base</td><td>0.5, 0.22</td></tr><tr><td>Outer size</td><td>(0.6734, 1.1044, 0.7707) m, within 0.006</td><td>0.6734, 1.1044, 0.7707</td></tr><tr><td>Materials</td><td>6, each used</td><td>7560, 6912, 1584, 1696, 200, 456 faces</td></tr><tr><td>UVs</td><td>inside 0..1, no overlap</td><td>overlap 0.000000</td></tr><tr><td>Collider</td><td>at most 380 triangles</td><td>344</td></tr><tr><td>Mesh hygiene</td><td>nothing loose, open, doubled or coplanar</td><td>all zero</td></tr><tr><td>Ground</td><td>lowest point at 0, every foot within 1 mm</td><td>3 feet</td></tr><tr><td>Joints</td><td>every listed pair of parts meets</td><td>285 pairs</td></tr><tr><td>Balance</td><td>centre of mass at least 30 mm inside the feet</td><td>0.287,0.038 m</td></tr><tr><td>Grain</td><td>along the length of every long wooden part</td><td>46 parts</td></tr><tr><td>Edges</td><td>no square edge on wood</td><td>0</td></tr><tr><td>Length</td><td>0.930 to 0.955 m</td><td>0.9518</td></tr><tr><td>Across the bilge</td><td>0.670 to 0.700 m</td><td>0.6742</td></tr><tr><td>Across the head</td><td>0.560 to 0.575 m</td><td>0.5660</td></tr><tr><td>Holds</td><td>215 to 235 litres</td><td>229.6371</td></tr></tbody></table></div>
+<p>Bake pixels are stochastic, so that gate is <code>has_data</code> plus operator <code>FINISHED</code>. Decimate counts may differ between Blender versions, so the LOD gate is a band.</p>
+<h2 id="falsifiers">Falsifiers<a class="anchor" href="#falsifiers" aria-label="Link to this section">#</a></h2>
+<p>Each breaks one budget. All were run on 5.2.1 and 4.5.14 and returned the same code on both.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">What it breaks</th><th scope="col">Exit</th></tr></thead><tbody><tr><td><code>--skip-decimate</code></td><td>LODs keep every triangle</td><td>9</td></tr><tr><td><code>--stray-vert</code></td><td>a loose vertex</td><td>15</td></tr><tr><td><code>--lift-z</code></td><td>the whole prop 5 cm off the ground</td><td>16</td></tr><tr><td><code>--float-beam</code></td><td>one cradle beam 4 mm short</td><td>16</td></tr><tr><td><code>--loose-hoops</code></td><td>hoops 3 mm too wide for the staves</td><td>17</td></tr><tr><td><code>--long-spout</code></td><td>a spout that dips into the wine</td><td>18</td></tr><tr><td><code>--thin-staves</code></td><td>staves 14 mm thick, so the cask holds too much</td><td>19</td></tr><tr><td><code>--bunch-beams</code></td><td>both cradle beams behind the middle</td><td>20</td></tr><tr><td><code>--cross-grain</code></td><td>one board&#x27;s grain runs across it</td><td>21</td></tr><tr><td><code>--sharp-board</code></td><td>one board without bevels</td><td>22</td></tr></tbody></table></div>
 <h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
 <pre tabindex="0"><code>blender --background --python wooden_barrel.py --
 blender --background --python wooden_barrel.py -- --skip-decimate
 blender --background --python wooden_barrel.py -- --stray-vert
 blender --background --python wooden_barrel.py -- --lift-z
-blender --background --python wooden_barrel.py -- --short-staves
-blender --background --python wooden_barrel.py -- --float-head
-blender --background --python wooden_barrel.py -- --round-band
-blender --background --python wooden_barrel.py -- --one-piece-head
-blender --background --python wooden_barrel.py -- --output barrel.png</code></pre>
-<p>Smoke passes no flags.</p>
+blender --background --python wooden_barrel.py -- --float-beam
+blender --background --python wooden_barrel.py -- --loose-hoops
+blender --background --python wooden_barrel.py -- --long-spout
+blender --background --python wooden_barrel.py -- --thin-staves
+blender --background --python wooden_barrel.py -- --bunch-beams
+blender --background --python wooden_barrel.py -- --cross-grain
+blender --background --python wooden_barrel.py -- --sharp-board
+blender --background --python wooden_barrel.py -- --output barrel.png --engine cycles</code></pre>
 <h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
-<p>File-local. <code>9</code> is a valid check code. <code>10</code> is reserved for <code>gallery_framing.check_framing</code> on the <code>--output</code> path. <code>15</code>–<code>19</code> are the hygiene and joint-fit family.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Mesh did not build / no UV layer</td></tr><tr><td>4</td><td>Base triangle count outside range</td></tr><tr><td>5</td><td>Material count ≠ 2 distinct slots, or a face-count floor missed</td></tr><tr><td>6</td><td>UVs outside 0..1</td></tr><tr><td>7</td><td>UV AABB overlap above tolerance</td></tr><tr><td>8</td><td>World AABB off declared outer size</td></tr><tr><td>9</td><td>LOD ratio band (<code>--skip-decimate</code> lands here)</td></tr><tr><td>10</td><td>Framing gate (render path only)</td></tr><tr><td>11</td><td>Collider triangle count above ceiling</td></tr><tr><td>12</td><td>Bake did not finish or image has no data</td></tr><tr><td>13</td><td>Export file missing or empty</td></tr><tr><td>14</td><td><code>--output</code> produced no file</td></tr><tr><td>15</td><td>Mesh hygiene: loose, non-manifold, zero-area, doubles, n-gons, z-fight</td></tr><tr><td>16</td><td>Not grounded: bounding box <code>zmin</code> off 0, or a named stave floats</td></tr><tr><td>17</td><td>Joint fit: head-croze gap (<code>--float-head</code>), or head boards and seams (<code>--one-piece-head</code>)</td></tr><tr><td>18</td><td>Seat: hoop bite band (<code>--round-band</code>)</td></tr><tr><td>19</td><td>Body diameter or height off the stated real-world size</td></tr><tr><td>20</td><td>Gallery asset-quality violation (render path; the floors&#x27; 11 is remapped here)</td></tr></tbody></table></div>
+<p>File-local.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Mesh did not build, or has no UVs</td></tr><tr><td>4</td><td>Triangle count</td></tr><tr><td>5</td><td>Materials</td></tr><tr><td>6</td><td>UVs outside 0..1</td></tr><tr><td>7</td><td>UV overlap</td></tr><tr><td>8</td><td>Outer size</td></tr><tr><td>9</td><td>LOD ratio</td></tr><tr><td>10</td><td>Framing gate (render path only)</td></tr><tr><td>11</td><td>Collider triangles</td></tr><tr><td>12</td><td>Normal bake</td></tr><tr><td>13</td><td>Export file missing or empty</td></tr><tr><td>14</td><td><code>--output</code> produced no file</td></tr><tr><td>15</td><td>Mesh hygiene</td></tr><tr><td>16</td><td>Off the ground</td></tr><tr><td>17</td><td>A joint does not meet</td></tr><tr><td>18</td><td>Parts run into each other</td></tr><tr><td>19</td><td>A real-world size is off</td></tr><tr><td>20</td><td>Not balanced on its feet</td></tr><tr><td>21</td><td>Wood grain runs across a part</td></tr><tr><td>22</td><td>An unbevelled wood edge</td></tr><tr><td>23</td><td>Gallery asset-quality gate (render path only)</td></tr></tbody></table></div>
       </section>
       <section id="source">
         <h2>Source</h2>
@@ -113,7 +109,7 @@ blender --background --python wooden_barrel.py -- --output barrel.png</code></pr
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="btn quiet small" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="btn small" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/wooden-barrel-hero.webp" alt="A wooden stave barrel bound by four iron hoops, its head made of boards." loading="lazy" />
+    <img src="../assets/wooden-barrel-hero.webp" alt="A branded oak wine barrel lying on a wooden cradle, bound by eight riveted iron hoops, with a brass tap in its front and a clay jug below the spout." loading="lazy" />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">

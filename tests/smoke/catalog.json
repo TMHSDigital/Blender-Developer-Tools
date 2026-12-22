@@ -113,7 +113,7 @@
   {"name": "gallery-gates", "script": "tests/smoke/check_gallery_gates.py", "falsifiers": [{"args": ["--too-close"], "expect_exit": 10, "expect_output": "framing violation"}, {"args": ["--bare-cube"], "expect_exit": 11, "expect_output": "asset-quality violation"}]},
   {"name": "shipping-crate", "script": "showcase/shipping-crate/shipping_crate.py", "falsifiers": [{"args": ["--float-skid"], "expect_exit": 16}, {"args": ["--crowd-bottles"], "expect_exit": 18}]},
   {"name": "stone-well", "script": "showcase/stone-well/stone_well.py", "falsifiers": [{"args": ["--stand-posts"], "expect_exit": 15, "expect_output": "--stand-posts is the designed fail"}]},
-  {"name": "wooden-barrel", "script": "showcase/wooden-barrel/wooden_barrel.py", "falsifiers": [{"args": ["--short-staves"], "expect_exit": 16}]},
+  {"name": "wooden-barrel", "script": "showcase/wooden-barrel/wooden_barrel.py", "falsifiers": [{"args": ["--loose-hoops"], "expect_exit": 17}, {"args": ["--thin-staves"], "expect_exit": 19}]},
   {"name": "campfire", "script": "showcase/campfire/campfire.py", "falsifiers": [{"args": ["--short-stones"], "expect_exit": 16}]},
   {"name": "market-stall", "script": "showcase/market-stall/market_stall.py", "falsifiers": [{"args": ["--short-feet"], "expect_exit": 16}]},
   {"name": "street-lantern", "script": "showcase/street-lantern/street_lantern.py", "falsifiers": [{"args": ["--float-brace"], "expect_exit": 17}]},

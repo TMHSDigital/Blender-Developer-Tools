@@ -59,6 +59,7 @@ OUTER_SIZE = (0.953, 0.581, 0.351)
 BBOX_TOL = 0.015
 LOD_TARGETS = (0.50, 0.22)
 LOD_BANDS = ((0.32, 0.62), (0.10, 0.35))
+HULL_ANGLE = 6.0
 COLLIDER_TRIS_MAX = 220
 BAKE_RES = 1024
 CAGE_EXTRUSION = 0.002
@@ -837,7 +838,7 @@ def hull_collider(me, names, name):
             ret = bmesh.ops.convex_hull(bm, input=vs)
             drop = {v for v in ret["geom_interior"] + ret["geom_unused"] if isinstance(v, bmesh.types.BMVert)}
             bmesh.ops.delete(bm, geom=[v for v in vs if v in drop], context="VERTS")
-        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(6.0), verts=list(bm.verts), edges=list(bm.edges))
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(HULL_ANGLE), verts=list(bm.verts), edges=list(bm.edges))
         bmesh.ops.triangulate(bm, faces=list(bm.faces))
         mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)

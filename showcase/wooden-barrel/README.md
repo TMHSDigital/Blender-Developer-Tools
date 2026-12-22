@@ -1,102 +1,70 @@
-# Wooden barrel
+# Wine barrel
 
-A showcase piece, not an example. Procedural wine-cask (20 staves with
-seeded width jitter, heads of four boards seated in a croze below a
-chime, iron hoops lofted on the stave faces, a bung) then the shipped pipeline: unique-cell
-UVs, Cycles high-to-low normal bake, LOD chain, convex collider, Unity
-glTF export.
+A showcase piece, not an example. A Bordeaux wine cask on its cradle, with a bung on top,
+a brass tap in the front head and an earthenware jug waiting under the spout.
 
-Hoops evaluate the same `host_outer_r` chord as the stave flats.
-`--round-band` is the falsifier: a circle of `radius_at(z)` instead of
-the chord, which is what made the old capped cylinder float off every
-face. Heads follow the inner stave polygon, not a circle, so they fill
-the croze instead of leaving triangular slots at every joint. Each head
-is that outline cut across into four boards with a 1.5 mm seam, so the
-seat is unchanged and the head no longer reads as a lid.
+Each stave is one bent board that follows the curve of the cask from end to end, and no two
+neighbours are the same width. The hoops are strips lapped and riveted over the staves, the heads
+are boards sprung into them, and the brand is drawn from Blender's own font into a mask image.
 
-It asserts **budget conformance** of the generated result. It does not
-witness an API contract. "It rendered without error" is not a check.
+It asserts **budget conformance** of the generated result. It does not witness an API
+contract.
 
-**Composes** skills `mesh-editing-and-bmesh`, `bake-high-to-low`,
-`depsgraph-and-evaluated-data`, `engine-export-presets`, and snippets
-`bake_normal_high_to_low.py`, `setup_bake_target_image.py`,
-`lod_chain.py` / `decimate_to_budget.py`, `convex_hull_collider.py`,
-`export_preset_unity.py` (helpers copied, not imported as a package).
+**Composes** skills `mesh-editing-and-bmesh`, `bake-high-to-low`, `depsgraph-and-evaluated-data`,
+`engine-export-presets`, and snippets `bake_normal_high_to_low.py`, `lod_chain.py`,
+`convex_hull_collider.py`, `export_preset_unity.py` (helpers copied, not imported as a package).
+
+## Real sizes
+
+- A 225 litre barrique is [93 to 95 cm long](https://www.decanter.com/learn/wine-barrels-464044/),
+  56 to 57 cm across the head and 67 to 70 cm at the bilge, with six or eight hoops
+  ([Canton Cooperage](https://cantoncooperage.com/grand-cru)).
+- The staves are 27 mm thick. The space between the heads is measured from the mesh in litres,
+  so length, curve and stave thickness have to be right together.
 
 ## Budgets
 
-Declared as named constants; every gate **recomputes** from the mesh,
-materials, UVs, evaluated LOD, collider, or export file.
+Every gate recomputes its number from the finished mesh, which carries each face's part
+number and grain direction. One measured value means 5.2.1 and 4.5.14 agree.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (5.2.1 / 4.5.14) |
 | --- | --- | --- |
-| Base triangles | 6000–8500 | 7312 / 7312 / 7312 |
-| LOD1 ratio | 0.32–0.62 of base | 0.5000 / 0.5000 / 0.5000 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2199 / 0.2199 / 0.2199 |
-| Materials | exactly 2 distinct; ≥400 wood, ≥200 metal faces | 2 slots; 2584 / 1440 |
-| UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (0.722, 0.714, 0.880) m ± 0.015 | (0.7220, 0.7142, 0.8800), zmin 0 |
-| Collider tris | ≤ 400 | 226 |
-| Export | written, size > 0 | 555344 / 555344 / 555340 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Triangles | 33000 to 36000 | 34388 |
+| LOD1, LOD2 | 0.32 to 0.62, 0.1 to 0.35 of the base | 0.5, 0.22 |
+| Outer size | (0.6734, 1.1044, 0.7707) m, within 0.006 | 0.6734, 1.1044, 0.7707 |
+| Materials | 6, each used | 7560, 6912, 1584, 1696, 200, 456 faces |
+| UVs | inside 0..1, no overlap | overlap 0.000000 |
+| Collider | at most 380 triangles | 344 |
+| Mesh hygiene | nothing loose, open, doubled or coplanar | all zero |
+| Ground | lowest point at 0, every foot within 1 mm | 3 feet |
+| Joints | every listed pair of parts meets | 285 pairs |
+| Balance | centre of mass at least 30 mm inside the feet | 0.287,0.038 m |
+| Grain | along the length of every long wooden part | 46 parts |
+| Edges | no square edge on wood | 0 |
+| Length | 0.930 to 0.955 m | 0.9518 |
+| Across the bilge | 0.670 to 0.700 m | 0.6742 |
+| Across the head | 0.560 to 0.575 m | 0.5660 |
+| Holds | 215 to 235 litres | 229.6371 |
 
-Base triangles rose from **4312 to 7216** in the quality pass: 12 identical
-staves with 5 mm daylight and circular hoops became 20 jittered staves,
-8-ring bulge, chord-seated hoops, polygonal croze heads, and a bung.
-Cutting each head into four boards added 96 more (7312).
+Bake pixels are stochastic, so that gate is `has_data` plus operator `FINISHED`. Decimate
+counts may differ between Blender versions, so the LOD gate is a band.
 
-DECIMATE COLLAPSE triangle counts are **not** identical across series —
-the gate is a ratio band, not an exact count. Bake pixels are
-stochastic; the gate is `has_data` plus operator `FINISHED`, not
-byte-identity. Stave-width jitter uses fixed seed 17. Export byte counts
-differ by 16 B on 5.2.1 (glTF serializer), not a gated axis.
+## Falsifiers
 
-### Hygiene
+Each breaks one budget. All were run on 5.2.1 and 4.5.14 and returned the same code on both.
 
-Recomputed from the generated mesh, not asserted about the script.
-
-| Axis | Declared | Measured (all three) |
+| Flag | What it breaks | Exit |
 | --- | --- | --- |
-| Non-manifold edges | 0 | 0 |
-| Loose verts / edges | 0 / 0 | 0 / 0 |
-| Doubles merged at 1e-5 | 0 | 0 |
-| Zero-area faces | 0 | 0 |
-| N-gons | 0 | 0 |
-| Coplanar disjoint face pairs | 0 | 0 |
-| Grounded: `zmin` | within 1e-4 of 0 | 0.0000 |
-| Named supports: 20 staves | each `zmin` ≤ 0.001 | 20, stave_z 0.00000 |
-| Body plan | 0.714 m dia × 0.880 m high ± 0.04 | 0.7142 × 0.8800 |
-
-### Joint fit and seat
-
-| Axis | Declared | Measured (all three) |
-| --- | --- | --- |
-| Head-croze rim BVH gap | ≤ 0.010 m | 0.00710 |
-| Head boards | 4 per head; every seam 0.0008–0.003 m | 4 + 4; 0.00150 |
-| Hoop bite (host r − inner hoop r) | 0.0012–0.008 m | 0.00300 |
-
-### Falsifiers
-
-Each violates one named budget. All seven were run on 4.5.11, 5.1.2 and
-5.2.1 and returned the same code on each.
-
-| Flag | Budget violated | Exit |
-| --- | --- | --- |
-| `--skip-decimate` | LOD1 ratio band | 9 |
-| `--stray-vert` | loose vertex count is 0 | 15 |
-| `--lift-z` | bounding box `zmin` is 0 | 16 |
-| `--short-staves` | named stave supports at Z=0 | 16 |
-| `--float-head` | head-croze gap | 17 |
-| `--round-band` | hoop bite band | 18 |
-| `--one-piece-head` | head boards: 4 per head | 17 |
-
-## Surface
-
-The staves were one flat tone and the hoops bright polished steel. Each
-stave and each head board now carries a seeded `PlankTone` and a
-`GrainDir` (its own long axis) as face attributes. `wood_material`
-stretches grain along that axis, so it runs up the curved staves and
-across the head boards. The hoops are dark rusted iron, the same recipe as
-`shipping-crate`. The temp `.glb` is removed once its size is measured.
+| `--skip-decimate` | LODs keep every triangle | 9 |
+| `--stray-vert` | a loose vertex | 15 |
+| `--lift-z` | the whole prop 5 cm off the ground | 16 |
+| `--float-beam` | one cradle beam 4 mm short | 16 |
+| `--loose-hoops` | hoops 3 mm too wide for the staves | 17 |
+| `--long-spout` | a spout that dips into the wine | 18 |
+| `--thin-staves` | staves 14 mm thick, so the cask holds too much | 19 |
+| `--bunch-beams` | both cradle beams behind the middle | 20 |
+| `--cross-grain` | one board's grain runs across it | 21 |
+| `--sharp-board` | one board without bevels | 22 |
 
 ## Run
 
@@ -105,41 +73,43 @@ blender --background --python wooden_barrel.py --
 blender --background --python wooden_barrel.py -- --skip-decimate
 blender --background --python wooden_barrel.py -- --stray-vert
 blender --background --python wooden_barrel.py -- --lift-z
-blender --background --python wooden_barrel.py -- --short-staves
-blender --background --python wooden_barrel.py -- --float-head
-blender --background --python wooden_barrel.py -- --round-band
-blender --background --python wooden_barrel.py -- --one-piece-head
-blender --background --python wooden_barrel.py -- --output barrel.png
+blender --background --python wooden_barrel.py -- --float-beam
+blender --background --python wooden_barrel.py -- --loose-hoops
+blender --background --python wooden_barrel.py -- --long-spout
+blender --background --python wooden_barrel.py -- --thin-staves
+blender --background --python wooden_barrel.py -- --bunch-beams
+blender --background --python wooden_barrel.py -- --cross-grain
+blender --background --python wooden_barrel.py -- --sharp-board
+blender --background --python wooden_barrel.py -- --output barrel.png --engine cycles
 ```
-
-Smoke passes no flags.
 
 ## Exit codes
 
-File-local. `9` is a valid check code. `10` is reserved for
-`gallery_framing.check_framing` on the `--output` path. `15`–`19` are the
-hygiene and joint-fit family.
+File-local.
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
 | 1 | Uncaught exception (FATAL wrapper) |
 | 2 | argparse / usage |
-| 3 | Mesh did not build / no UV layer |
-| 4 | Base triangle count outside range |
-| 5 | Material count ≠ 2 distinct slots, or a face-count floor missed |
+| 3 | Mesh did not build, or has no UVs |
+| 4 | Triangle count |
+| 5 | Materials |
 | 6 | UVs outside 0..1 |
-| 7 | UV AABB overlap above tolerance |
-| 8 | World AABB off declared outer size |
-| 9 | LOD ratio band (`--skip-decimate` lands here) |
+| 7 | UV overlap |
+| 8 | Outer size |
+| 9 | LOD ratio |
 | 10 | Framing gate (render path only) |
-| 11 | Collider triangle count above ceiling |
-| 12 | Bake did not finish or image has no data |
+| 11 | Collider triangles |
+| 12 | Normal bake |
 | 13 | Export file missing or empty |
 | 14 | `--output` produced no file |
-| 15 | Mesh hygiene: loose, non-manifold, zero-area, doubles, n-gons, z-fight |
-| 16 | Not grounded: bounding box `zmin` off 0, or a named stave floats |
-| 17 | Joint fit: head-croze gap (`--float-head`), or head boards and seams (`--one-piece-head`) |
-| 18 | Seat: hoop bite band (`--round-band`) |
-| 19 | Body diameter or height off the stated real-world size |
-| 20 | Gallery asset-quality violation (render path; the floors' 11 is remapped here) |
+| 15 | Mesh hygiene |
+| 16 | Off the ground |
+| 17 | A joint does not meet |
+| 18 | Parts run into each other |
+| 19 | A real-world size is off |
+| 20 | Not balanced on its feet |
+| 21 | Wood grain runs across a part |
+| 22 | An unbevelled wood edge |
+| 23 | Gallery asset-quality gate (render path only) |

@@ -136,7 +136,7 @@ ZFIGHT_PENDING = {
     "anvil": 952, "campfire": 50, "crate-stack": 265, "hand-pump": 46,
     "market-stall": 32, "park-bench": 12, "street-lantern": 74,
     "treasure-chest": 33, "watchtower": 25, "water-trough": 8, "wheelbarrow": 24,
-    "wooden-barrel": 996, "wooden-bucket": 1777,
+    "wooden-bucket": 1777,
 }
 
 
