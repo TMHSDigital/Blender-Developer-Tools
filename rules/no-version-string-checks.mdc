@@ -1,0 +1,55 @@
+---
+description: Flag `bpy.app.version_string` used in a comparison, slice, string method or number parse. It is display text ("4.5.14 LTS"), not semver, so string tests misorder versions and parsing it breaks on the suffix. Branch on the `bpy.app.version` tuple. See the porting-to-blender-5 skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# Branch on `bpy.app.version`, never on `version_string`
+
+`bpy.app.version_string` is for people: it carries a suffix such as `LTS`
+or `Alpha`, and string comparison orders `"10.0"` before `"5.2"`. The
+`bpy.app.version` tuple compares correctly with `>=` and is what every
+version branch in this pack uses.
+
+| | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `bpy.app.version` | `(4, 5, 14)` | `(5, 2, 1)` |
+| `bpy.app.version_string` | `'4.5.14 LTS'` | `'5.2.1 LTS'` |
+
+## What this rule flags
+
+`bpy.app.version_string`, or a name assigned from it, when it is:
+
+- compared (`==`, `<`, `>=`, `in`, ...)
+- sliced or indexed
+- given a method call (`.startswith`, `.split`, ...)
+- passed to `float`, `int`, `tuple`, `map` or a version parser
+
+Printing, logging or formatting it is fine.
+
+## Wrong
+
+```python
+import bpy
+
+if bpy.app.version_string >= "5.0":
+    engine = "BLENDER_EEVEE"
+major = float(bpy.app.version_string[:3])
+```
+
+## Right
+
+```python
+import bpy
+
+if bpy.app.version >= (5, 0, 0):
+    engine = "BLENDER_EEVEE"
+major = bpy.app.version[0]
+print("running on", bpy.app.version_string)
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.app.html#bpy.app.version

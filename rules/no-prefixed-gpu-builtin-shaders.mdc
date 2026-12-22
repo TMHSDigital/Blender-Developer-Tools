@@ -1,0 +1,47 @@
+---
+description: Flag `gpu.shader.from_builtin('3D_UNIFORM_COLOR')` and any other builtin shader name with a `2D_` or `3D_` prefix. Those names are rejected on 5.x (ValueError), so the draw handler dies; use the unprefixed name (`UNIFORM_COLOR`, `SMOOTH_COLOR`, `IMAGE`, ...). See the gpu-drawing-and-overlays skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# No `2D_` / `3D_` builtin shader names
+
+Blender 3.x had separate `2D_` and `3D_` variants of the builtin shaders.
+They were merged into one unprefixed set (`UNIFORM_COLOR`, `SMOOTH_COLOR`,
+`FLAT_COLOR`, `IMAGE`, `POLYLINE_UNIFORM_COLOR`, ...), and 5.x no longer
+accepts the old names.
+
+Measured on 5.2.1 LTS with `gpu.init()` under `--background` (4.5 LTS
+cannot create GPU shaders headless, so it was not measured here):
+
+| Call | 5.2.1 LTS |
+| --- | --- |
+| `gpu.shader.from_builtin('3D_UNIFORM_COLOR')` | `ValueError: expected a string in ('FLAT_COLOR', 'IMAGE', ...)` |
+| `gpu.shader.from_builtin('2D_UNIFORM_COLOR')` | `ValueError` |
+| `gpu.shader.from_builtin('UNIFORM_COLOR')` | a `GPUShader` |
+
+## What this rule flags
+
+- `from_builtin("2D_...")` or `from_builtin("3D_...")` with a literal name
+
+## Wrong
+
+```python
+import gpu
+
+shader = gpu.shader.from_builtin("3D_UNIFORM_COLOR")
+```
+
+## Right
+
+```python
+import gpu
+
+shader = gpu.shader.from_builtin("UNIFORM_COLOR")
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/gpu.shader.html#gpu.shader.from_builtin

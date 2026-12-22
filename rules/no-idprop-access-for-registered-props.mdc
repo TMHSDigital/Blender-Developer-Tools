@@ -1,0 +1,77 @@
+---
+description: Flag `scene["my_prop"]`, `.get("my_prop")` and `"my_prop" in x.keys()` for a property the same file registers with `bpy.props` on a `bpy.types` class. On 5.x a registered property is no longer an ID property, so the subscript raises KeyError and `keys()` / `get()` silently miss it. Use attribute access, `property_unset` and `is_property_set`. See the custom-properties skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# No ID-property access for registered `bpy.props` properties
+
+Up to 4.5 LTS a property registered with `bpy.props` stored its value as an
+ID property, so `scene["my_prop"]`, `scene.get("my_prop")` and
+`scene.keys()` all reached it. Blender 5.0 moved those values out of ID
+properties. Attribute access still works on every version; the dict-style
+forms do not.
+
+The `keys()` and `get()` forms are the dangerous ones: they do not raise,
+they just stop finding the value, so a "has it been set?" test quietly
+answers no on 5.x.
+
+Measured with `bpy.types.Scene.probe_count = bpy.props.IntProperty()` and
+`scene.probe_count = 3`:
+
+| Expression | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `"probe_count" in scene.keys()` | `True` | `False` |
+| `scene["probe_count"]` | `3` | `KeyError` |
+| `scene.get("probe_count")` | `3` | `None` |
+| `scene.is_property_set("probe_count")` | `True` | `True` |
+| `scene.probe_count` | `3` | `3` |
+
+## What this rule flags
+
+For a name the same file registers as `bpy.types.<Class>.<name> =
+bpy.props.<X>Property(...)` (or through `setattr(bpy.types.<Class>,
+"<name>", ...)`):
+
+- `x["<name>"]`, read, write or `del`
+- `x.get("<name>")` and `x.pop("<name>")`
+- `"<name>" in x.keys()` and `not in`
+
+Code under a `bpy.app.version` branch is left alone. A property registered
+in one module and read in another is not seen; grep for it (the triage
+step of the skill `porting-to-blender-5`).
+
+## Wrong
+
+```python
+import bpy
+
+bpy.types.Scene.export_count = bpy.props.IntProperty(default=0)
+
+scene = bpy.context.scene
+if "export_count" in scene.keys():
+    print(scene["export_count"])
+```
+
+On 5.x the test is `False` even after `scene.export_count = 3`, and
+`scene["export_count"]` raises `KeyError`.
+
+## Right
+
+```python
+import bpy
+
+bpy.types.Scene.export_count = bpy.props.IntProperty(default=0)
+
+scene = bpy.context.scene
+if scene.is_property_set("export_count"):
+    print(scene.export_count)
+scene.property_unset("export_count")  # back to the default
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.types.bpy_struct.html
+- https://docs.blender.org/api/4.5/bpy.types.bpy_struct.html

@@ -1,0 +1,65 @@
+---
+description: Flag `==` / `!=` on the `.name` of an object or mesh that came from `evaluated_get`, `to_mesh` or `new_from_object`. On 5.2 the evaluated mesh keeps the original's name, so a name test can no longer tell evaluated from original data, and it fails silently. Track where the mesh came from instead. See the depsgraph-and-evaluated-data skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# Do not tell evaluated meshes apart by name
+
+On 4.5 LTS the evaluated copy of a modified mesh had its own generic name,
+so some code used `ev.data.name != obj.data.name` to mean "this is the
+evaluated mesh" or "modifiers changed it". On 5.2 the evaluated mesh keeps
+the original's name. The two are still different datablocks; only the name
+test stopped working, and it does so without an error.
+
+Measured on a cube with a Subdivision Surface modifier,
+`ev = obj.evaluated_get(depsgraph)`:
+
+| Expression | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `ev.data.name == obj.data.name` | `False` | `True` |
+| `ev.data == obj.data` | `False` | `False` |
+| `len(ev.data.vertices)` vs `len(obj.data.vertices)` | `26` vs `8` | `26` vs `8` |
+
+## What this rule flags
+
+- `==` or `!=` where one side is `<x>.name` and `<x>` comes from a call to
+  `evaluated_get`, `to_mesh` or `new_from_object`, directly or through a
+  name assigned from one (`ev = obj.evaluated_get(dg)`, `me = ev.data`)
+
+## Wrong
+
+```python
+import bpy
+
+obj = bpy.context.object
+depsgraph = bpy.context.evaluated_depsgraph_get()
+ev = obj.evaluated_get(depsgraph)
+if ev.data.name != obj.data.name:
+    print("modifiers produced new geometry")
+```
+
+On 5.2 the names match, so this never prints.
+
+## Right
+
+```python
+import bpy
+
+obj = bpy.context.object
+depsgraph = bpy.context.evaluated_depsgraph_get()
+ev = obj.evaluated_get(depsgraph)
+has_stack = any(m.show_viewport for m in obj.modifiers)
+if has_stack:
+    print("evaluated:", len(ev.data.vertices), "original:", len(obj.data.vertices))
+```
+
+Decide from what you know about the object (its modifiers, where the mesh
+came from), not from the evaluated datablock's name.
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.types.Depsgraph.html
+- https://docs.blender.org/api/current/bpy.types.Object.html#bpy.types.Object.evaluated_get

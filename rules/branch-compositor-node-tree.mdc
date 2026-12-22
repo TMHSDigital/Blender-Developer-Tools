@@ -1,0 +1,56 @@
+---
+description: Flag `scene.node_tree` (the compositor's tree) outside a version branch. It is gone in 5.x (AttributeError); 5.x composites through a node group in `scene.compositing_node_group`, which 4.5 LTS does not have. See the compositor-nodes skill.
+alwaysApply: false
+globs:
+  - "**/*.py"
+standards-version: 1.10.0
+---
+
+# Branch the compositor tree on the version
+
+Up to 4.5 LTS the compositor lived in `scene.node_tree`, created by
+`scene.use_nodes = True`. Blender 5.0 removed it: the compositor is a
+compositing node group assigned to `scene.compositing_node_group`. Each
+attribute exists on one side only, so compositor code needs a branch.
+
+| Attribute | 4.5.14 LTS | 5.2.1 LTS |
+| --- | --- | --- |
+| `scene.node_tree` | present (`None` until compositing is on) | `AttributeError` |
+| `scene.compositing_node_group` | `AttributeError` | present |
+
+## What this rule flags
+
+- `.node_tree` on a scene (`scene`, `bpy.context.scene`, `bpy.data.scenes[...]`,
+  or a name assigned from one) outside a `bpy.app.version` branch
+
+Material, world, light and node group `.node_tree` are not flagged. A file
+that probes for either name with `hasattr` is choosing on purpose.
+
+## Wrong
+
+```python
+import bpy
+
+scene = bpy.context.scene
+scene.use_nodes = True
+tree = scene.node_tree
+```
+
+## Right
+
+```python
+import bpy
+
+scene = bpy.context.scene
+if bpy.app.version >= (5, 0, 0):
+    tree = bpy.data.node_groups.new("Compositing", "CompositorNodeTree")
+    scene.compositing_node_group = tree
+else:
+    scene.use_nodes = True
+    tree = scene.node_tree
+```
+
+## Reference
+
+- https://docs.blender.org/api/current/bpy.types.Scene.html#bpy.types.Scene.compositing_node_group
+- https://docs.blender.org/api/4.5/bpy.types.Scene.html#bpy.types.Scene.node_tree

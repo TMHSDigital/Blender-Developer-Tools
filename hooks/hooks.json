@@ -1,0 +1,17 @@
+{
+  "description": "Lint Blender Python with tools/bpy_lint.py after each Write or Edit; findings return as non-blocking context. Set BDT_LINT_HOOK=0 to turn it off.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for py in python3 python py; do if command -v \"$py\" >/dev/null 2>&1 && \"$py\" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then exec \"$py\" \"${CLAUDE_PLUGIN_ROOT}/tools/bpy_lint_hook.py\"; fi; done; exit 0",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
