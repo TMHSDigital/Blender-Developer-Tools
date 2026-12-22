@@ -34,16 +34,14 @@ thinner at every corner, down to half at a 120° bend, and nothing errors. `--no
 leaves the flag off on the shell that the check expects to be even, and check 4 fails
 with the measured thickness.
 
-The still shows both shells in teal glaze side by side on a walnut plinth, viewed nearly
-end-on. The cut section, Solidify's rim, is drawn in selection-orange enamel through
-`material_offset_rim`, so the band's width is the shell's thickness. On the left, with
-`use_even_offset = False`, the band pinches at every fold, and to half at the sharp V. A
-red line on that cut face traces where a *t*-thick shell's inner face would run: it is
-the even shell's own evaluated copy positions, placed through the plain shell's
-transform, so the gap between the orange band and the red line is the thickness lost at
-each fold, drawn at true size. On the right, with `use_even_offset = True`, the band stays
-one width all the way round. Engraved brass plaques name each setting, and brass dowels
-hold the raised folds off the plinth.
+The still shows the two shells as desk racks folded from birch plywood. The nine plies
+on each cut edge are strips laid at even steps between the shell's own evaluated
+surfaces, so they show the thickness directly. On the left, with
+`use_even_offset = False`, they squeeze together at every fold, to half at the sharp V.
+The red line marks where a *t*-thick sheet's lower face would run: it is the even shell's
+evaluated copies, moved to the left rack. On the right, with `use_even_offset = True`,
+the plies stay evenly spaced all the way along. The board, feet, post and pencils are
+render-only.
 
 ## Run
 

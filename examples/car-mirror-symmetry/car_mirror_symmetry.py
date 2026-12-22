@@ -23,7 +23,7 @@ check. Pass --output to also render a still:
     blender --background --python car_mirror_symmetry.py -- --output c.png  # + render
 """
 import bpy, bmesh, sys, os, math, argparse
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 # --- closed-form construction parameters -----------------------------------
@@ -309,10 +309,10 @@ def build_car():
             for f in faces + caps:
                 f.normal_flip()
         # caps must point away from the body (front -Y, rear +Y)
-        if _newell([v.co for v in bv[0]])[1] > 0:
-            caps[0].normal_flip()
-        if _newell([v.co for v in bv[-1]])[1] < 0:
-            caps[1].normal_flip()
+        for cap, out in zip(caps, (-1.0, 1.0)):
+            cap.normal_update()              # the flip above may have turned it already
+            if cap.normal.y * out < 0:
+                cap.normal_flip()
         bm.to_mesh(me)
         bm.faces.ensure_lookup_table()
         bvh = BVHTree.FromBMesh(bm)  # seats the separate parts on the skin
@@ -383,7 +383,7 @@ def build_car():
     # -- lamps, grille, door mirror: pods seated on the skin, origins on plane
     hx, hz = 0.485, 0.635
     mirrored.append(pod(
-        "Headlamp", (hx, skin_y(hx, hz) + 0.042, hz), (0.16, -1.0, 0.05), 0.112, 0.112,
+        "Headlamp", (hx, skin_y(hx, hz) + 0.042, hz), (0.16, -1.0, 0.05), 0.098, 0.098,
         [(1.04, -0.14), (1.0, 0.040), (0.97, 0.062), (0.88, 0.066), (0.84, 0.054), (0.60, 0.080), (0.28, 0.092)],
         [M("Paint"), M("Chrome"), M("Chrome"), M("Chrome"), M("Headlamp"), M("Headlamp")], M("Headlamp"), expo=2.0))
     ix, iz = 0.50, 0.475
@@ -566,8 +566,13 @@ def check(objs, no_mirror=False):
         finally:
             ev.to_mesh_clear()
         bad = sum(1 for e in bm.edges if len(e.link_faces) != 2)
+        turned = sum(1 for e in bm.edges if not e.is_contiguous)
     finally:
         bm.free()
+    if turned and not bad:
+        print(f"ERROR: {turned} edge(s) join faces wound opposite ways: part of "
+              f"the shell faces inward", file=sys.stderr)
+        return 19
     if bad:
         print(f"ERROR: {bad} non-manifold edge(s) in the evaluated shell",
               file=sys.stderr)
@@ -684,6 +689,49 @@ def _panel_seams(mat):
     nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
 
 
+def _glass(mat):
+    """Window glass you see through: a tinted Transparent under a Fresnel
+    gloss. Refraction is left out on purpose. The pane is a single skin of a
+    closed body, so a refracting BSDF would treat the whole cabin as glass."""
+    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
+        mat.use_nodes = True
+    nt = mat.node_tree
+    out = nt.nodes["Material Output"]
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    clear.inputs["Color"].default_value = (0.66, 0.76, 0.74, 1.0)
+    gloss = nt.nodes.new("ShaderNodeBsdfGlossy")
+    gloss.inputs["Color"].default_value = (0.92, 0.96, 1.0, 1.0)
+    gloss.inputs["Roughness"].default_value = 0.03
+    fresnel = nt.nodes.new("ShaderNodeFresnel")
+    fresnel.inputs["IOR"].default_value = 1.52
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    front = nt.nodes.new("ShaderNodeMath")       # no gloss on the pane's inner side
+    front.operation = "SUBTRACT"
+    front.use_clamp = True
+    nt.links.new(fresnel.outputs[0], front.inputs[0])
+    nt.links.new(geo.outputs["Backfacing"], front.inputs[1])
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(front.outputs[0], mix.inputs[0])
+    nt.links.new(clear.outputs[0], mix.inputs[1])
+    nt.links.new(gloss.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+
+
+def _headlining(mat, color):
+    """The body is one skin, so its inner side is what shows through the
+    glass: give back faces the colour of a lining instead of the enamel."""
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    lining = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    lining.inputs["Color"].default_value = (*color, 1.0)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(geo.outputs["Backfacing"], mix.inputs[0])
+    nt.links.new(bsdf.outputs[0], mix.inputs[1])
+    nt.links.new(lining.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+
+
 def _finish_materials():
     def principled(name):
         m = bpy.data.materials[name]
@@ -710,24 +758,7 @@ def _finish_materials():
     amber = principled("Amber")
     amber.inputs["Base Color"].default_value = (0.80, 0.24, 0.01, 1.0)
     amber.inputs["Roughness"].default_value = 0.12
-    g = principled("Glass")
-    # opaque dark dielectric, glossy (metallic glass mirrors the key across
-    # the whole windshield as a hot slab). On a near-black stage there is
-    # little to reflect, so a facing-ratio ramp lifts the glass toward steel
-    # blue at grazing angles: tinted glass that reads as glass, not as paint.
-    nt = bpy.data.materials["Glass"].node_tree
-    lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.35
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.010, 0.014, 0.020, 1.0)
-    ramp.color_ramp.elements[1].position = 0.9
-    ramp.color_ramp.elements[1].color = (0.11, 0.15, 0.21, 1.0)
-    nt.links.new(lw.outputs["Facing"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], g.inputs["Base Color"])
-    g.inputs["Metallic"].default_value = 0.0
-    g.inputs["Roughness"].default_value = 0.05
-    g.inputs["Coat Weight"].default_value = 1.0
-    g.inputs["Coat Roughness"].default_value = 0.02
+    _glass(bpy.data.materials["Glass"])
     t = principled("Trim")
     t.inputs["Base Color"].default_value = (0.022, 0.023, 0.027, 1.0)
     t.inputs["Roughness"].default_value = 0.55
@@ -800,6 +831,8 @@ def _finish_materials():
     hb.inputs["Distance"].default_value = 0.004
     hn.links.new(ribs.outputs["Color"], hb.inputs["Height"])
     hn.links.new(hb.outputs["Normal"], head.inputs["Normal"])
+    _headlining(bpy.data.materials["RoofPaint"], (0.50, 0.45, 0.35))
+    _headlining(bpy.data.materials["Paint"], (0.10, 0.045, 0.025))
     tail = principled("Taillamp")
     tail.inputs["Base Color"].default_value = (0.35, 0.01, 0.012, 1.0)
     tail.inputs["Roughness"].default_value = 0.12
@@ -872,6 +905,153 @@ def _subdivide_body(body):
     sub.use_creases = True
 
 
+def _solid(name, mat, build):
+    """One render-only object from a function that fills a bmesh."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    try:
+        build(bm)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        for f in bm.faces:
+            f.smooth = True
+        bm.to_mesh(me)
+    finally:
+        bm.free()
+    me.set_sharp_from_angle(angle=math.radians(40))
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _tube(name, mat, loops, radius, closed):
+    """Round section swept along world-space polylines."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", radius, 3
+    for pts in loops:
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts) - 1)
+        sp.points.foreach_set("co", [c for p in pts for c in (*p, 1.0)])
+        sp.use_cyclic_u = closed
+        sp.use_smooth = True
+    cu.materials.append(mat)
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _glass_borders(body):
+    """Closed world-space loops around every pane, read off the evaluated body
+    (after Mirror and Subdivision): the edges with glass on exactly one side."""
+    ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ev.to_mesh()
+    try:
+        glass = MATERIALS.index("Glass")
+        sides = {}
+        for p in me.polygons:
+            for k in p.edge_keys:
+                sides.setdefault(k, []).append(p.material_index == glass)
+        nxt = {}
+        for (a, b), flags in sides.items():
+            if len(flags) == 2 and flags[0] != flags[1]:
+                nxt.setdefault(a, []).append(b)
+                nxt.setdefault(b, []).append(a)
+        co = {i: me.vertices[i].co + me.vertices[i].normal * 0.001 for i in nxt}
+    finally:
+        ev.to_mesh_clear()
+    loops, seen = [], set()
+    for start in nxt:
+        if start in seen:
+            continue
+        loop, cur = [], start
+        while cur is not None and cur not in seen:
+            seen.add(cur)
+            loop.append(co[cur])
+            cur = next((q for q in nxt[cur] if q not in seen), None)
+        if len(loop) > 3:
+            loops.append(loop)
+    return loops
+
+
+def _interior(scene):
+    """Seats, dashboard and steering wheel: what clear glass has to show."""
+    def mat(name, color, rough):
+        m = bpy.data.materials.new(name)
+        if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
+            m.use_nodes = True
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (*color, 1.0)
+        b.inputs["Roughness"].default_value = rough
+        return m
+    vinyl = mat("SeatVinyl", (0.42, 0.115, 0.045), 0.46)
+    dash = mat("DashEnamel", (0.035, 0.215, 0.235), 0.3)
+    ivory = mat("WheelIvory", (0.72, 0.66, 0.52), 0.3)
+
+    def cushion(bm, c, size, tilt, r):
+        """A rounded box with stitched flutes pressed into its front."""
+        rot = Matrix.Rotation(math.radians(tilt), 4, "X")
+        res = bmesh.ops.create_cube(bm, size=1.0)
+        for v in res["verts"]:
+            v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+        out = bmesh.ops.bevel(bm, geom=list({e for v in res["verts"] for e in v.link_edges}), offset=r,
+                              segments=4, profile=0.6, affect="EDGES", clamp_overlap=True)
+        vs = {v for f in out["faces"] for v in f.verts}
+        for v in vs:
+            v.co = Vector(c) + rot @ v.co
+
+    def seats(bm):
+        for x in (-0.33, 0.33):                                 # front pair, car faces -Y
+            cushion(bm, (x, -0.02, 0.50), (0.46, 0.46, 0.13), 6, 0.045)
+            for k in range(5):                                  # fluted backrest
+                cushion(bm, (x - 0.176 + k * 0.088, 0.235, 0.80), (0.092, 0.11, 0.56), -12, 0.036)
+        cushion(bm, (0, 0.62, 0.52), (1.06, 0.42, 0.14), 6, 0.05)
+        for k in range(10):
+            cushion(bm, (-0.441 + k * 0.098, 0.90, 0.80), (0.102, 0.12, 0.50), -16, 0.038)
+
+    def dashboard(bm):
+        cushion(bm, (0, -0.50, 0.80), (1.16, 0.20, 0.13), 0, 0.045)
+
+    hub = Vector((0.33, -0.27, 0.86))                           # left-hand drive: +X when facing -Y
+    axis = Vector((0, 0.80, 0.60)).normalized()
+    q = axis.to_track_quat("Z", "Y")
+    ring = [hub + q @ Vector((0.185 * math.cos(a), 0.185 * math.sin(a), 0)) for a in
+            (math.tau * i / 48 for i in range(48))]
+    spokes = [[hub - axis * 0.03, hub + q @ Vector((0.185 * math.cos(a), 0.185 * math.sin(a), 0))]
+              for a in (math.radians(d) for d in (0, 180, 270))]
+    return [_solid("Seats", vinyl, seats), _solid("Dashboard", dash, dashboard),
+            _tube("SteeringRim", ivory, [ring], 0.011, True),
+            _tube("SteeringSpokes", bpy.data.materials["Chrome"], spokes, 0.006, False),
+            _tube("SteeringColumn", bpy.data.materials["Trim"], [[hub, hub - axis * 0.32]], 0.022, False)]
+
+
+def _brightwork(body):
+    """Window seals, wipers and a blank number plate, seated on the skin."""
+    rubber, chrome = bpy.data.materials["Trim"], bpy.data.materials["Chrome"]
+    loops = _glass_borders(body)
+    out = [_tube("WindowSeals", rubber, loops, 0.0095, True)]
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    def on_glass(x, y):
+        hit, loc, nrm, _i = body.ray_cast(Vector((x, y, 3.0)), Vector((0, 0, -1)), depsgraph=dg)
+        return loc + nrm * 0.012
+
+    arms, blades = [], []
+    for x in (-0.26, 0.20):                                     # parked wipers, both sweeping the same way
+        pivot, tip = on_glass(x, -0.625), on_glass(x + 0.17, -0.545)
+        arms.append([pivot, pivot.lerp(tip, 0.5) + Vector((0, 0, 0.008)), tip])
+        blades.append([on_glass(x + 0.02, -0.572), on_glass(x + 0.17, -0.545), on_glass(x + 0.32, -0.520)])
+    out += [_tube("WiperArms", chrome, arms, 0.005, False), _tube("WiperBlades", rubber, blades, 0.006, False)]
+
+    def plate(bm):
+        hit = body.ray_cast(Vector((0.0, -5.0, 0.30)), Vector((0, 1, 0)), depsgraph=dg)[1]
+        res = bmesh.ops.create_cube(bm, size=1.0)
+        for v in res["verts"]:
+            v.co = Vector((v.co.x * 0.40, hit.y - 0.030 + v.co.y * 0.010, 0.292 + v.co.z * 0.088))
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.004, segments=2, affect="EDGES")
+    out.append(_solid("NumberPlate", bpy.data.materials["Whitewall"], plate))
+    return out
+
+
 def render_still(objs, path, engine):
     # Shared Layer 1 gates (render path only) — see gallery_framing.py
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
@@ -889,6 +1069,8 @@ def render_still(objs, path, engine):
     _subdivide_body(body)
     for ob in parts[1:]:
         _shade_smooth(ob, 40.0)
+    bpy.context.view_layer.update()
+    trim = _brightwork(body) + _interior(scene)
 
     floor_me = bpy.data.meshes.new("Floor")
     bm = bmesh.new()
@@ -941,7 +1123,7 @@ def render_still(objs, path, engine):
     # (steep, so the light's own plane meets the floor behind the back wall:
     # a shallow area light prints a hard terminator line across the floor)
     light("Rim", (2.5, 3.0, 4.5), 220.0, 7.0, (0.62, 0.78, 1.0), at=(0.0, 0.3, 0.8))
-    light("Strip", (-1.6, -0.3, 4.6), 110.0, 2.2, (1.0, 0.98, 0.95),
+    light("Strip", (-1.6, -0.3, 4.6), 80.0, 2.2, (1.0, 0.98, 0.95),
           at=(-0.6, -0.3, 0.0), size_y=6.0)
     light("Wedge", (2.5, 5.5, 4.0), 520.0, 6.0, (1.0, 0.72, 0.45), (-68, 0, 190))
 
@@ -965,7 +1147,7 @@ def render_still(objs, path, engine):
     gallery_framing.configure_still(scene, path, engine, cycles_samples=64, eevee_samples=64)
     bpy.context.view_layer.update()
 
-    if gallery_framing.check_framing(scene, cam, hero=parts, elements=parts,
+    if gallery_framing.check_framing(scene, cam, hero=parts, elements=parts + trim,
                                      stage=[floor, wall]):
         return gallery_framing.EXIT_FRAMING
     if gallery_asset_quality.check_asset_quality(scene, cam, hero=parts,

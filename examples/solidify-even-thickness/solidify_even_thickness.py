@@ -37,7 +37,7 @@ check. Pass --output to also render a still:
     blender --background --python solidify_even_thickness.py -- --output s.png  # + render
 """
 import bpy, bmesh, sys, os, math, argparse
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 # Shared Layer 1 framing measurement (render path only) — see gallery_framing.py
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
@@ -185,324 +185,330 @@ def check(even_obj, plain_obj):
 
 
 # ---------------------------------------------------------------------------
-# Render staging only (runs after the check; never part of it)
+# Render staging only (runs after the check; never part of it): the two shells
+# as desk racks folded from plywood. The plies on each cut edge are strips laid
+# between the shell's two evaluated surfaces, so they crowd where it is thin.
 # ---------------------------------------------------------------------------
-
-def principled(name, base, rough, metal=0.0, noise=None, coat=0.0, emit=None):
+def principled(name, color, metallic, roughness):
     mat = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         mat.use_nodes = True
-    nt = mat.node_tree
-    b = nt.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*base, 1.0)
-    b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = metal
-    if coat:
-        b.inputs["Coat Weight"].default_value = coat
-    if emit:
-        b.inputs["Emission Color"].default_value = (*emit[0], 1.0)
-        b.inputs["Emission Strength"].default_value = emit[1]
-    if noise:
-        tex = nt.nodes.new("ShaderNodeTexNoise")
-        tex.inputs["Scale"].default_value = noise
-        tex.inputs["Detail"].default_value = 8.0
-        mr = nt.nodes.new("ShaderNodeMapRange")
-        mr.inputs["To Min"].default_value = max(rough - 0.08, 0.0)
-        mr.inputs["To Max"].default_value = rough + 0.14
-        nt.links.new(tex.outputs["Fac"], mr.inputs["Value"])
-        nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
     return mat
 
 
-def glaze(name, dark, light):
-    """Glazed ceramic: colour pooling between two tones on low-frequency noise,
-    a clear coat, and a faint roughness ripple so highlights break up."""
-    mat = bpy.data.materials.new(name)
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        mat.use_nodes = True
-    nt = mat.node_tree
-    b = nt.nodes["Principled BSDF"]
-    b.inputs["Roughness"].default_value = 0.22
-    b.inputs["Coat Weight"].default_value = 0.8
-    b.inputs["Coat Roughness"].default_value = 0.06
-    tex = nt.nodes.new("ShaderNodeTexNoise")
-    tex.inputs["Scale"].default_value = 3.5
-    tex.inputs["Detail"].default_value = 4.0
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.35
-    ramp.color_ramp.elements[0].color = (*dark, 1.0)
-    ramp.color_ramp.elements[1].position = 0.7
-    ramp.color_ramp.elements[1].color = (*light, 1.0)
-    nt.links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    return mat
-
-
-def walnut_mat(name):
-    """Oiled walnut: banded grain from a distorted wave texture along X,
-    two-tone ramp, satin roughness (not a mirror)."""
-    mat = bpy.data.materials.new(name)
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        mat.use_nodes = True
-    nt = mat.node_tree
-    b = nt.nodes["Principled BSDF"]
-    b.inputs["Coat Weight"].default_value = 0.15
-    b.inputs["Coat Roughness"].default_value = 0.3
-    # Object-space coordinates turned 45 degrees about X, so the bands vary
-    # across both the top and the front face while running along X (the
-    # plinth's length), the way long-grain stock looks.
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    mapping = nt.nodes.new("ShaderNodeMapping")
-    mapping.inputs["Rotation"].default_value = (math.radians(45.0), 0.0, 0.0)
-    mapping.inputs["Scale"].default_value = (0.35, 1.0, 1.0)
-    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
-    wave = nt.nodes.new("ShaderNodeTexWave")
-    wave.wave_type = 'BANDS'
-    wave.bands_direction = 'Y'
-    wave.inputs["Scale"].default_value = 7.0
-    wave.inputs["Distortion"].default_value = 3.5
-    wave.inputs["Detail"].default_value = 4.0
-    wave.inputs["Detail Scale"].default_value = 2.0
-    nt.links.new(mapping.outputs["Vector"], wave.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.045, 0.019, 0.009, 1.0)
-    ramp.color_ramp.elements[1].color = (0.15, 0.072, 0.034, 1.0)
-    nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["To Min"].default_value = 0.42
-    mr.inputs["To Max"].default_value = 0.58
-    nt.links.new(wave.outputs["Fac"], mr.inputs["Value"])
-    nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
-    return mat
-
-
-def bar_mesh(name, a, b, half_w, half_d, normal):
-    """A slim box from point a to point b, half_w wide across the bar in the
-    plane, half_d thick along *normal*."""
-    axis = (b - a)
-    side = axis.cross(normal).normalized() * half_w
-    nrm = normal.normalized() * half_d
-    me = bpy.data.meshes.new(name)
-    bm = bmesh.new()
-    try:
-        vs = [bm.verts.new(p + s * side + d * nrm)
-              for p in (a, b) for s in (-1, 1) for d in (-1, 1)]
-        for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
-            bm.faces.new([vs[i] for i in f])
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        bm.to_mesh(me)
-    finally:
-        bm.free()
-    return me
-
-
-def box_mesh(name, lo, hi):
-    me = bpy.data.meshes.new(name)
-    bm = bmesh.new()
-    try:
-        res = bmesh.ops.create_cube(bm, size=1.0)
-        for vert in res["verts"]:
-            vert.co = Vector(tuple(lo[k] + (vert.co[k] + 0.5) * (hi[k] - lo[k]) for k in range(3)))
-        bm.to_mesh(me)
-    finally:
-        bm.free()
-    return me
-
-
-def render_still(even_obj, plain_obj, path, engine):
-    scene = bpy.context.scene
-
-    # Sheet faces in a deep teal glaze, the cut section (Solidify's rim) in
-    # selection-orange enamel via material_offset_rim, so the end of each
-    # shell reads as a bright band whose width is the thickness.
-    sheet = glaze("TealGlaze", (0.025, 0.16, 0.19), (0.05, 0.25, 0.28))
-    section = principled("CutSection", (1.0, 0.40, 0.03), 0.3, coat=0.5,
-                         emit=((1.0, 0.42, 0.05), 0.35))
-    for obj in (even_obj, plain_obj):
-        obj.data.materials.append(sheet)
-        obj.data.materials.append(section)
-        mod = obj.modifiers[0]
-        mod.use_rim = True
-        mod.material_offset_rim = 1
-
-    # Stand each shell on the plinth: lowest evaluated point at the plinth top
-    plinth_top = 0.30
-    plain_obj.location = (-SHELL_GAP, 0.0, 0.0)
-    bpy.context.view_layer.update()
-    even_local = evaluated_local_coords(even_obj)
-    for obj in (even_obj, plain_obj):
-        lo = min((obj.matrix_world @ c).z for c in evaluated_local_coords(obj))
-        if obj is plain_obj:
-            # the red nominal-thickness line drawn on this shell reaches the
-            # even shell's deeper copies; keep it above the plinth too
-            lo = min(lo, min((obj.matrix_world @ c).z for c in even_local))
-        obj.location.z += plinth_top - lo
-    bpy.context.view_layer.update()
-
-    walnut = walnut_mat("Walnut")
-    brass = principled("Brass", (0.86, 0.62, 0.27), 0.2, metal=1.0, noise=60.0)
-    ink = principled("Engraving", (0.012, 0.010, 0.008), 0.7)
-    deficit = principled("Deficit", (0.85, 0.04, 0.05), 0.3, coat=0.5,
-                         emit=((0.95, 0.05, 0.05), 0.5))
-    parts = []
-    pts = profile_points()
-
-    # Brass display dowels under each free end and raised valley, so each
-    # shell stands on the plinth instead of floating off its lowest fold.
-    for obj in (even_obj, plain_obj):
-        n = len(obj.data.vertices)
-        got = evaluated_local_coords(obj)
-        mw = obj.matrix_world
-        for k in range(len(pts)):
-            lows = []
-            for i in range(k, n, len(pts)):
-                a, b = mw @ obj.data.vertices[i].co, mw @ got[n + i]
-                lows.append(a if a.z < b.z else b)
-            under = min(lows, key=lambda v: v.z)
-            prev = pts[k - 1].z if k > 0 else 1e9
-            nxt = pts[k + 1].z if k + 1 < len(pts) else 1e9
-            if not (pts[k].z <= prev and pts[k].z <= nxt) or under.z - plinth_top < 0.03:
-                continue
-            for y in (-DEPTH * 0.3, DEPTH * 0.3):
-                rod = bpy.data.meshes.new("Dowel")
-                bm = bmesh.new()
-                try:
-                    h = under.z - plinth_top
-                    res = bmesh.ops.create_cone(bm, cap_ends=True, segments=16,
-                                                radius1=0.03, radius2=0.03, depth=h)
-                    for vert in res["verts"]:
-                        vert.co += Vector((under.x, y, plinth_top + h / 2))
-                    bm.to_mesh(rod)
-                finally:
-                    bm.free()
-                rod.polygons.foreach_set("use_smooth", [True] * len(rod.polygons))
-                rod.materials.append(brass)
-                ob = bpy.data.objects.new("Dowel", rod)
-                scene.collection.objects.link(ob)
-                parts.append(ob)
-    span = max(p.x for p in pts) - min(p.x for p in pts)
-    plinth = bpy.data.objects.new("Plinth", box_mesh(
-        "Plinth", (-SHELL_GAP - 0.35, -DEPTH / 2 - 0.35, 0.0), (span + 0.35, DEPTH / 2 + 0.35, plinth_top)))
-    plinth.data.materials.append(walnut)
-    scene.collection.objects.link(plinth)
-    bev = plinth.modifiers.new("Chamfer", 'BEVEL')
-    bev.width = 0.035
-    bev.segments = 3
-    parts.append(plinth)
-
-    # On the plain shell's cut face, a red line traces where a t-thick shell's
-    # inner face would run: the even shell's own evaluated front-row copies,
-    # placed through the plain shell's transform (both shells share one local
-    # profile). Where the orange band stops short of the red line, that gap
-    # is the thickness use_even_offset = False loses at each fold.
-    n = len(even_obj.data.vertices)
-    target = evaluated_local_coords(even_obj)[n:n + len(pts)]
-    lift = Vector((0.0, -0.02, 0.0))
-    line = [plain_obj.matrix_world @ c + lift for c in target]
-    for a, b in zip(line, line[1:]):
-        ob = bpy.data.objects.new("NominalLine", bar_mesh("NominalLine", a, b, 0.012, 0.008, Y_AXIS))
-        ob.data.materials.append(deficit)
+def studio(scene, wall_y=9.0):
+    """The gallery's dark floor and wall (docs/VISUAL-STYLE.md)."""
+    me = bpy.data.meshes.new("Studio")
+    s = 40.0
+    me.from_pydata([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)])
+    me.materials.append(principled("Studio", (0.03, 0.032, 0.037), 0.0, 0.7))
+    floor = bpy.data.objects.new("Floor", me)
+    wall = bpy.data.objects.new("Wall", me)
+    wall.location = (0.0, wall_y, 0.0)
+    wall.rotation_euler = (math.pi / 2, 0.0, 0.0)
+    for ob in (floor, wall):
         scene.collection.objects.link(ob)
-        parts.append(ob)
-
-    # Brass plaques on the plinth's front edge naming each shell's setting
-    front = -DEPTH / 2 - 0.35
-    for obj, label in ((plain_obj, "use_even_offset = False"), (even_obj, "use_even_offset = True")):
-        cx = obj.location.x + span / 2
-        plate = bpy.data.objects.new("Plaque", box_mesh(
-            "Plaque", (cx - 1.05, front - 0.016, 0.035), (cx + 1.05, front + 0.01, plinth_top - 0.035)))
-        plate.data.materials.append(brass)
-        scene.collection.objects.link(plate)
-        pbev = plate.modifiers.new("Chamfer", 'BEVEL')
-        pbev.width = 0.008
-        pbev.segments = 2
-        parts.append(plate)
-        cu = bpy.data.curves.new("PlaqueText", 'FONT')
-        cu.body = label
-        cu.size = 0.15
-        cu.extrude = 0.004
-        cu.align_x = 'CENTER'
-        cu.align_y = 'CENTER'
-        cu.materials.append(ink)
-        txt = bpy.data.objects.new("PlaqueText", cu)
-        txt.location = (cx, front - 0.018, plinth_top / 2)
-        txt.rotation_euler = (math.radians(90), 0.0, 0.0)
-        scene.collection.objects.link(txt)
-
-    floor_me = bpy.data.meshes.new("Floor")
-    bm = bmesh.new()
-    try:
-        bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=30.0)
-        bm.to_mesh(floor_me)
-    finally:
-        bm.free()
-    fmat = bpy.data.materials.new("Studio")
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        fmat.use_nodes = True
-    fb = fmat.node_tree.nodes["Principled BSDF"]
-    fb.inputs["Base Color"].default_value = (0.03, 0.032, 0.037, 1.0)
-    fb.inputs["Roughness"].default_value = 0.7
-    floor_me.materials.append(fmat)
-    floor = bpy.data.objects.new("Floor", floor_me)
-    scene.collection.objects.link(floor)
-    wall = bpy.data.objects.new("Wall", floor_me.copy())
-    wall.location = (0.0, 7.5, 0.0)
-    wall.rotation_euler = (math.radians(90), 0.0, 0.0)
-    scene.collection.objects.link(wall)
-
     world = bpy.data.worlds.new("World")
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.021, 0.025, 1.0)
     scene.world = world
+    return [floor, wall]
 
-    centre = Vector(((span - SHELL_GAP) / 2, 0.0, 0.55))
 
-    def light(name, loc, energy, size, col, aim):
-        ld = bpy.data.lights.new(name, 'AREA')
-        ld.energy = energy; ld.size = size; ld.color = col
-        ob = bpy.data.objects.new(name, ld)
-        ob.location = loc
-        ob.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-        scene.collection.objects.link(ob)
+def area_light(scene, name, loc, aim, energy, size, color):
+    ld = bpy.data.lights.new(name, "AREA")
+    ld.energy, ld.size, ld.color = energy, size, color
+    ob = bpy.data.objects.new(name, ld)
+    ob.location = loc
+    ob.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(ob)
+    return ob
 
-    light("Key", (-4.5, -5.0, 6.5), 400.0, 4.0, (1.0, 0.96, 0.9), centre)
-    light("Fill", (5.5, -4.5, 2.5), 80.0, 7.0, (0.75, 0.85, 1.0), centre)
-    light("Rim", (1.5, 4.0, 6.0), 380.0, 3.0, (0.6, 0.78, 1.0), centre)
-    light("Wedge", (2.5, 4.5, 3.0), 420.0, 5.0, (1.0, 0.76, 0.5), (4.5, 7.5, 1.0))
 
+def shoot(scene, path, engine, cam_loc, aim, lens, hero, stage, code, cycles_samples=48):
+    """Frame, gate and render. Returns 0, 10 (framing) or ``code`` (no file)."""
     cam_data = bpy.data.cameras.new("Cam")
-    cam_data.lens = 50.0
+    cam_data.lens = lens
     cam = bpy.data.objects.new("Cam", cam_data)
-    # Low and nearly square-on to the cut ends, so the section bands and the
-    # gauges across them are the subject; a little height keeps the glazed
-    # sheet surfaces readable behind them.
-    cam.location = (centre.x - 0.9, -8.6, 1.35)
+    cam.location = cam_loc
+    cam.rotation_euler = (Vector(aim) - Vector(cam_loc)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(cam)
-    aim = bpy.data.objects.new("Aim", None)
-    aim.location = centre + Vector((0.0, 0.0, -0.08))
-    scene.collection.objects.link(aim)
-    tr = cam.constraints.new('TRACK_TO')
-    tr.target = aim
-    tr.track_axis = 'TRACK_NEGATIVE_Z'
-    tr.up_axis = 'UP_Y'
     scene.camera = cam
-
-    # AgX would wash the orange section toward pastel (docs/VISUAL-STYLE.md)
-    gallery_framing.configure_still(scene, path, engine, cycles_samples=48, eevee_samples=64)
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=cycles_samples)
     bpy.context.view_layer.update()
-    # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
-    # the beauty render so a defective composition ships no artifact
-    hero = [even_obj, plain_obj] + parts
-    fcode = gallery_framing.check_framing(scene, cam, hero=hero, elements=hero, stage=[floor, wall])
-    if fcode:
-        return fcode
+    rc = gallery_framing.check_framing(scene, cam, hero=hero, elements=hero, stage=stage)
+    if rc:
+        return rc
     bpy.ops.render.render(write_still=True)
     if not (os.path.exists(path) and os.path.getsize(path) > 0):
         print("ERROR: render produced no file", file=sys.stderr)
-        return 7
+        return code
     return 0
+class Parts:
+    """Closed solids collected in one bmesh, bevelled as they are added."""
+
+    def __init__(self):
+        self.bm = bmesh.new()
+
+    def _finish(self, faces, mat, bevel, segments=2):
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)      # a new face has no normal, so no edge angle
+        edges = {e for f in faces for e in f.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .5}
+        if bevel:
+            out = bmesh.ops.bevel(self.bm, geom=list(edges), offset=bevel, segments=segments, profile=.6,
+                                  affect="EDGES", clamp_overlap=True)
+            faces = {f for f in faces if f.is_valid} | set(out["faces"])
+            faces |= {g for f in list(faces) for e in f.edges for g in e.link_faces}
+        for f in faces:
+            f.material_index = mat
+            f.smooth = True
+
+    def prism(self, poly, lo, hi, mat, bevel=.008, frame=None, segments=2):
+        """Extrude a polygon given in (a, b) from lo to hi. ``frame`` maps
+        (a, b, c) to space; the default is the XZ plane extruded along Y."""
+        frame = frame or (lambda a, b, c: Vector((a, c, b)))
+        rings = [[self.bm.verts.new(frame(a, b, c)) for a, b in poly] for c in (lo, hi)]
+        n = len(poly)
+        faces = [self.bm.faces.new(rings[0]), self.bm.faces.new(rings[1][::-1])]
+        faces += [self.bm.faces.new((rings[0][i], rings[1][i], rings[1][(i + 1) % n], rings[0][(i + 1) % n]))
+                  for i in range(n)]
+        self._finish(faces, mat, bevel, segments)
+
+    def box(self, c, s, mat, bevel=.008, rot=None, segments=2):
+        rot = rot or Matrix.Identity(3)
+        poly = [(-s[0] / 2, -s[2] / 2), (s[0] / 2, -s[2] / 2), (s[0] / 2, s[2] / 2), (-s[0] / 2, s[2] / 2)]
+        self.prism(poly, -s[1] / 2, s[1] / 2, mat, bevel, lambda a, b, d: Vector(c) + rot @ Vector((a, d, b)), segments)
+
+    def turn(self, p0, p1, profile, mat, segs=32):
+        """Revolve (radius, distance along p0->p1) pairs."""
+        p0, d = Vector(p0), (Vector(p1) - Vector(p0)).normalized()
+        q = d.to_track_quat("Z", "Y").to_matrix()
+        rings = [[self.bm.verts.new(p0 + q @ Vector((r * math.cos(a), r * math.sin(a), h)))
+                  for a in (i * math.tau / segs for i in range(segs))] for r, h in profile]
+        faces = [self.bm.faces.new(rings[0][::-1]), self.bm.faces.new(rings[-1])]
+        for a, b in zip(rings, rings[1:]):
+            faces += [self.bm.faces.new((a[i], a[(i + 1) % segs], b[(i + 1) % segs], b[i])) for i in range(segs)]
+        self._finish(faces, mat, 0)
+
+    def rod(self, p0, p1, r, mat, segs=24, chamfer=.004):
+        length = (Vector(p1) - Vector(p0)).length
+        self.turn(p0, p1, [(r - chamfer, 0), (r, chamfer), (r, length - chamfer), (r - chamfer, length)], mat, segs)
+
+    def object(self, name, mats, matrix=None):
+        me = bpy.data.meshes.new(name)
+        try:
+            bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+            self.bm.to_mesh(me)
+        finally:
+            self.bm.free()
+        me.set_sharp_from_angle(angle=math.radians(32))
+        for m in mats:
+            me.materials.append(m)
+        ob = bpy.data.objects.new(name, me)
+        ob.modifiers.new("FlatFaces", "WEIGHTED_NORMAL").keep_sharp = True    # bevels round, faces stay flat
+        if matrix:
+            ob.matrix_world = matrix
+        bpy.context.scene.collection.objects.link(ob)
+        return ob
+
+
+PLIES = 9
+BOARD = 0.17                                      # top of the oak board
+
+
+def wood(name, dark, light, stretch, rough=.45, coat=.15):
+    """Long-grain wood in object space: fine pores over broad bands."""
+    mat = principled(name, light, 0.0, rough)
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Coat Weight"].default_value, b.inputs["Coat Roughness"].default_value = coat, .25
+    tc, mp, fine, broad = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeTexNoise"))
+    mp.inputs["Scale"].default_value = stretch
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    for n, scale, detail in ((fine, 9.0, 8.0), (broad, 1.6, 3.0)):
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
+        n.inputs["Distortion"].default_value = .4
+        nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
+    add = nt.nodes.new("ShaderNodeMath")
+    add.operation = "MULTIPLY_ADD"
+    add.inputs[1].default_value = .55
+    half = nt.nodes.new("ShaderNodeMath")
+    half.operation, half.inputs[1].default_value = "MULTIPLY", .45
+    nt.links.new(broad.outputs["Fac"], half.inputs[0])
+    nt.links.new(fine.outputs["Fac"], add.inputs[0])
+    nt.links.new(half.outputs[0], add.inputs[2])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = .36, .62
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*dark, 1), (*light, 1)
+    nt.links.new(add.outputs[0], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    return mat
+
+
+def ply_edges(obj, mats):
+    """Strips on the four cut edges, each between two evenly spaced levels from
+    the original surface (vertex i) to Solidify's copy (vertex N + i)."""
+    got, n, c = evaluated_local_coords(obj), len(obj.data.vertices), len(HEADINGS) + 1
+    rows = n // c
+    edges = [([i for i in range(c)], Vector((0, -1, 0))), ([(rows - 1) * c + i for i in range(c)], Vector((0, 1, 0)))]
+    first, last = (Vector((math.cos(math.radians(HEADINGS[k])), 0, math.sin(math.radians(HEADINGS[k])))) for k in (0, -1))
+    edges += [([r * c for r in range(rows)], -first), ([r * c + c - 1 for r in range(rows)], last)]
+    me = bpy.data.meshes.new("Plies")
+    verts, faces, idx = [], [], []
+    for ids, out in edges:
+        for p in range(PLIES):
+            base = len(verts)
+            for i in ids:
+                a, b = got[i], got[n + i]
+                verts += [a.lerp(b, p / PLIES) + out * .003, a.lerp(b, (p + 1) / PLIES) + out * .003]
+            faces += [(base + 2 * q, base + 2 * q + 1, base + 2 * q + 3, base + 2 * q + 2) for q in range(len(ids) - 1)]
+            idx += [p % 2] * (len(ids) - 1)
+    me.from_pydata(verts, [], faces)
+    me.polygons.foreach_set("material_index", idx)
+    for m in mats:
+        me.materials.append(m)
+    ob = bpy.data.objects.new("Plies", me)
+    ob.matrix_world = obj.matrix_world.copy()
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def letter(origin, up, normal, size, sheet, lift, skew, extra=None):
+    """One envelope or card leaning on a fold wall; ``up`` runs up the wall."""
+    w, h = size
+    t = .012
+    side = Vector((0, 1, 0))
+    up2 = (up * math.cos(skew) + side * math.sin(skew)).normalized()
+    side2 = normal.cross(up2)
+    o = origin + normal * (lift + t / 2) + up * .02
+    p = Parts()
+    p.prism([(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)], -t / 2, t / 2, 0, .002, lambda a, b, c: o + side2 * a + up2 * b + normal * c)
+
+    def patch(poly, mat, z=.0012):
+        p.bm.faces.new([p.bm.verts.new(o + side2 * a + up2 * b + normal * (t / 2 + z)) for a, b in poly]).material_index = mat
+    if extra == "stamp":
+        s, y = (1 if side2.y < 0 else -1), h - .07
+        x = s * (w / 2 - .06)
+        patch([(x, y), (x - s * .15, y), (x - s * .15, y - .19), (x, y - .19)], 1)
+        patch([(x - s * .018, y - .018), (x - s * .132, y - .018), (x - s * .132, y - .172), (x - s * .018, y - .172)], 2, .002)
+        for k, length in enumerate((.42, .34, .26)):
+            q = h * .46 - k * .075
+            patch([(-s * .10, q), (s * (length - .10), q), (s * (length - .10), q - .012), (-s * .10, q - .012)], 3)
+    elif extra == "flap":
+        for a, b in (((-w / 2 + .01, h - .012), (0, h * .46)), ((w / 2 - .01, h - .012), (0, h * .46))):
+            d = Vector((b[0] - a[0], b[1] - a[1])).normalized()
+            q = Vector((-d.y, d.x)) * .005
+            patch([(a[0] - q.x, a[1] - q.y), (b[0] - q.x, b[1] - q.y), (b[0] + q.x, b[1] + q.y), (a[0] + q.x, a[1] + q.y)], 3)
+        patch([(math.cos(a) * .055, h * .47 + math.sin(a) * .055) for a in (math.tau * k / 24 for k in range(24))], 2, .003)
+    elif extra == "stripe":
+        for k in range(4):
+            patch([(-w / 2 + .03, h - .05 - .05 * k), (w / 2 - .03, h - .05 - .05 * k), (w / 2 - .03, h - .062 - .05 * k), (-w / 2 + .03, h - .062 - .05 * k)], 2)
+    return p.object("Letter", sheet)
+
+
+def pencil(center, yaw, length, mats):
+    """Hexagonal pencil along Y: lacquer, cedar cone, lead, ferrule, rubber."""
+    d = Vector((math.sin(yaw), math.cos(yaw), 0))
+    a, r = center - d * length / 2, .037
+    p = Parts()
+    p.turn(a, a + d, [(r * 1.0, 0), (r * 1.04, .012), (r * 1.04, .085), (r, .10)], 3, 24)               # rubber
+    p.turn(a + d * .10, a + d, [(r * 1.08, 0), (r * 1.08, .03), (r * 1.0, .04), (r * 1.08, .05), (r * 1.08, .12)], 2, 24)
+    p.turn(a + d * .22, a + d, [(r * 1.06, 0), (r * 1.06, length - .22 - .19)], 0, 6)
+    p.turn(a + d * (length - .19), a + d * 9, [(r * 1.0, 0), (r * .26, .145)], 1, 24)
+    p.turn(a + d * (length - .046), a + d * 9, [(r * .26, 0), (r * .05, .046)], 4, 24)
+    return p.object("Pencil", mats)
+
+
+def render_still(even_obj, plain_obj, path, engine):
+    scene = bpy.context.scene
+    stage = studio(scene, wall_y=7.0)
+    birch = wood("BirchFace", (.50, .33, .17), (.70, .50, .29), (3.0, .35, 3.0), .42, .3)
+    light_ply, dark_ply = principled("PlyLight", (.74, .55, .33), 0, .6), principled("PlyCross", (.20, .095, .036), 0, .65)
+    oak = wood("SmokedOak", (.030, .017, .010), (.095, .052, .028), (.30, 4.0, 4.0), .40, .25)
+    brass = principled("Brass", (.83, .57, .24), 1.0, .26)
+    ink = principled("Engraving", (.02, .013, .008), 0.0, .7)
+    red = principled("RedPencil", (.90, .035, .025), 0.0, .5)
+    red.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (.9, .035, .02, 1)
+    red.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = .5
+
+    pts, hero = profile_points(), []
+    span = pts[-1].x
+    even_local, plain_obj.location = evaluated_local_coords(even_obj), (-SHELL_GAP, 0, 0)
+    drop = min(c.z for c in even_local)
+    for obj in (even_obj, plain_obj):
+        obj.data.materials.append(birch)
+        obj.location.z = BOARD + .075 - drop                       # both folded surfaces at one height
+        hero.append(obj)
+    bpy.context.view_layer.update()
+    for obj in (even_obj, plain_obj):
+        hero.append(ply_edges(obj, [light_ply, dark_ply]))
+        mw, got, n = obj.matrix_world, evaluated_local_coords(obj), len(obj.data.vertices)
+        p = Parts()                                                # turned feet under the two low folds
+        for k in (1, 3):
+            under = mw @ got[n + k]
+            for y in (-DEPTH * .32, DEPTH * .32):
+                h = under.z - BOARD
+                p.turn((under.x, y, BOARD), (under.x, y, 9), [(.085, 0), (.092, .008), (.092, .020), (.040, .032), (.034, h - .010), (.060, h + .012), (.060, h + .022)], 0, 40)
+        hero.append(p.object("Feet", [brass]))
+
+    # the inner face a t-thick sheet would have, pencilled on the thin rack's edge
+    n, lift = len(even_obj.data.vertices), Vector((0, -.009, 0))
+    line = [plain_obj.matrix_world @ c + lift for c in even_local[n:n + len(pts)]]
+    p = Parts()
+    for a, b in zip(line, line[1:]):
+        p.rod(a, b, .0085, 0, 12, 0)
+    hero.append(p.object("NominalLine", [red]))
+
+    p = Parts()
+    x0, x1, y0 = -SHELL_GAP - .38, span + .38, -DEPTH / 2 - .42
+    p.box(((x0 + x1) / 2, 0, BOARD / 2 + .01), (x1 - x0, 2 * -y0, BOARD - .02), 0, .022, None, 4)
+    board = p.object("Board", [oak])
+    hero.append(board)
+    p = Parts()
+    for obj, label in ((plain_obj, "use_even_offset = False"), (even_obj, "use_even_offset = True")):
+        cx = obj.location.x + span / 2
+        p.box((cx, y0 - .004, BOARD / 2 + .01), (1.62, .012, .115), 0, .004)
+        cu = bpy.data.curves.new("Label", "FONT")
+        cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y = label, .105, .001, "CENTER", "CENTER"
+        cu.materials.append(ink)
+        t = bpy.data.objects.new("Label", cu)
+        t.location, t.rotation_euler = (cx, y0 - .0115, BOARD / 2 + .012), (math.pi / 2, 0, 0)
+        scene.collection.objects.link(t)
+    hero.append(p.object("LabelPlates", [principled("PlateBrass", (.80, .58, .27), .35, .5)]))
+
+    # desk things, resting on the original surface the two racks share
+    a = math.radians(HEADINGS[3])
+    up, nrm = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
+    paper = {k: principled(k, c, 0, .75) for k, c in (("Cream", (.72, .64, .48)), ("Kraft", (.42, .25, .115)), ("Sky", (.27, .42, .50)),
+                                                     ("White", (.75, .74, .70)), ("Moss", (.10, .20, .13)), ("Rust", (.55, .12, .04)))}
+    post = [(("Kraft", "White", "Rust"), (1.02, 1.16), "flap", .02), (("Sky", "White", "Rust"), (.94, 1.02), None, -.025),
+            (("Cream", "White", "Moss"), (1.00, .82), "stamp", .015)]
+    post2 = [(("Moss", "White", "Cream"), (.98, 1.12), None, -.02), (("White", "Cream", "Rust"), (1.02, .98), "stripe", .02),
+             (("Kraft", "White", "Sky"), (.96, .80), "stamp", -.012)]
+    rubber, lead = principled("Rubber", (.62, .23, .19), 0, .8), principled("Graphite", (.03, .03, .035), .4, .4)
+    cedar, tin = principled("Cedar", (.62, .38, .19), 0, .7), principled("Ferrule", (.76, .74, .62), 1.0, .28)
+    for obj, mail, lacquers in ((plain_obj, post, ((.75, .33, .02), (.05, .16, .19))), (even_obj, post2, ((.50, .045, .03), (.75, .33, .02)))):
+        o = obj.matrix_world @ pts[3]
+        for k, (cols, size, extra, skew) in enumerate(mail):
+            lift2 = .012 + .034 * k
+            hero.append(letter(o + up * (.02 + .03 * k), up, nrm, size, [paper[cols[0]], paper[cols[1]], paper[cols[2]], ink], lift2, skew, extra))
+        v = obj.matrix_world @ pts[1]
+        r, wall = .0395, Vector((-math.sin(math.radians(HEADINGS[0])), 0, math.cos(math.radians(HEADINGS[0]))))
+        slope = -Vector((math.cos(math.radians(HEADINGS[0])), 0, math.sin(math.radians(HEADINGS[0]))))
+        spots = [v + Vector((0, -.10, r / math.sin(math.radians(60)))), v + slope * .16 + wall * r + Vector((0, .02, 0))]
+        for spot, col, length in zip(spots, lacquers, (1.62, 1.36)):
+            hero.append(pencil(spot, math.pi, length, [principled("Lacquer", col, 0, .22), cedar, tin, rubber, lead]))
+
+    c = Vector(((span - SHELL_GAP) / 2, 0, .75))
+    area_light(scene, "Key", (-4.6, -5.0, 5.6), c, 460, 2.8, (1.0, .95, .87))
+    area_light(scene, "Fill", (3.0, -7.4, 1.6), c, 150, 4.0, (.74, .85, 1.0))
+    area_light(scene, "Rim", (1.6, 4.0, 4.6), c, 300, 2.4, (.78, .88, 1.0))
+    area_light(scene, "Wedge", (4.4, 4.6, 2.0), (5.4, 7.0, 1.7), 200, 2.5, (1.0, .63, .34))
+    return shoot(scene, path, engine, (c.x - 2.7, -10.2, 3.1), (c.x + .03, 0, .72), 62, hero, stage, 7, cycles_samples=96)
 
 
 def main():
@@ -533,5 +539,8 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as e:
-        import traceback; traceback.print_exc(); print(f"FATAL: {e}", file=sys.stderr); sys.exit(1)
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"FATAL: {type(exc).__name__}: {exc}", file=sys.stderr)
+        sys.exit(1)

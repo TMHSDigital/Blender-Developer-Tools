@@ -339,6 +339,7 @@ The `exit_pre` handler list is new in Blender 5.1, so the block branches on it. 
 
 Each example runs headless, asserts the contract, and exits non-zero when it breaks. Run one with `blender --background --python <script> --`; pass a falsifier flag to watch the check fail.
 
+- [`driver-clock-movement`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/driver-clock-movement): A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand. Falsify: `--wrong-ratio` (exit 3).
 - [`driver-wave`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/driver-wave): A driver_namespace function driving sixteen organ-pipe heights through SCRIPTED drivers — the sine skyline of the pipe tops is entirely driver-evaluated. Falsify: `--flat-expr` (exit 3).
 - [`exit-pre-sidecar`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/exit-pre-sidecar): `bpy.app.handlers.exit_pre` writes `$BDT_SMOKE_SIDECAR` as Blender dies. Blender 5.1+. Falsify: `--atexit-instead` (harness fails the sidecar).
 

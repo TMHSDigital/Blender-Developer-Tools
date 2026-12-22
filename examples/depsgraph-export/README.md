@@ -2,16 +2,18 @@
 
 A runnable example that proves **modifiers actually ship in exports** and demonstrates the
 [`depsgraph-and-evaluated-data`](../../skills/depsgraph-and-evaluated-data/SKILL.md) lifetime
-contract. It builds a game controller whose shell is a sparse quad control cage (90 vertices)
-under a level-2 `SUBSURF` modifier, with the sticks, d-pad, face buttons and bumpers modeled
-as ordinary parts parented to it. It measures every mesh via `evaluated_get().to_mesh()`
-(each paired with `to_mesh_clear()`), exports the scene through `wm.obj_export`, and asserts:
+contract. It builds a rotary telephone whose housing (150 vertices) and handset (90) are
+sparse quad control cages under level-2 `SUBSURF` modifiers; the dial, cradle, receiver
+caps and coiled cord are ordinary modeled parts. It measures every mesh via
+`evaluated_get().to_mesh()` (each paired with `to_mesh_clear()`), exports the scene
+through `wm.obj_export`, and asserts:
 
-- the evaluated shell has exactly the vertex count the Catmull-Clark closed form predicts
-  from the cage's own topology — per level `V' = V + E + F`, `E' = 2E + S`, `F' = S`
-  (S = face corners) — which for this cage (V=90, E=176, F=88, S=352) is **1,410**;
+- each evaluated cage has exactly the vertex count the Catmull-Clark closed form predicts
+  from its own topology — per level `V' = V + E + F`, `E' = 2E + S`, `F' = S`
+  (S = face corners): **2,370** for the housing (V=150, E=296, F=148, S=592) and **1,410**
+  for the handset (V=90, E=176, F=88, S=352);
 - the exported OBJ vertex count equals the summed **evaluated** counts of every mesh
-  (3,666), not the summed base counts (2,346).
+  (21,869), not the summed base counts (18,329).
 
 **What it witnesses:** the `evaluated_get` → `to_mesh` → `to_mesh_clear` contract, and that
 `wm.obj_export` writes the depsgraph-evaluated geometry (so modifiers are baked into the
@@ -19,14 +21,13 @@ export) rather than the unmodified base mesh.
 
 ## The render
 
-Left: the shell datablock as the `.blend` stores it — its 90-vertex control cage drawn as
-orange wire with a bead on every vertex, over faint blue facets. Right: the same object as the
-depsgraph evaluates it and the OBJ contains it — the smooth subdivided cobalt controller with
-its controls. If the export shipped the base mesh, the right-hand piece would be the blocky
-cage on the left.
+Left: the two datablocks as the `.blend` stores them, every cage edge an orange wire with
+a bead on every vertex. Right: the same objects as the depsgraph evaluates them and the
+OBJ contains them, with the rest of the telephone. If the export shipped the base meshes,
+the right-hand piece would be as angular as the cages on the left.
 
-Both pieces lean toward the camera on low satin display stands (render-only, added after the
-check and export have run).
+The dial is seated by a ray cast against the *evaluated* housing. Cast against the cage,
+it would float above the shell.
 
 ## Run
 
@@ -37,8 +38,7 @@ blender --background --python depsgraph_export.py --
 # Falsifier: apply_modifiers=False. Must exit non-zero (export ≠ evaluated).
 blender --background --python depsgraph_export.py -- --unevaluated
 
-# Also render a still of cage vs evaluated (EEVEE on a GPU host; cycles on GPU-less hosts):
-blender --background --python depsgraph_export.py -- --output depsgraph.png
+# Also render a still of cage vs evaluated:
 blender --background --python depsgraph_export.py -- --output depsgraph.png --engine cycles
 
 # Write the exported OBJ to a specific path:
@@ -55,11 +55,11 @@ against it. `10` and `11` are the shared framing and asset-quality helpers.
 | 0 | Success |
 | 1 | Uncaught exception (FATAL wrapper) |
 | 2 | argparse / usage |
-| 3 | Evaluated shell did not apply the modifier (evaluated count not above the cage) |
+| 3 | An evaluated cage did not apply its modifier (evaluated count not above the cage) |
 | 4 | No OBJ written |
 | 5 | Export vert count ≠ evaluated (`--unevaluated` lands here) |
 | 6 | `--output` produced no file |
-| 7 | Evaluated shell count ≠ Catmull-Clark closed form |
+| 7 | An evaluated cage's count ≠ Catmull-Clark closed form |
 | 10 | Gallery framing violation |
 | 11 | Asset-quality floor violation (render path only) |
 
@@ -71,4 +71,4 @@ Smoke does not pass `--output` or `--obj`. Its catalog falsifier is `--unevaluat
 
 The `--output` render path additionally measures framing against the Layer 1 band via
 `examples/gallery_framing.py` (exit 10) and the asset-quality floors on the shipped
-controller via `examples/gallery_asset_quality.py` (exit 11) before writing the still.
+telephone via `examples/gallery_asset_quality.py` (exit 11) before writing the still.

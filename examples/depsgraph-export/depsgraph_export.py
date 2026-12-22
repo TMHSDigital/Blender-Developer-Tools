@@ -1,15 +1,15 @@
 """Depsgraph-evaluated export — a runnable example.
 
 Witnesses the depsgraph lifetime contract AND that modifiers actually ship in
-exports. Builds a game controller whose shell is a sparse quad control cage
-under a SUBSURF modifier (the buttons, sticks and bumpers are plain modeled
-parts parented to it), measures every mesh through
+exports. Builds a rotary telephone whose housing and handset are sparse quad
+control cages under SUBSURF modifiers (the dial, cradle and cord are plain
+modeled parts), measures every mesh through
 evaluated_get().to_mesh() (each paired with to_mesh_clear()), exports the
 scene through wm.obj_export, and asserts:
 
-- the shell's evaluated vertex count equals the Catmull-Clark closed form
-  computed from its own cage topology (V, E, F, face corners) at the
-  modifier's level — so the evaluated mesh is exactly the subdivided shell,
+- each cage's evaluated vertex count equals the Catmull-Clark closed form
+  computed from its own topology (V, E, F, face corners) at the modifier's
+  level — so the evaluated mesh is exactly the subdivided cage,
   not merely "bigger";
 - the exported OBJ vertex count equals the summed EVALUATED counts of every
   mesh object (modifier-applied), not the summed base counts.
@@ -39,95 +39,73 @@ import gallery_asset_quality
 SUBSURF_LEVELS = 2
 
 # ---------------------------------------------------------------------------
-# Controller shell cage. A top-view quad grid (X across, Y toward the
-# bumpers) with the notch between the grips cut out, extruded through three
-# Z layers (bottom, seam, top). Every face is a quad; the solid is closed and
-# manifold, which is what the closed form below relies on (it holds for any
-# polygon mesh, but a closed quad cage keeps the count easy to audit:
-# V = 2 * grid points + boundary points).
+# The two control cages. Each is the surface of a small lattice box, so every
+# face is a quad and the solid is closed: a lattice of nx * ny * nz cells has
+# 2 * (nx * ny + ny * nz + nx * nz) + 2 surface points. ``shape`` moves them.
+# One unit is 10 cm; the phone faces -Y.
 # ---------------------------------------------------------------------------
-XS = (-3.2, -2.3, -1.2, 0.0, 1.2, 2.3, 3.2)
-YS = (-2.4, -1.3, -0.3, 0.6, 1.3)
-# kept cells per row (row 0 = grip tips, row 3 = bumper edge)
-ROWS = (
-    (0, 1, 4, 5),
-    (0, 1, 4, 5),
-    (0, 1, 2, 3, 4, 5),
-    (0, 1, 2, 3, 4, 5),
-)
-
-
-def _shape(i, j):
-    """Shaped top-view position of grid point (i, j): grips splay and taper,
-    the notch between them arches up, the bumper edge rounds off."""
-    x, y = XS[i], YS[j]
-    ax, s = abs(x), (1.0 if x >= 0 else -1.0)
-    if j == 0:      # grip tips: narrower, splayed outward
-        ax = {3.2: 2.85, 2.3: 2.05, 1.2: 1.3}.get(ax, ax)
-        y -= 0.10 * (ax / 3.2)
-        ax += 0.25
-    elif j == 1:
-        ax = {3.2: 3.1, 1.2: 1.2}.get(ax, ax)
-    elif j == 2 and ax < 1.0:   # arch of the notch between the grips
-        y += 0.25
-    elif j == 4:    # bumper edge: shoulders drop back, center stays
-        y -= 0.18 * (ax / 3.2) ** 2
-    return s * ax, y
-
-
-def _z(x, y, layer):
-    """Z of a cage point: domed top, grips hang below the deck."""
-    t = max(0.0, min(1.0, (-0.3 - y) / 2.1))   # 0 on the deck, 1 at grip tips
-    u = min(1.0, abs(x) / 3.2)
-    top = 0.62 + 0.10 * (1.0 - u * u) - 0.22 * t
-    bottom = -0.55 * t - 0.05 * (1.0 - u)
-    if layer == 0:
-        return bottom
-    if layer == 1:
-        return bottom + 0.55 * (top - bottom)
-    return top
-
-
-def build_shell_cage(me):
-    cells = {(i, j) for j, cols in enumerate(ROWS) for i in cols}
-    pts = sorted({(i + di, j + dj) for (i, j) in cells for di in (0, 1) for dj in (0, 1)})
-    # boundary edges of the kept-cell region, oriented CCW (region on the left)
-    bedges = []
-    for (i, j) in cells:
-        for (a, b, nb) in (((i, j), (i + 1, j), (i, j - 1)),
-                           ((i + 1, j), (i + 1, j + 1), (i + 1, j)),
-                           ((i + 1, j + 1), (i, j + 1), (i, j + 1)),
-                           ((i, j + 1), (i, j), (i - 1, j))):
-            if nb not in cells:
-                bedges.append((a, b))
-    bpts = sorted({p for e in bedges for p in e})
-
+def lattice_cage(me, nx, ny, nz, shape):
     bm = bmesh.new()
     try:
-        layers = {}
-        for layer in (0, 2):
-            for p in pts:
-                x, y = _shape(*p)
-                layers[(p, layer)] = bm.verts.new((x, y, _z(x, y, layer)))
-        for p in bpts:
-            x, y = _shape(*p)
-            layers[(p, 1)] = bm.verts.new((x, y, _z(x, y, 1)))
-        for (i, j) in cells:
-            quad = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-            bm.faces.new([layers[(p, 2)] for p in quad])            # top, up
-            bm.faces.new([layers[(p, 0)] for p in reversed(quad)])  # bottom, down
-        for (a, b) in bedges:
-            for lo, hi in ((0, 1), (1, 2)):
-                f = bm.faces.new([layers[(a, lo)], layers[(b, lo)],
-                                  layers[(b, hi)], layers[(a, hi)]])
-                f.material_index = 1 if lo == 0 else 0
-        for f in bm.faces:
-            if f.normal.z < -0.5:
-                f.material_index = 1   # underside is the graphite half
+        verts = {}
+
+        def v(i, j, k):
+            if (i, j, k) not in verts:
+                verts[i, j, k] = bm.verts.new(shape(i, j, k))
+            return verts[i, j, k]
+        for i in range(nx):
+            for j in range(ny):
+                bm.faces.new((v(i, j, 0), v(i, j + 1, 0), v(i + 1, j + 1, 0), v(i + 1, j, 0)))
+                bm.faces.new((v(i, j, nz), v(i + 1, j, nz), v(i + 1, j + 1, nz), v(i, j + 1, nz)))
+        for i in range(nx):
+            for k in range(nz):
+                bm.faces.new((v(i, 0, k), v(i + 1, 0, k), v(i + 1, 0, k + 1), v(i, 0, k + 1)))
+                bm.faces.new((v(i, ny, k), v(i, ny, k + 1), v(i + 1, ny, k + 1), v(i + 1, ny, k)))
+        for j in range(ny):
+            for k in range(nz):
+                bm.faces.new((v(0, j, k), v(0, j, k + 1), v(0, j + 1, k + 1), v(0, j + 1, k)))
+                bm.faces.new((v(nx, j, k), v(nx, j + 1, k), v(nx, j + 1, k + 1), v(nx, j, k + 1)))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me)
     finally:
         bm.free()
+
+
+# Housing: (y, z) of the top surface from the front lip, up the dial slope,
+# over the cradle deck and down the back.
+DECK = ((-1.06, .17), (-1.00, .27), (-.60, .50), (.02, .86), (.14, .90), (.62, .90), (.74, .84))
+FOOT_Y = (-1.12, -.98, -.55, .00, .45, .90, 1.02)
+ACROSS = (-1.0, -.88, -.42, .42, .88, 1.0)
+LEVEL = (0.0, .10, .55, .90, 1.0)
+
+
+def half_width(z):
+    return 1.12 - .56 * max(0.0, z / .90) ** 1.15
+
+
+def housing_shape(i, j, k):
+    (yt, zt), yb, w, u = DECK[j], FOOT_Y[j], LEVEL[k], ACROSS[i]
+    z = zt * w
+    y = yb + (yt - yb) * w ** 1.25
+    corner = 1.0 - (.10 if j in (0, 6) and i in (0, 5) else 0.0)     # round the plan corners
+    lip = .985 if k == 0 else 1.0
+    return u * half_width(z) * corner * lip, y * (corner if j in (0, 6) else 1.0) * lip, z + .06
+
+
+# Handset: stations along X as (x, middle z, half depth, half height)
+GRIP = ((-1.12, 1.300, .20, .070), (-1.06, 1.325, .27, .105), (-.84, 1.375, .29, .135), (-.60, 1.435, .235, .140), (-.36, 1.485, .150, .130),
+        (0, 1.505, .135, .125), (.36, 1.485, .150, .130), (.60, 1.435, .235, .140), (.84, 1.375, .29, .135), (1.06, 1.325, .27, .105), (1.12, 1.300, .20, .070))
+
+
+def handset_shape(i, j, k):
+    x, z, hy, hz = GRIP[i]
+    a, b = (-1, 0, 1)[j], (-1, 0, 1)[k]
+    if a and b:
+        a, b = a * .82, b * .82
+    return x, CRADLE_Y + a * hy, z + b * hz
+
+
+CRADLE_Y = .38
 
 
 def catmull_clark_vcount(V, E, F, S, levels):
@@ -143,205 +121,245 @@ def catmull_clark_vcount(V, E, F, S, levels):
 
 
 # ---------------------------------------------------------------------------
-# Controls: ordinary modeled parts (no modifiers), so their evaluated count
-# equals their base count and the export must carry them unchanged.
+# Plain modelled parts
 # ---------------------------------------------------------------------------
-def _bevel_all(bm, offset, segments=2):
-    """Round the rims only: the facet seams around a cylinder wall are
-    already shallow, and beveling them collapses slivers to zero area."""
-    rims = [e for e in bm.edges if e.calc_face_angle(0.0) > math.radians(50)]
-    bmesh.ops.bevel(bm, geom=rims, offset=offset, segments=segments,
-                    affect='EDGES', profile=0.5, clamp_overlap=True)
+class Parts:
+    """Closed solids collected in one bmesh, bevelled as they are added."""
+
+    def __init__(self):
+        self.bm = bmesh.new()
+
+    def _finish(self, faces, mat, bevel, segments=2):
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)      # a new face has no normal, so no edge angle
+        edges = {e for f in faces for e in f.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .5}
+        if bevel:
+            out = bmesh.ops.bevel(self.bm, geom=list(edges), offset=bevel, segments=segments, profile=.6,
+                                  affect="EDGES", clamp_overlap=True)
+            faces = {f for f in faces if f.is_valid} | set(out["faces"])
+            faces |= {g for f in list(faces) for e in f.edges for g in e.link_faces}
+        for f in faces:
+            f.material_index = mat
+            f.smooth = True
+
+    def prism(self, poly, lo, hi, mat, bevel=.008, frame=None, segments=2):
+        """Extrude a polygon given in (a, b) from lo to hi. ``frame`` maps
+        (a, b, c) to space; the default is the XZ plane extruded along Y."""
+        frame = frame or (lambda a, b, c: Vector((a, c, b)))
+        rings = [[self.bm.verts.new(frame(a, b, c)) for a, b in poly] for c in (lo, hi)]
+        n = len(poly)
+        faces = [self.bm.faces.new(rings[0]), self.bm.faces.new(rings[1][::-1])]
+        faces += [self.bm.faces.new((rings[0][i], rings[1][i], rings[1][(i + 1) % n], rings[0][(i + 1) % n]))
+                  for i in range(n)]
+        self._finish(faces, mat, bevel, segments)
+
+    def box(self, c, s, mat, bevel=.008, rot=None, segments=2):
+        rot = rot or Matrix.Identity(3)
+        poly = [(-s[0] / 2, -s[2] / 2), (s[0] / 2, -s[2] / 2), (s[0] / 2, s[2] / 2), (-s[0] / 2, s[2] / 2)]
+        self.prism(poly, -s[1] / 2, s[1] / 2, mat, bevel, lambda a, b, d: Vector(c) + rot @ Vector((a, d, b)), segments)
+
+    def turn(self, p0, p1, profile, mat, segs=32):
+        """Revolve (radius, distance along p0->p1) pairs."""
+        p0, d = Vector(p0), (Vector(p1) - Vector(p0)).normalized()
+        q = d.to_track_quat("Z", "Y").to_matrix()
+        rings = [[self.bm.verts.new(p0 + q @ Vector((r * math.cos(a), r * math.sin(a), h)))
+                  for a in (i * math.tau / segs for i in range(segs))] for r, h in profile]
+        faces = [self.bm.faces.new(rings[0][::-1]), self.bm.faces.new(rings[-1])]
+        for a, b in zip(rings, rings[1:]):
+            faces += [self.bm.faces.new((a[i], a[(i + 1) % segs], b[(i + 1) % segs], b[i])) for i in range(segs)]
+        self._finish(faces, mat, 0)
+
+    def rod(self, p0, p1, r, mat, segs=24, chamfer=.004):
+        length = (Vector(p1) - Vector(p0)).length
+        self.turn(p0, p1, [(r - chamfer, 0), (r, chamfer), (r, length - chamfer), (r - chamfer, length)], mat, segs)
+
+    def object(self, name, mats, matrix=None):
+        me = bpy.data.meshes.new(name)
+        try:
+            bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+            self.bm.to_mesh(me)
+        finally:
+            self.bm.free()
+        me.set_sharp_from_angle(angle=math.radians(32))
+        for m in mats:
+            me.materials.append(m)
+        ob = bpy.data.objects.new(name, me)
+        ob.modifiers.new("FlatFaces", "WEIGHTED_NORMAL").keep_sharp = True    # bevels round, faces stay flat
+        if matrix:
+            ob.matrix_world = matrix
+        bpy.context.scene.collection.objects.link(ob)
+        return ob
 
 
-def part_disc(me, r, h, segs=24, bevel=0.03, dish=0.0):
-    """A beveled puck standing on z=0 (button / stick cap); optional dished top."""
-    bm = bmesh.new()
-    try:
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs,
-                              radius1=r, radius2=r, depth=h,
-                              matrix=Matrix.Translation((0, 0, h / 2)))
-        _bevel_all(bm, bevel)
-        if dish:
-            for v in bm.verts:
-                if v.co.z > h - 1e-4:
-                    d = math.hypot(v.co.x, v.co.y) / r
-                    v.co.z -= dish * max(0.0, 1.0 - d * d)
-        bm.to_mesh(me)
-    finally:
-        bm.free()
+def curve_mesh(name, curve, mat, matrix):
+    """Bake a curve or text datablock to a plain mesh object: the exporter
+    counts below are of meshes only."""
+    tmp = bpy.data.objects.new(name, curve)
+    bpy.context.scene.collection.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    me.name = name
+    me.materials.clear()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    ob.matrix_world = matrix
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
 
 
-def part_stick(me):
-    """Thumbstick: collar ring, neck, and a dished rubber cap."""
-    bm = bmesh.new()
-    try:
-        for (r1, r2, z0, z1) in ((0.50, 0.46, 0.0, 0.06),     # collar
-                                 (0.17, 0.17, 0.06, 0.26),    # neck
-                                 (0.40, 0.40, 0.26, 0.40)):   # cap
-            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=28,
-                                  radius1=r1, radius2=r2, depth=z1 - z0,
-                                  matrix=Matrix.Translation((0, 0, (z0 + z1) / 2)))
-        _bevel_all(bm, 0.025)
-        for v in bm.verts:
-            if v.co.z > 0.40 - 1e-4:
-                d = math.hypot(v.co.x, v.co.y) / 0.40
-                v.co.z -= 0.05 * max(0.0, 1.0 - d * d)
-        bm.to_mesh(me)
-    finally:
-        bm.free()
+def finger_wheel(mat, matrix):
+    """A disc with ten finger holes: one filled 2D curve, extruded, rounded."""
+    cu = bpy.data.curves.new("Phone.FingerWheel", "CURVE")
+    cu.dimensions, cu.fill_mode, cu.extrude, cu.bevel_depth, cu.bevel_resolution = "2D", "BOTH", .007, .007, 2
+    rings = [((0, 0), .520, 96)] + [((HOLE_R * math.cos(a), HOLE_R * math.sin(a)), .078, 32) for a in HOLES]
+    for (cx, cy), r, n in rings:
+        sp = cu.splines.new("POLY")
+        sp.points.add(n - 1)
+        sp.points.foreach_set("co", [c for k in range(n) for c in (cx + r * math.cos(math.tau * k / n), cy + r * math.sin(math.tau * k / n), 0, 1)])
+        sp.use_cyclic_u = True
+    ob = curve_mesh("Phone.FingerWheel", cu, mat, matrix)
+    ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
+    ob.data.set_sharp_from_angle(angle=math.radians(40))
+    return ob
 
 
-def part_extrusion(me, outline, h, bevel):
-    """Extrude a closed XY outline to height h, beveled (d-pad, pills, bumpers)."""
-    bm = bmesh.new()
-    try:
-        vs = [bm.verts.new((x, y, 0.0)) for (x, y) in outline]
-        face = bm.faces.new(vs)
-        ext = bmesh.ops.extrude_face_region(bm, geom=[face])
-        top = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]
-        bmesh.ops.translate(bm, verts=top, vec=(0, 0, h))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        _bevel_all(bm, bevel)
-        bm.to_mesh(me)
-    finally:
-        bm.free()
+HOLE_R = .385
+HOLES = [math.radians(62 + 27 * k) for k in range(10)]              # 1 at the upper right, 0 beside the stop
 
 
-def _stadium(length, width, segs=8):
-    r = width / 2
-    half = length / 2 - r
-    pts = []
-    for k in range(segs + 1):
-        a = -math.pi / 2 + math.pi * k / segs
-        pts.append((half + r * math.cos(a), r * math.sin(a)))
-    for k in range(segs + 1):
-        a = math.pi / 2 + math.pi * k / segs
-        pts.append((-half + r * math.cos(a), r * math.sin(a)))
-    return pts
+def coil(p, path, turns, radius, wire, mat, sides=8, per_turn=14):
+    """A coiled cord along ``path`` (points), straight for a little at each end."""
+    pts = [Vector(q) for q in path]
+    run = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        run.append(run[-1] + (b - a).length)
+
+    def at(t):
+        d = max(0.0, min(1.0, t)) * run[-1]
+        i = max(0, min(len(pts) - 2, next((k for k, r in enumerate(run) if r > d), len(pts) - 1) - 1))
+        return pts[i].lerp(pts[i + 1], (d - run[i]) / (run[i + 1] - run[i]))
+    n, line, side = turns * per_turn, [], Vector((1, 0, 0))
+    for k in range(n + 1):
+        t = k / n
+        d = (at(t + .004) - at(t - .004)).normalized()
+        side = (side - d * side.dot(d)).normalized()
+        a, r = math.tau * k / per_turn, radius * min(1.0, 14 * t, 14 * (1 - t))
+        line.append(at(t) + side * math.cos(a) * r + d.cross(side) * math.sin(a) * r)
+    prev, up = None, Vector((0, 0, 1))
+    for k, q in enumerate(line):
+        d = (line[min(k + 1, n)] - line[max(k - 1, 0)]).normalized()
+        up = (up - d * up.dot(d)).normalized()
+        e = d.cross(up)
+        ring = [p.bm.verts.new(q + up * math.cos(b) * wire + e * math.sin(b) * wire) for b in (math.tau * j / sides for j in range(sides))]
+        if prev:
+            for j in range(sides):
+                f = p.bm.faces.new((prev[j], prev[(j + 1) % sides], ring[(j + 1) % sides], ring[j]))
+                f.material_index, f.smooth = mat, True
+        else:
+            p.bm.faces.new(ring[::-1]).material_index = mat
+        prev = ring
+    p.bm.faces.new(prev).material_index = mat
 
 
-def _cross(arm, w):
-    a, b = arm, w / 2
-    return [(b, -a), (b, -b), (a, -b), (a, b), (b, b), (b, a),
-            (-b, a), (-b, b), (-a, b), (-a, -b), (-b, -b), (-b, -a)]
-
-
-def principled(name, color, metallic, roughness, emission=0.0):
-    mat = bpy.data.materials.new(name)
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        mat.use_nodes = True
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = color
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if emission:
-        key = "Emission Color" if "Emission Color" in bsdf.inputs else "Emission"
-        bsdf.inputs[key].default_value = color
-        bsdf.inputs["Emission Strength"].default_value = emission
-    return mat
-
-
-def grain(mat, scale=90.0, strength=0.05, rough_jitter=0.08):
-    """Moulded-plastic texture: fine noise bump plus a roughness wander, so a
-    large shell stops reading as one flat CG gloss."""
-    nt = mat.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = scale
-    noise.inputs["Detail"].default_value = 4.0
-    nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = strength
-    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    base = bsdf.inputs["Roughness"].default_value
-    rmap = nt.nodes.new("ShaderNodeMapRange")
-    rmap.inputs["To Min"].default_value = base - rough_jitter
-    rmap.inputs["To Max"].default_value = base + rough_jitter
-    nt.links.new(noise.outputs["Fac"], rmap.inputs["Value"])
-    nt.links.new(rmap.outputs["Result"], bsdf.inputs["Roughness"])
-    return mat
-
-
-def _smooth(me, angle=35.0):
-    """Smooth shading with sharp breaks above `angle` (4.1+ mesh API)."""
-    me.shade_smooth()
-    if angle is not None:
-        me.set_sharp_from_angle(angle=math.radians(angle))
+def catmull(pts, steps):
+    """Points along a Catmull-Rom curve through pts."""
+    out, pts = [], [Vector(q) for q in pts]
+    for i in range(len(pts) - 1):
+        a, b, c, d = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        for k in range(steps):
+            t = k / steps
+            out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out + [pts[-1]]
 
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    coll = bpy.context.collection
+    coll = bpy.context.scene.collection
+    shell = principled("Phone.Shell", (.008, .115, .150), 0.0, .20)
+    black = principled("Phone.Bakelite", (.012, .012, .014), 0.0, .30)
+    chrome = principled("Phone.Chrome", (.78, .78, .80), 1.0, .13)
+    ivory = principled("Phone.Ivory", (.78, .74, .62), 0.0, .35)
+    accent = principled("Phone.Label", (.90, .30, .03), 0.0, .45)
 
-    me = bpy.data.meshes.new("Gamepad.Shell")
-    build_shell_cage(me)
-    me.materials.append(grain(principled("Gamepad.Cobalt", (0.014, 0.105, 0.54, 1.0),
-                                         0.0, 0.34)))
-    me.materials.append(grain(principled("Gamepad.Graphite", (0.030, 0.032, 0.040, 1.0),
-                                         0.0, 0.55), strength=0.12))
-    _smooth(me, None)
-    shell = bpy.data.objects.new("Gamepad.Shell", me)
-    coll.objects.link(shell)
-    ss = shell.modifiers.new("Subdivide", 'SUBSURF')
-    ss.levels = SUBSURF_LEVELS
-    ss.render_levels = SUBSURF_LEVELS
+    shell.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = .6
 
-    # Controls sit on the shell's EVALUATED (subdivided) deck: ray-cast the
-    # limit surface, not the cage, or every button floats above the plastic.
-    dg = bpy.context.evaluated_depsgraph_get()
-
-    def seat(ob, x, y, sink=0.02, back_z=None):
-        """Seat on the deck below (x, y), or — with back_z — on the rear
-        shoulder wall at height back_z, casting forward from behind."""
-        if back_z is None:
-            origin, ray = Vector((x, y, 5.0)), Vector((0, 0, -1))
-        else:
-            origin, ray = Vector((x, 5.0, back_z)), Vector((0, -1, 0))
-        hit, loc, nrm, _ = shell.ray_cast(origin, ray, depsgraph=dg)
-        if not hit:
-            raise RuntimeError(f"{ob.name}: no shell at {tuple(origin)}")
-        rot = nrm.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        ob.matrix_world = Matrix.Translation(loc - nrm * sink) @ rot
-        ob.parent = shell   # shell sits at the identity, so no parent inverse
-
-    rubber = principled("Gamepad.Rubber", (0.018, 0.019, 0.022, 1.0), 0.0, 0.78)
-    satin = principled("Gamepad.Satin", (0.07, 0.075, 0.085, 1.0), 0.2, 0.42)
-    face_cols = {"A": (0.02, 0.55, 0.12, 1.0), "B": (0.75, 0.03, 0.02, 1.0),
-                 "X": (0.03, 0.22, 0.85, 1.0), "Y": (0.95, 0.62, 0.02, 1.0)}
-
-    def part(name, builder, mat, x, y, *args, **kw):
-        pme = bpy.data.meshes.new(name)
-        builder(pme, *args, **kw)
-        pme.materials.append(mat)
-        _smooth(pme)
-        ob = bpy.data.objects.new(name, pme)
+    cages = []
+    for name, cells, shape in (("Phone.Housing", (5, 6, 4), housing_shape), ("Phone.Handset", (10, 2, 2), handset_shape)):
+        me = bpy.data.meshes.new(name)
+        lattice_cage(me, *cells, shape)
+        me.materials.append(shell)
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        ob = bpy.data.objects.new(name, me)
         coll.objects.link(ob)
-        seat(ob, x, y)
-        return ob
+        ss = ob.modifiers.new("Subdivide", "SUBSURF")
+        ss.levels = ss.render_levels = SUBSURF_LEVELS
+        cages.append(ob)
+    housing = cages[0]
 
-    part("Gamepad.StickL", lambda m: part_stick(m), rubber, -1.55, -0.78)
-    part("Gamepad.StickR", lambda m: part_stick(m), rubber, 1.55, -0.78)
-    part("Gamepad.DPad", part_extrusion, satin, -2.15, 0.25,
-         _cross(0.46, 0.30), 0.12, 0.035)
-    for key, (dx, dy) in {"A": (0, -0.34), "B": (0.34, 0), "X": (-0.34, 0),
-                          "Y": (0, 0.34)}.items():
-        mat = principled(f"Gamepad.Button{key}", face_cols[key], 0.0, 0.30, emission=0.12)
-        part(f"Gamepad.Button{key}", part_disc, mat, 2.15 + dx, 0.25 + dy,
-             0.15, 0.12, 20, 0.035)
-    part("Gamepad.Select", part_extrusion, satin, -0.62, 0.62, _stadium(0.36, 0.13), 0.06, 0.02)
-    part("Gamepad.Start", part_extrusion, satin, 0.62, 0.62, _stadium(0.36, 0.13), 0.06, 0.02)
-    home = principled("Gamepad.Home", (1.0, 0.50, 0.10, 1.0), 0.0, 0.3, emission=0.8)
-    part("Gamepad.Home", part_disc, home, 0.0, 0.0, 0.16, 0.06, 28, 0.02)
-    # Bumpers ride the rear shoulder wall, high under the deck lip, instead of
-    # lying on top of the deck and overhanging its back edge.
-    for side in (-1, 1):
-        b = part(f"Gamepad.Bumper{'L' if side < 0 else 'R'}", part_extrusion, satin,
-                 side * 2.15, 1.0, _stadium(1.4, 0.26), 0.14, 0.05)
-        seat(b, side * 2.15, None, sink=0.06, back_z=0.40)
-    return shell
+    # The dial sits on the EVALUATED slope: ray-cast the subdivided surface,
+    # not the cage, or it floats above the shell.
+    dg = bpy.context.evaluated_depsgraph_get()
+    hit, loc, nrm, _i = housing.ray_cast(Vector((0, -.50, 5)), Vector((0, 0, -1)), depsgraph=dg)
+    if not hit:
+        raise RuntimeError("no housing under the dial")
+    x, z = Vector((1, 0, 0)), nrm
+    frame = Matrix.Translation(loc) @ Matrix((x, z.cross(x), z)).transposed().to_4x4()
+    p = Parts()
+    p.turn((0, 0, -.06), (0, 0, 1), [(.615, 0), (.615, .068), (.600, .085), (.565, .092), (.552, .078)], 0, 96)
+    p.turn((0, 0, .012), (0, 0, 1), [(.55, 0), (.55, .010)], 1, 96)
+    p.turn((0, 0, .02), (0, 0, 1), [(.05, 0), (.05, .06)], 0, 24)
+    p.object("Phone.DialPlate", [chrome, ivory], frame)
+    finger_wheel(chrome, frame @ Matrix.Translation((0, 0, .072)))
+    for k, a in enumerate(HOLES):
+        cu = bpy.data.curves.new("Phone.Digit", "FONT")
+        cu.body, cu.size, cu.align_x, cu.align_y = str((k + 1) % 10), .115, "CENTER", "CENTER"
+        curve_mesh(f"Phone.Digit{(k + 1) % 10}", cu, black, frame @ Matrix.Translation((HOLE_R * math.cos(a), HOLE_R * math.sin(a), .0232)))
+    p = Parts()                                                       # paper label under a chrome ring, finger stop
+    p.turn((0, 0, .080), (0, 0, 1), [(.225, 0), (.225, .016), (.212, .022), (.196, .016), (.196, .008)], 0, 64)
+    p.turn((0, 0, .084), (0, 0, 1), [(.197, 0), (.197, .006)], 1, 64)
+    p.turn((0, 0, .090), (0, 0, 1), [(.075, 0), (.075, .0012)], 2, 40)
+    a = math.radians(-27)
+    u, w = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+    p.prism([(.335, .096), (.560, .096), (.590, .060), (.600, .020), (.625, .020), (.615, .075), (.580, .116), (.335, .116)], -.022, .022, 0, .004,
+            lambda q, h, c: u * q + w * c + Vector((0, 0, h)))
+    p.object("Phone.DialHub", [chrome, ivory, accent], frame)
+
+    p = Parts()                                                       # cradle forks and hook plungers
+    for s in (-1, 1):
+        y, fork = CRADLE_Y, []
+        fork += [(y - .30, .90), (y + .30, .90), (y + .31, 1.32), (y + .285, 1.40), (y + .235, 1.40), (y + .205, 1.31), (y + .185, 1.20), (y + .12, 1.150),
+                 (y - .12, 1.150), (y - .185, 1.20), (y - .205, 1.31), (y - .235, 1.40), (y - .285, 1.40), (y - .31, 1.32)]
+        p.prism(fork, s * .385 - .055, s * .385 + .055, 0, .022, lambda a, b, c: Vector((c, a, b)), 3)
+        p.rod((s * .385, y, 1.10), (s * .385, y, 1.33), .040, 1, 24, .008)
+    p.object("Phone.Cradle", [shell, chrome])
+
+    p = Parts()                                                       # ear and mouth caps, screwed on under the grip
+    for s in (-1, 1):
+        tilt = Vector((-s * .20, 0, -1)).normalized()
+        c = Vector((s * .85, CRADLE_Y, 1.33))
+        p.turn(c, c + tilt, [(.235, 0), (.262, .06), (.272, .10), (.272, .118), (.262, .124), (.262, .132), (.272, .138), (.278, .200), (.262, .232), (.220, .246), (.185, .236)], 0, 64)
+        q = tilt.to_track_quat("Z", "Y").to_matrix()
+        for ring, count in ((.06, 6), (.125, 12)):
+            for k in range(count):
+                g = math.tau * k / count
+                o = c + q @ Vector((ring * math.cos(g), ring * math.sin(g), .2335))
+                p.turn(o, o + tilt, [(.013, 0), (.013, .003)], 1, 10)
+    p.object("Phone.Caps", [shell, black])
+
+    p = Parts()                                                       # base plate and rubber feet
+    p.prism([(-1.03, -.98), (1.03, -.98), (1.03, .92), (-1.03, .92)], .035, .085, 0, .012, lambda a, b, c: Vector((a, b, c)))
+    for sx in (-1, 1):
+        for sy in (-.84, .78):
+            p.turn((sx * .86, sy, 0), (sx * .86, sy, 1), [(.085, 0), (.095, .010), (.095, .045)], 0, 32)
+    p.object("Phone.Base", [black])
+
+    p = Parts()                                                       # coiled cord, mouthpiece to housing
+    path = catmull(((-1.10, .38, 1.24), (-1.24, .30, 1.10), (-1.42, .02, .55), (-1.52, -.34, .14), (-1.42, -.80, .085), (-1.62, -1.12, .085), (-1.95, -.90, .085),
+                    (-1.98, -.30, .085), (-1.70, .22, .085), (-1.32, .62, .100), (-1.02, .72, .170), (-.86, .72, .20)), 10)
+    coil(p, path, 74, .058, .0175, 0)
+    p.turn((-1.06, .38, 1.27), (-1.13, .37, 1.215), [(.045, 0), (.045, .05), (.034, .10), (.026, .12)], 0, 24)
+    p.object("Phone.Cord", [black])
+    return cages
 
 
 def mesh_objects():
@@ -349,10 +367,10 @@ def mesh_objects():
                   key=lambda o: o.name)
 
 
-def check(shell, obj_path, unevaluated=False):
+def check(cages, obj_path, unevaluated=False):
     base_total = 0
     eval_total = 0
-    shell_eval = None
+    cage_eval = {}
     # depsgraph lifetime contract: evaluate, read, then release with
     # to_mesh_clear — once per object, never holding two temporaries
     dg = bpy.context.evaluated_depsgraph_get()
@@ -365,12 +383,8 @@ def check(shell, obj_path, unevaluated=False):
             ev.to_mesh_clear()  # must be paired; releases the temporary mesh
         base_total += len(ob.data.vertices)
         eval_total += n
-        if ob == shell:
-            shell_eval = n
-
-    me = shell.data
-    V, E, F, S = len(me.vertices), len(me.edges), len(me.polygons), len(me.loops)
-    expected = catmull_clark_vcount(V, E, F, S, SUBSURF_LEVELS)
+        if ob in cages:
+            cage_eval[ob] = n
 
     # A per-run name, removed before and after: a fixed name let a previous
     # run's OBJ satisfy the "file exists" check below when this export wrote
@@ -403,16 +417,18 @@ def check(shell, obj_path, unevaluated=False):
                 if os.path.exists(path):
                     os.remove(path)
 
-    print(f"shell_cage V={V} E={E} F={F} S={S} levels={SUBSURF_LEVELS} "
-          f"shell_eval_vcount={shell_eval} closed_form={expected}")
     print(f"base_vcount={base_total} eval_vcount={eval_total} exported_vcount={exported}")
-    if not (shell_eval > V):
-        print("ERROR: evaluated mesh did not apply the modifier", file=sys.stderr)
-        return 3
-    if shell_eval != expected:
-        print(f"ERROR: evaluated shell ({shell_eval}) != Catmull-Clark closed form "
-              f"({expected})", file=sys.stderr)
-        return 7
+    for ob in cages:
+        me = ob.data
+        V, E, F, S = len(me.vertices), len(me.edges), len(me.polygons), len(me.loops)
+        got, expected = cage_eval[ob], catmull_clark_vcount(V, E, F, S, SUBSURF_LEVELS)
+        print(f"{ob.name} cage V={V} E={E} F={F} S={S} levels={SUBSURF_LEVELS} eval_vcount={got} closed_form={expected}")
+        if got <= V:
+            print(f"ERROR: evaluated {ob.name} did not apply the modifier", file=sys.stderr)
+            return 3
+        if got != expected:
+            print(f"ERROR: evaluated {ob.name} ({got}) != Catmull-Clark closed form ({expected})", file=sys.stderr)
+            return 7
     if exported != eval_total:
         print(f"ERROR: export ({exported}) != evaluated ({eval_total}); modifier did not ship",
               file=sys.stderr)
@@ -420,202 +436,134 @@ def check(shell, obj_path, unevaluated=False):
     return 0
 
 
-def ghost(name, color, alpha):
-    """Tinted see-through shell for the cage: transparent mixed with a glossy
-    tint, so the sparse facets read as a volume and the wires stay dominant."""
+# ---------------------------------------------------------------------------
+# Render staging only (runs after the check; never part of it): the cages the
+# .blend stores beside the telephone the OBJ ships.
+# ---------------------------------------------------------------------------
+def principled(name, color, metallic, roughness):
     mat = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         mat.use_nodes = True
-    nt = mat.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = color
-    bsdf.inputs["Roughness"].default_value = 0.3
-    out = nt.nodes["Material Output"]
-    mix = nt.nodes.new("ShaderNodeMixShader")
-    mix.inputs["Fac"].default_value = alpha
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    nt.links.new(tr.outputs[0], mix.inputs[1])
-    nt.links.new(bsdf.outputs[0], mix.inputs[2])
-    nt.links.new(mix.outputs[0], out.inputs["Surface"])
-    if hasattr(mat, "surface_render_method"):
-        mat.surface_render_method = 'BLENDED'
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
     return mat
 
 
-def render_still(shell, path, engine):
-    """The cage the .blend holds beside the subdivided controller the OBJ ships."""
-    scene = bpy.context.scene
-    coll = scene.collection
-
-    # right: the checked scene itself — shell + controls, the export's content.
-    # Tilted toward the camera on its grip tips, like a controller on a shelf.
-    shell.rotation_euler = (math.radians(30), 0.0, math.radians(-10))
-    shell.location = (3.45, -0.3, 0.0)
-    bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    lows = []
-    for ob in mesh_objects():
-        ev = ob.evaluated_get(dg)
-        em = ev.to_mesh()
-        try:
-            mw = ob.matrix_world
-            lows.append(min((mw @ v.co).z for v in em.vertices))
-        finally:
-            ev.to_mesh_clear()
-    shell.location.z = -min(lows)
-    bpy.context.view_layer.update()
-    product = mesh_objects()
-
-    # left: the shell's base datablock with no modifier — the sparse control
-    # cage the file stores. Warm wire on every cage edge, a bead on every
-    # cage vertex (the V the closed form starts from), faint cobalt facets.
-    cage_mat = principled("Cage.Wire", (1.0, 0.42, 0.06, 1.0), 0.0, 0.35, emission=0.6)
-    xf = Matrix.Translation((-3.45, 0.3, 0.0)) @ \
-        Matrix.Rotation(math.radians(10), 4, 'Z') @ Matrix.Rotation(math.radians(30), 4, 'X')
-    cage_me = shell.data.copy()
-    cage_me.name = "Cage.Shell"
-    cage_me.materials.clear()
-    cage_me.materials.append(ghost("Cage.Ghost", (0.02, 0.12, 0.55, 1.0), 0.30))
-    cage_me.polygons.foreach_set("material_index", [0] * len(cage_me.polygons))
-    cage_me.shade_flat()
-    cage_shell = bpy.data.objects.new("Cage.Shell", cage_me)
-    wire = bpy.data.objects.new("Cage.Wire", shell.data.copy())
-    wire.data.materials.clear()
-    wire.data.materials.append(cage_mat)
-    w = wire.modifiers.new("wire", 'WIREFRAME')
-    w.thickness = 0.045
-    w.offset = 0.0
-    w.use_even_offset = True
-    beads_me = bpy.data.meshes.new("Cage.Beads")
-    bm = bmesh.new()
-    try:
-        for v in shell.data.vertices:
-            bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.075,
-                                       matrix=Matrix.Translation(v.co))
-        bm.to_mesh(beads_me)
-    finally:
-        bm.free()
-    beads_me.materials.append(cage_mat)
-    beads_me.shade_smooth()
-    beads = bpy.data.objects.new("Cage.Beads", beads_me)
-    cage = [cage_shell, wire, beads]
-    for ob in cage:
-        ob.matrix_world = xf
-        coll.objects.link(ob)
-    bpy.context.view_layer.update()
-    low = min((xf @ v.co).z for v in shell.data.vertices) - 0.075
-    for ob in cage:
-        ob.location.z -= low
-    bpy.context.view_layer.update()
-
-    # Display stands: both pieces are tilted toward the camera, so each back
-    # edge rests on a low satin block instead of hanging in the air. Sized
-    # from the real underside — the evaluated shell for the product, the
-    # cage points for the cage. Render-only; the export already ran.
-    stand_mat = principled("Stand.Satin", (0.055, 0.057, 0.066, 1.0), 0.0, 0.45)
-
-    def stand(name, mw, coords, yaw):
-        back = [mw @ c for c in coords if c.y > 0.55 and c.z < 0.15]
-        top = min(p.z for p in back)
-        cx = sum(p.x for p in back) / len(back)
-        cy = sum(p.y for p in back) / len(back)
-        sme = bpy.data.meshes.new(name)
-        part_extrusion(sme, [(-2.3, -0.42), (2.3, -0.42), (2.3, 0.42), (-2.3, 0.42)],
-                       top, 0.05)
-        sme.materials.append(stand_mat)
-        _smooth(sme)
-        ob = bpy.data.objects.new(name, sme)
-        ob.location = (cx, cy, 0.0)
-        ob.rotation_euler = (0.0, 0.0, yaw)
-        coll.objects.link(ob)
-        return ob
-
-    ev = shell.evaluated_get(dg)
-    em = ev.to_mesh()
-    try:
-        shell_pts = [v.co.copy() for v in em.vertices]
-    finally:
-        ev.to_mesh_clear()
-    stands = [
-        stand("Stand.Product", shell.matrix_world, shell_pts, math.radians(-10)),
-        stand("Stand.Cage", cage_shell.matrix_world,
-              [v.co for v in shell.data.vertices], math.radians(10)),
-    ]
-
-    floor_me = bpy.data.meshes.new("Floor")
-    bm = bmesh.new()
-    try:
-        bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=60.0)
-        bm.to_mesh(floor_me)
-    finally:
-        bm.free()
-    floor_me.materials.append(principled("Studio", (0.03, 0.032, 0.037, 1.0), 0.0, 0.7))
-    floor = bpy.data.objects.new("Floor", floor_me)
-    coll.objects.link(floor)
-    wall = bpy.data.objects.new("Wall", floor_me.copy())
-    wall.location = (0.0, 8.0, 0.0)
+def studio(scene, wall_y=9.0):
+    """The gallery's dark floor and wall (docs/VISUAL-STYLE.md)."""
+    me = bpy.data.meshes.new("Studio")
+    s = 40.0
+    me.from_pydata([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)])
+    me.materials.append(principled("Studio", (0.03, 0.032, 0.037), 0.0, 0.7))
+    floor = bpy.data.objects.new("Floor", me)
+    wall = bpy.data.objects.new("Wall", me)
+    wall.location = (0.0, wall_y, 0.0)
     wall.rotation_euler = (math.pi / 2, 0.0, 0.0)
-    coll.objects.link(wall)
-
+    for ob in (floor, wall):
+        scene.collection.objects.link(ob)
     world = bpy.data.worlds.new("World")
     if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
         world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value = \
-        (0.02, 0.021, 0.025, 1.0)
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.021, 0.025, 1.0)
     scene.world = world
+    return [floor, wall]
 
-    def light(name, loc, energy, size, col, rot):
-        ld = bpy.data.lights.new(name, 'AREA')
-        ld.energy = energy; ld.size = size; ld.color = col
-        ob = bpy.data.objects.new(name, ld)
-        ob.location = loc
-        ob.rotation_euler = tuple(math.radians(a) for a in rot)
-        coll.objects.link(ob)
 
-    # warm shaped key, faint cool fill, cool rim, warm wedge on the back wall
-    # (docs/VISUAL-STYLE.md)
-    light("Key", (-4.0, -5.0, 6.5), 580.0, 5.0, (1.0, 0.96, 0.9), (42, 0, -38))
-    light("Fill", (7.0, -6.0, 4.5), 110.0, 9.0, (0.75, 0.85, 1.0), (40, 0, 50))
-    light("Rim", (1.5, 5.0, 4.5), 260.0, 4.0, (0.6, 0.78, 1.0), (-55, 0, 180))
-    light("Wedge", (0.5, 6.0, 3.0), 420.0, 6.0, (1.0, 0.76, 0.5), (-72, 0, 180))
+def area_light(scene, name, loc, aim, energy, size, color):
+    ld = bpy.data.lights.new(name, "AREA")
+    ld.energy, ld.size, ld.color = energy, size, color
+    ob = bpy.data.objects.new(name, ld)
+    ob.location = loc
+    ob.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(ob)
+    return ob
 
+
+def shoot(scene, path, engine, cam_loc, aim, lens, hero, stage, code, cycles_samples=48):
+    """Frame, gate and render. Returns 0, 10 (framing) or ``code`` (no file)."""
     cam_data = bpy.data.cameras.new("Cam")
-    cam_data.lens = 50.0
+    cam_data.lens = lens
     cam = bpy.data.objects.new("Cam", cam_data)
-    cam.location = (0.0, -19.0, 13.2)
-    coll.objects.link(cam)
-    aim = bpy.data.objects.new("Aim", None)
-    aim.location = (0.0, 0.3, 0.55)
-    coll.objects.link(aim)
-    con = cam.constraints.new('TRACK_TO')
-    con.target = aim
-    con.track_axis = 'TRACK_NEGATIVE_Z'
-    con.up_axis = 'UP_Y'
+    cam.location = cam_loc
+    cam.rotation_euler = (Vector(aim) - Vector(cam_loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(cam)
     scene.camera = cam
-
-    # AgX would wash the cobalt shell and the orange cage toward pastel
-    # (docs/VISUAL-STYLE.md)
-    gallery_framing.configure_still(scene, path, engine, cycles_samples=48, eevee_samples=64)
-    # Layer 1 framing gate (silhouette matte) — exit 10 on violation, before
-    # the beauty render so a defective composition ships no artifact.
-    fcode = gallery_framing.check_framing(
-        scene, cam,
-        hero=product + cage,
-        elements=product + cage + stands,
-        stage=[floor, wall],
-    )
-    if fcode:
-        return fcode
-    # Asset-quality floors on the shipped controller (exit 11).
-    qcode = gallery_asset_quality.check_asset_quality(scene, cam, hero=product,
-                                                      stage=[floor, wall])
-    if qcode:
-        return qcode
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=cycles_samples)
+    bpy.context.view_layer.update()
+    rc = gallery_framing.check_framing(scene, cam, hero=hero, elements=hero, stage=stage)
+    if rc:
+        return rc
     bpy.ops.render.render(write_still=True)
     if not (os.path.exists(path) and os.path.getsize(path) > 0):
         print("ERROR: render produced no file", file=sys.stderr)
-        return 6
+        return code
     return 0
+def wire_cage(cages, matrix, wire_mat, face_mat):
+    """Every cage edge as a rod, every cage vertex as a bead, over faint faces."""
+    p, out = Parts(), []
+    for ob in cages:
+        me = ob.data
+        for e in me.edges:
+            a, b = (me.vertices[i].co for i in e.vertices)
+            p.turn(a, b, [(.0105, 0), (.0105, (b - a).length)], 0, 8)
+        for v in me.vertices:
+            for f in bmesh.ops.create_icosphere(p.bm, subdivisions=2, radius=.027, matrix=Matrix.Translation(v.co))["verts"]:
+                for g in f.link_faces:
+                    g.smooth = True
+        faces = me.copy()
+        faces.materials.clear()
+        faces.materials.append(face_mat)
+        faces.polygons.foreach_set("use_smooth", [False] * len(faces.polygons))
+        skin = bpy.data.objects.new("Cage.Faces", faces)
+        skin.matrix_world = matrix
+        bpy.context.scene.collection.objects.link(skin)
+        out.append(skin)
+    return out + [p.object("Cage.Wire", [wire_mat], matrix)]
+
+
+def ghost(color, alpha):
+    mat = principled("Cage.Ghost", color, 0.0, .35)
+    nt = mat.node_tree
+    mix, clear = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix.inputs[0].default_value = alpha
+    nt.links.new(clear.outputs[0], mix.inputs[1])
+    nt.links.new(nt.nodes["Principled BSDF"].outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+    mat.surface_render_method = "BLENDED"
+    return mat
+
+
+def render_still(cages, path, engine):
+    scene = bpy.context.scene
+    product = mesh_objects()
+    stage = studio(scene, wall_y=7.0)
+    wire = principled("Cage.Wire", (1.0, .33, .03), 0.0, .4)
+    b = wire.node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (1.0, .30, .03, 1), .45
+    left = wire_cage(cages, Matrix.Translation((-1.88, .72, 0)) @ Matrix.Rotation(math.radians(24), 4, "Z"), wire, ghost((.02, .20, .26), .22))
+    place = Matrix.Translation((1.55, -.10, 0)) @ Matrix.Rotation(math.radians(-20), 4, "Z")
+    for ob in product:
+        ob.matrix_world = place @ ob.matrix_world
+    bpy.context.view_layer.update()
+
+    c = Vector((0, 0, .7))
+    area_light(scene, "Key", (-3.6, -5.2, 5.6), c, 420, 2.6, (1.0, .95, .87))
+    area_light(scene, "Fill", (5.4, -4.6, 2.4), c, 110, 4.0, (.74, .85, 1.0))
+    area_light(scene, "Rim", (2.0, 4.2, 4.2), c, 330, 2.2, (.78, .88, 1.0))
+    area_light(scene, "Wedge", (4.0, 4.6, 1.9), (4.8, 7.0, 1.6), 190, 2.5, (1.0, .63, .34))
+    cam_loc, aim, lens = (.35, -11.2, 5.3), (-.10, 0, .60), 60
+    # Asset-quality floors on the shipped telephone (exit 11), before the still
+    eye = bpy.data.objects.new("QualityCam", bpy.data.cameras.new("QualityCam"))
+    eye.data.lens, eye.location = lens, cam_loc
+    eye.rotation_euler = (Vector(aim) - Vector(cam_loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(eye)
+    bpy.context.view_layer.update()
+    code = gallery_asset_quality.check_asset_quality(scene, eye, hero=product, stage=stage)
+    if code:
+        return code
+    return shoot(scene, path, engine, cam_loc, aim, lens, product + left, stage, 6, cycles_samples=96)
 
 
 def main():
@@ -630,13 +578,13 @@ def main():
                    help="export with apply_modifiers=False (must fail)")
     args = p.parse_args(argv)
 
-    shell = build()
-    code = check(shell, args.obj, unevaluated=args.unevaluated)
+    cages = build()
+    code = check(cages, args.obj, unevaluated=args.unevaluated)
     if code:
         return code
 
     if args.output:
-        rcode = render_still(shell, os.path.abspath(args.output), args.engine)
+        rcode = render_still(cages, os.path.abspath(args.output), args.engine)
         if rcode:
             return rcode
         print(f"rendered still {args.output}")
@@ -648,5 +596,8 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as e:
-        import traceback; traceback.print_exc(); print(f"FATAL: {e}", file=sys.stderr); sys.exit(1)
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"FATAL: {type(exc).__name__}: {exc}", file=sys.stderr)
+        sys.exit(1)

@@ -301,7 +301,8 @@
       "15": "Mirrored-part partner check failed",
       "16": "Mirrored-part evaluated mesh stayed on one side",
       "17": "Mirror partner deviation above tolerance",
-      "18": "Evaluated bbox not symmetric about X"
+      "18": "Evaluated bbox not symmetric about X",
+      "19": "Neighbouring shell faces are wound opposite ways"
     }
   },
   {
@@ -754,13 +755,63 @@
       "0": "Success",
       "1": "Uncaught exception (FATAL wrapper)",
       "2": "argparse / usage",
-      "3": "Evaluated shell did not apply the modifier (evaluated count not above the cage)",
+      "3": "An evaluated cage did not apply its modifier (evaluated count not above the cage)",
       "4": "No OBJ written",
       "5": "Export vert count ≠ evaluated (`--unevaluated` lands here)",
       "6": "`--output` produced no file",
-      "7": "Evaluated shell count ≠ Catmull-Clark closed form",
+      "7": "An evaluated cage's count ≠ Catmull-Clark closed form",
       "10": "Gallery framing violation",
       "11": "Asset-quality floor violation (render path only)"
+    }
+  },
+  {
+    "name": "driver-clock-movement",
+    "path": "examples/driver-clock-movement/",
+    "script": "examples/driver-clock-movement/driver_clock_movement.py",
+    "skills": [
+      "drivers-and-app-handlers",
+      "mesh-editing-and-bmesh",
+      "depsgraph-and-evaluated-data"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/driver-clock-movement/driver_clock_movement.py",
+    "summary": "A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand.",
+    "falsifiers": [
+      {
+        "args": [
+          "--wrong-ratio"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--same-sense"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--no-phase"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--smooth-escape"
+        ],
+        "expect_exit": 5
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "A hand is off the time (`--wrong-ratio`)",
+      "4": "Two meshing wheels run through each other (`--same-sense`, `--no-phase`)",
+      "5": "An escape-wheel tooth is inside a pallet (`--smooth-escape`)",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
     }
   },
   {
@@ -970,6 +1021,56 @@
       "7": "User data inside the install tree, lost on upgrade, or kept after removal (`--data-next-to-file` lands here)",
       "8": "`online_access` default or `--online-mode` value wrong",
       "9": "`validate` rejected the missing-wheel package: the validate-is-not-a-gate trap is gone"
+    }
+  },
+  {
+    "name": "fcurve-cycles-cradle",
+    "path": "examples/fcurve-cycles-cradle/",
+    "script": "examples/fcurve-cycles-cradle/fcurve_cycles_cradle.py",
+    "skills": [
+      "slotted-actions-animation",
+      "depsgraph-and-evaluated-data"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/fcurve-cycles-cradle/fcurve_cycles_cradle.py",
+    "summary": "A Newton's cradle on four SINE-eased keys per outer ball and a CYCLES F-modifier, slotted-action safe, checked against the closed-form pendulum swing.",
+    "falsifiers": [
+      {
+        "args": [
+          "--bezier"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--auto-easing"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--no-cycles"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--tight"
+        ],
+        "expect_exit": 5
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "An outer ball is off the closed-form swing in the first period (`--bezier`, `--auto-easing`)",
+      "4": "The swing does not repeat five periods later (`--no-cycles`)",
+      "5": "Neighbouring balls overlap, or hang apart (`--tight`)",
+      "6": "The speed after contact is not the speed before it",
+      "7": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
     }
   },
   {
@@ -1353,9 +1454,9 @@
       "4": "Identifier inventory wrong for this Blender version",
       "5": "Pre-5.2 identifier missing (`--legacy-ids` on 5.2)",
       "6": "Enabled-name socket lookup failed",
-      "7": "Evaluated vert count off (Compare did not switch the column in)",
+      "7": "Evaluated vert count off (Compare did not switch the beam in)",
       "8": "Evaluated zmax off closed form",
-      "9": "POINT `gauge_h` not 1.80 on eight column verts",
+      "9": "POINT `gauge_h` not 2.50 on eight beam verts",
       "10": "Gallery framing violation",
       "12": "`--output` produced no file"
     }
@@ -2057,6 +2158,56 @@
       "4": "`Object.ray_cast` missed, or its local hit mapped back by `matrix_world` disagrees with the world point, normal or polygon (`--world-to-object` lands here)",
       "5": "The world-coordinate trap did not bite: world coords fed to `Object.ray_cast` landed within `TRAP_MIN` of a true hit",
       "6": "`--output` produced no file",
+      "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
+    }
+  },
+  {
+    "name": "rigid-body-domino-spiral",
+    "path": "examples/rigid-body-domino-spiral/",
+    "script": "examples/rigid-body-domino-spiral/rigid_body_domino_spiral.py",
+    "skills": [
+      "headless-batch-scripting",
+      "depsgraph-and-evaluated-data"
+    ],
+    "render": true,
+    "min_version": "4.5",
+    "run": "blender --background --python examples/rigid-body-domino-spiral/rigid_body_domino_spiral.py",
+    "summary": "132 dominoes on a spiral, knocked over by a ball in a headless rigid-body simulation and read back frame by frame through the depsgraph.",
+    "falsifiers": [
+      {
+        "args": [
+          "--offset-table"
+        ],
+        "expect_exit": 3
+      },
+      {
+        "args": [
+          "--jump"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--default-cache"
+        ],
+        "expect_exit": 4
+      },
+      {
+        "args": [
+          "--wide"
+        ],
+        "expect_exit": 4
+      }
+    ],
+    "exit_codes": {
+      "0": "Success",
+      "1": "Uncaught exception (FATAL wrapper)",
+      "2": "argparse / usage",
+      "3": "A domino leans before the ball arrives (`--offset-table`)",
+      "4": "Dominoes still stand at the last frame (`--jump`, `--default-cache`, `--wide`)",
+      "5": "The dominoes fell out of order",
+      "6": "The wave did not settle to a steady speed",
+      "7": "`--output` produced no file",
       "10": "`--output` framing violation (Layer 1 fill / margin gate, `gallery_framing`)"
     }
   },

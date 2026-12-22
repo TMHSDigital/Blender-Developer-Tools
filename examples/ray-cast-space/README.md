@@ -25,15 +25,13 @@ faces, arriving obliquely, and checks each one three ways:
 Both 5.2 LTS and 4.5 LTS give identical results: every hit exact to under 1e-6 m, and
 the world-coordinate trap's closest landing 0.287 m away.
 
-The still shows the block glazed in a teal checker laid out in **object** coordinates.
-The cells are square in local space, so the non-uniform scale stretches them into the
-block's own grid. The block stands on a walnut plinth. Five orange rays run from brass
-emitter balls to orange hit rings that sit exactly on three faces: the correct casts.
-One red ray is the first front-face ray's world origin and direction read by
-`Object.ray_cast` as if local. In the world that is the ray `matrix_world @ origin`
-along `matrix_world.to_3x3() @ direction`. It starts somewhere else entirely and
-strikes the far side of the block. A render-only Bevel modifier rounds the block's
-edges after the check has run.
+The still puts the same mapping to work as a desktop 3D scanner. The vase stands on a
+turntable with its own turn, offset and uneven scale. A fan of 260 rays leaves the
+scanner head, and each one is cast both ways: the render stops with an error if
+`Object.ray_cast`, mapped by the same `object_space()` helper the check uses, disagrees
+with `Scene.ray_cast`. The orange line joins the hits. The red line is where the same
+rays land when the world coordinates go to `Object.ray_cast` unmapped: on the vase, but
+in the wrong place. The closed-form check itself runs on the block, not on the vase.
 
 ## Run
 
@@ -44,8 +42,7 @@ blender --background --python ray_cast_space.py --
 # Falsifier: feed WORLD coords to Object.ray_cast in the checked path. Must exit 4.
 blender --background --python ray_cast_space.py -- --world-to-object
 
-# Also render a still (EEVEE on a GPU host; use --engine cycles on GPU-less hosts):
-blender --background --python ray_cast_space.py -- --output ray.png
+# Also render a still:
 blender --background --python ray_cast_space.py -- --output ray.png --engine cycles
 ```
 

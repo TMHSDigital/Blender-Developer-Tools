@@ -8,9 +8,9 @@ on 4.5 LTS and 5.1; those identifiers are gone on 5.2 (``Min`` / ``Max`` /
 given name) wires on all three. Hard-coding the pre-5.2 identifiers fails
 on 5.2.
 
-The tree is a jo-block: a plinth plus a column gated by Compare INT 7>2.
+The tree is a height gauge: a base plus a beam gated by Compare INT 7>2.
 Random Value FLOAT (min=max=HEIGHT, so the value is a closed form, not an
-RNG draw) is stored as POINT ``gauge_h`` on the column. Vert count is the
+RNG draw) is stored as POINT ``gauge_h`` on the beam. Vert count is the
 Compare axis (16 vs 8). ``gauge_h == HEIGHT`` on exactly eight verts is the
 Random axis — count-only is green with Random unwired (the Store default
 is 0). Random Value is a field; wiring it as a constant Size source
@@ -27,6 +27,7 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Matrix, Vector
 
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir)
@@ -35,12 +36,12 @@ sys.dont_write_bytecode = True
 import gallery_framing  # noqa: E402
 
 RENAMED_AT = (5, 2, 0)
-HEIGHT = 1.80
-COLUMN_XY = 0.55
-PLINTH_SIZE = (1.35, 1.35, 0.14)
+HEIGHT = 2.50                 # one unit is 10 cm
+COLUMN_XY = (0.32, 0.13)
+PLINTH_SIZE = (1.30, 0.86, 0.40)
 CMP_A = 7
 CMP_B = 2
-ZMAX_OK = PLINTH_SIZE[2] + HEIGHT  # 1.94
+ZMAX_OK = PLINTH_SIZE[2] + HEIGHT
 VERTS_OK = 16
 VERTS_NO_COLUMN = 8
 ATTR_NAME = "gauge_h"
@@ -128,7 +129,7 @@ def build_tree(material_plinth, material_column, legacy_ids):
     tree.links.new(plinth_xf.outputs["Geometry"], sm_p.inputs["Geometry"])
 
     column = tree.nodes.new("GeometryNodeMeshCube")
-    column.inputs["Size"].default_value = (COLUMN_XY, COLUMN_XY, HEIGHT)
+    column.inputs["Size"].default_value = (*COLUMN_XY, HEIGHT)
     rv = tree.nodes.new("FunctionNodeRandomValue")
     rv.data_type = "FLOAT"
     cmp = tree.nodes.new("FunctionNodeCompare")
@@ -241,30 +242,12 @@ def check(obj, rv, cmp, legacy_ids):
     return 0
 
 
-def principled(name, color, metallic, roughness, emission=None):
-    mat = bpy.data.materials.new(name)
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        mat.use_nodes = True
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = color
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if emission is not None:
-        sock = bsdf.inputs["Emission Color"]
-        sock.default_value = emission
-        bsdf.inputs["Emission Strength"].default_value = 0.12
-    return mat
-
-
 def build(legacy_ids):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    steel = principled("PlinthSteel", (0.22, 0.23, 0.26, 1.0), 1.0, 0.32)
-    copper = principled(
-        "ColumnCopper", (0.93, 0.42, 0.08, 1.0), 1.0, 0.22,
-        emission=(0.93, 0.42, 0.08, 1.0),
-    )
+    casting = principled("BaseEnamel", (0.020, 0.075, 0.085), 0.0, 0.34)
+    chrome = principled("SatinChrome", (0.66, 0.67, 0.69), 1.0, 0.30)
     try:
-        tree, rv, cmp = build_tree(steel, copper, legacy_ids)
+        tree, rv, cmp = build_tree(casting, chrome, legacy_ids)
     except LookupError as exc:
         return None, None, None, fail(str(exc), 5 if legacy_ids else 6)
     me = bpy.data.meshes.new("Gauge")
@@ -272,374 +255,378 @@ def build(legacy_ids):
     bpy.context.collection.objects.link(obj)
     mod = obj.modifiers.new("GN", "NODES")
     mod.node_group = tree
-    obj.rotation_euler = (0.0, 0.0, math.radians(38))
     return obj, rv, cmp, 0
 
 
-def eevee_engine_id():
-    return "BLENDER_EEVEE" if bpy.app.version >= (5, 0, 0) else "BLENDER_EEVEE_NEXT"
-
-
-# Render path only. Graduations are engraved every TICK_MINOR up the column
-# and heavier every TICK_MAJOR, measured from the plinth top.
-TICK_MINOR = 0.1
-TICK_MAJOR = 0.5
-TICK_MINOR_HALF = 0.004
-TICK_MAJOR_HALF = 0.009
-# Ticks run in from each vertical corner, like the graduations on a gauge
-# column. Full-width lines stacked the column into planks.
-TICK_MINOR_LEN = 0.07
-TICK_MAJOR_LEN = 0.16
-
-
-def shader_math(nt, op, *inputs):
-    node = nt.nodes.new("ShaderNodeMath")
-    node.operation = op
-    for i, value in enumerate(inputs):
-        if isinstance(value, (int, float)):
-            node.inputs[i].default_value = value
-        else:
-            nt.links.new(value, node.inputs[i])
-    return node.outputs[0]
-
-
-def tick_mask(nt, height, spacing, half_width):
-    """1 within half_width of a multiple of spacing, else 0."""
-    frac = shader_math(nt, "FRACT", shader_math(nt, "DIVIDE", height, spacing))
-    near = shader_math(nt, "MINIMUM", frac, shader_math(nt, "SUBTRACT", 1.0, frac))
-    return shader_math(
-        nt, "LESS_THAN", shader_math(nt, "MULTIPLY", near, spacing), half_width
-    )
-
-
-def dress_gauge(copper, steel):
-    """Turn the jo-block into a height gauge, drawn from the witness.
-
-    The graduations read the evaluated POINT ``gauge_h`` attribute, so the
-    render witnesses the Random Value axis as well as the Compare axis: with
-    Random unwired, the Store default leaves ``gauge_h`` at 0 on the column
-    and the column renders blank. Nothing here feeds back into ``check``.
-    """
-    nt = copper.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    attr = nt.nodes.new("ShaderNodeAttribute")
-    attr.attribute_type = "GEOMETRY"
-    attr.attribute_name = ATTR_NAME
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
-
-    height = shader_math(nt, "SUBTRACT", sep.outputs["Z"], PLINTH_SIZE[2])
-    # Distance in from the nearest vertical corner, from the object-space
-    # normal: on a side face one of |nx|, |ny| is 1 and the other 0.
-    onrm = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(coord.outputs["Normal"], onrm.inputs["Vector"])
-    across = shader_math(
-        nt,
-        "ADD",
-        shader_math(
-            nt,
-            "MULTIPLY",
-            shader_math(nt, "ABSOLUTE", sep.outputs["X"]),
-            shader_math(nt, "ABSOLUTE", onrm.outputs["Y"]),
-        ),
-        shader_math(
-            nt,
-            "MULTIPLY",
-            shader_math(nt, "ABSOLUTE", sep.outputs["Y"]),
-            shader_math(nt, "ABSOLUTE", onrm.outputs["X"]),
-        ),
-    )
-    inset = shader_math(nt, "SUBTRACT", COLUMN_XY / 2.0, across)
-    lines = shader_math(
-        nt,
-        "MAXIMUM",
-        shader_math(
-            nt,
-            "MULTIPLY",
-            tick_mask(nt, height, TICK_MINOR, TICK_MINOR_HALF),
-            shader_math(nt, "LESS_THAN", inset, TICK_MINOR_LEN),
-        ),
-        shader_math(
-            nt,
-            "MULTIPLY",
-            tick_mask(nt, height, TICK_MAJOR, TICK_MAJOR_HALF),
-            shader_math(nt, "LESS_THAN", inset, TICK_MAJOR_LEN),
-        ),
-    )
-    # Side faces only (the top face sits on a tick by construction), and
-    # only up to the stored gauge height.
-    side = shader_math(
-        nt, "LESS_THAN", shader_math(nt, "ABSOLUTE", onrm.outputs["Z"]), 0.5
-    )
-    stored = attr.outputs["Fac"]
-    within = shader_math(
-        nt, "LESS_THAN", height, shader_math(nt, "ADD", stored, 0.001)
-    )
-    engraved = shader_math(
-        nt,
-        "MULTIPLY",
-        shader_math(nt, "MULTIPLY", lines, side),
-        shader_math(nt, "MULTIPLY", within, shader_math(nt, "GREATER_THAN", stored, 0.5)),
-    )
-
-    # Brushed along the column: noise squeezed across it, stretched up it.
-    mapping = nt.nodes.new("ShaderNodeMapping")
-    mapping.inputs["Scale"].default_value = (60.0, 60.0, 1.5)
-    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
-    brush = nt.nodes.new("ShaderNodeTexNoise")
-    brush.inputs["Scale"].default_value = 4.0
-    brush.inputs["Detail"].default_value = 6.0
-    nt.links.new(mapping.outputs["Vector"], brush.inputs["Vector"])
-    rough = shader_math(
-        nt,
-        "MULTIPLY_ADD",
-        engraved,
-        0.45,
-        shader_math(nt, "MULTIPLY_ADD", brush.outputs["Fac"], 0.10, 0.20),
-    )
-    nt.links.new(rough, bsdf.inputs["Roughness"])
-
-    base = nt.nodes.new("ShaderNodeMix")
-    base.data_type = "RGBA"
-    nt.links.new(engraved, enabled_sock(base, "inputs", "Factor"))
-    enabled_sock(base, "inputs", "A").default_value = (0.93, 0.42, 0.08, 1.0)
-    enabled_sock(base, "inputs", "B").default_value = (0.05, 0.018, 0.006, 1.0)
-    nt.links.new(enabled_sock(base, "outputs", "Result"), bsdf.inputs["Base Color"])
-    emit = bsdf.inputs["Emission Color"]
-    nt.links.new(enabled_sock(base, "outputs", "Result"), emit)
-    # Brushed, the copper reflects less of the key and went brown at
-    # thumbnail size; a little more of its own colour keeps it copper.
-    bsdf.inputs["Emission Strength"].default_value = 0.14
-
-    # Ground steel: lift it off the stage and give it a machined finish.
-    sb = steel.node_tree.nodes["Principled BSDF"]
-    # Fully metallic at 0.32 it mirrored the dark studio and read as a void.
-    sb.inputs["Base Color"].default_value = (0.27, 0.28, 0.31, 1.0)
-    sb.inputs["Metallic"].default_value = 0.8
-    sb.inputs["Roughness"].default_value = 0.42
-
-
-# Render-only bench dressing: the gauge stands on a granite surface plate
-# with a brass scriber carriage clamped on the column, its point resting on a
-# stack of steel gauge blocks. Pure staging — built after check(), parented to
-# the gauge object, never read by an assertion.
-PLATE = (3.0, 1.9, 0.22)
-SCRIBE_Z = 0.62                 # scriber height above the plinth top
-
-
-def _principled_noise(name, base, rough, metal, scale, amount, stretch=(1, 1, 1)):
-    mat = principled(name, (*base, 1.0), metal, rough)
-    nt = mat.node_tree
-    b = nt.nodes["Principled BSDF"]
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    mapping = nt.nodes.new("ShaderNodeMapping")
-    mapping.inputs["Scale"].default_value = stretch
-    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
-    tex = nt.nodes.new("ShaderNodeTexNoise")
-    tex.inputs["Scale"].default_value = scale
-    tex.inputs["Detail"].default_value = 10.0
-    nt.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.4
-    ramp.color_ramp.elements[0].color = tuple(c * (1 - amount) for c in base) + (1.0,)
-    ramp.color_ramp.elements[1].position = 0.62
-    ramp.color_ramp.elements[1].color = tuple(min(1.0, c * (1 + amount)) for c in base) + (1.0,)
-    nt.links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+# --------------------------------------------------------------------------
+# Render staging only (runs after the check; never part of it): the gauge at
+# work on a granite plate, scribing the bore's centre height on a bearing block.
+# --------------------------------------------------------------------------
+def principled(name, color, metallic, roughness):
+    mat = bpy.data.materials.new(name)
+    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
+        mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
     return mat
 
 
-def dress_bench(obj):
-    scene = bpy.context.scene
-    granite = _principled_noise("Granite", (0.03, 0.031, 0.034), 0.22, 0.0, 140.0, 0.85)
-    brass = _principled_noise("Brass", (0.86, 0.60, 0.25), 0.28, 1.0, 30.0, 0.12)
-    blocks = _principled_noise("GaugeSteel", (0.62, 0.63, 0.66), 0.16, 1.0, 12.0, 0.08,
-                               stretch=(40.0, 1.0, 1.0))
-    knob = principled("Knurl", (0.03, 0.03, 0.035, 1.0), 0.6, 0.4)
-
-    def part(name, build, mat, parent=obj):
-        me = bpy.data.meshes.new(name)
-        bm = bmesh.new()
-        try:
-            build(bm)
-            bm.to_mesh(me)
-        finally:
-            bm.free()
-        me.materials.append(mat)
-        me.set_sharp_from_angle(angle=math.radians(40))
-        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-        ob = bpy.data.objects.new(name, me)
+def studio(scene, wall_y=9.0):
+    """The gallery's dark floor and wall (docs/VISUAL-STYLE.md)."""
+    me = bpy.data.meshes.new("Studio")
+    s = 40.0
+    me.from_pydata([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)])
+    me.materials.append(principled("Studio", (0.03, 0.032, 0.037), 0.0, 0.7))
+    floor = bpy.data.objects.new("Floor", me)
+    wall = bpy.data.objects.new("Wall", me)
+    wall.location = (0.0, wall_y, 0.0)
+    wall.rotation_euler = (math.pi / 2, 0.0, 0.0)
+    for ob in (floor, wall):
         scene.collection.objects.link(ob)
-        ob.parent = parent
+    world = bpy.data.worlds.new("World")
+    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
+        world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.021, 0.025, 1.0)
+    scene.world = world
+    return [floor, wall]
+
+
+def area_light(scene, name, loc, aim, energy, size, color):
+    ld = bpy.data.lights.new(name, "AREA")
+    ld.energy, ld.size, ld.color = energy, size, color
+    ob = bpy.data.objects.new(name, ld)
+    ob.location = loc
+    ob.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(ob)
+    return ob
+
+
+def shoot(scene, path, engine, cam_loc, aim, lens, hero, stage, code, cycles_samples=48):
+    """Frame, gate and render. Returns 0, 10 (framing) or ``code`` (no file)."""
+    cam_data = bpy.data.cameras.new("Cam")
+    cam_data.lens = lens
+    cam = bpy.data.objects.new("Cam", cam_data)
+    cam.location = cam_loc
+    cam.rotation_euler = (Vector(aim) - Vector(cam_loc)).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    gallery_framing.configure_still(scene, path, engine, cycles_samples=cycles_samples)
+    bpy.context.view_layer.update()
+    rc = gallery_framing.check_framing(scene, cam, hero=hero, elements=hero, stage=stage)
+    if rc:
+        return rc
+    bpy.ops.render.render(write_still=True)
+    if not (os.path.exists(path) and os.path.getsize(path) > 0):
+        print("ERROR: render produced no file", file=sys.stderr)
+        return code
+    return 0
+class Parts:
+    """Closed solids collected in one bmesh, bevelled as they are added."""
+
+    def __init__(self):
+        self.bm = bmesh.new()
+
+    def _finish(self, faces, mat, bevel, segments=2):
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)      # a new face has no normal, so no edge angle
+        edges = {e for f in faces for e in f.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .5}
+        if bevel:
+            out = bmesh.ops.bevel(self.bm, geom=list(edges), offset=bevel, segments=segments, profile=.6,
+                                  affect="EDGES", clamp_overlap=True)
+            faces = {f for f in faces if f.is_valid} | set(out["faces"])
+            faces |= {g for f in list(faces) for e in f.edges for g in e.link_faces}
+        for f in faces:
+            f.material_index = mat
+            f.smooth = True
+
+    def prism(self, poly, lo, hi, mat, bevel=.008, frame=None, segments=2):
+        """Extrude a polygon given in (a, b) from lo to hi. ``frame`` maps
+        (a, b, c) to space; the default is the XZ plane extruded along Y."""
+        frame = frame or (lambda a, b, c: Vector((a, c, b)))
+        rings = [[self.bm.verts.new(frame(a, b, c)) for a, b in poly] for c in (lo, hi)]
+        n = len(poly)
+        faces = [self.bm.faces.new(rings[0]), self.bm.faces.new(rings[1][::-1])]
+        faces += [self.bm.faces.new((rings[0][i], rings[1][i], rings[1][(i + 1) % n], rings[0][(i + 1) % n]))
+                  for i in range(n)]
+        self._finish(faces, mat, bevel, segments)
+
+    def box(self, c, s, mat, bevel=.008, rot=None, segments=2):
+        rot = rot or Matrix.Identity(3)
+        poly = [(-s[0] / 2, -s[2] / 2), (s[0] / 2, -s[2] / 2), (s[0] / 2, s[2] / 2), (-s[0] / 2, s[2] / 2)]
+        self.prism(poly, -s[1] / 2, s[1] / 2, mat, bevel, lambda a, b, d: Vector(c) + rot @ Vector((a, d, b)), segments)
+
+    def turn(self, p0, p1, profile, mat, segs=32):
+        """Revolve (radius, distance along p0->p1) pairs."""
+        p0, d = Vector(p0), (Vector(p1) - Vector(p0)).normalized()
+        q = d.to_track_quat("Z", "Y").to_matrix()
+        rings = [[self.bm.verts.new(p0 + q @ Vector((r * math.cos(a), r * math.sin(a), h)))
+                  for a in (i * math.tau / segs for i in range(segs))] for r, h in profile]
+        faces = [self.bm.faces.new(rings[0][::-1]), self.bm.faces.new(rings[-1])]
+        for a, b in zip(rings, rings[1:]):
+            faces += [self.bm.faces.new((a[i], a[(i + 1) % segs], b[(i + 1) % segs], b[i])) for i in range(segs)]
+        self._finish(faces, mat, 0)
+
+    def rod(self, p0, p1, r, mat, segs=24, chamfer=.004):
+        length = (Vector(p1) - Vector(p0)).length
+        self.turn(p0, p1, [(r - chamfer, 0), (r, chamfer), (r, length - chamfer), (r - chamfer, length)], mat, segs)
+
+    def object(self, name, mats, matrix=None):
+        me = bpy.data.meshes.new(name)
+        try:
+            bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+            self.bm.to_mesh(me)
+        finally:
+            self.bm.free()
+        me.set_sharp_from_angle(angle=math.radians(32))
+        for m in mats:
+            me.materials.append(m)
+        ob = bpy.data.objects.new(name, me)
+        ob.modifiers.new("FlatFaces", "WEIGHTED_NORMAL").keep_sharp = True    # bevels round, faces stay flat
+        if matrix:
+            ob.matrix_world = matrix
+        bpy.context.scene.collection.objects.link(ob)
         return ob
 
-    def box(size, center, bevel=0.012):
-        def b(bm):
-            res = bmesh.ops.create_cube(bm, size=1.0)
-            for v in res["verts"]:
-                v.co = type(v.co)((v.co.x * size[0] + center[0], v.co.y * size[1] + center[1],
-                                   v.co.z * size[2] + center[2]))
-            bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2,
-                            profile=0.5, affect="EDGES", clamp_overlap=True)
-        return b
 
-    def cyl(r, h, center, axis="Z", segs=32):
-        def b(bm):
-            res = bmesh.ops.create_cone(bm, cap_ends=True, segments=segs,
-                                        radius1=r, radius2=r, depth=h)
-            for v in res["verts"]:
-                x, y, z = v.co
-                if axis == "X":
-                    x, z = z, x
-                elif axis == "Y":
-                    y, z = z, y
-                v.co = type(v.co)((x + center[0], y + center[1], z + center[2]))
-        return b
+TOP = PLINTH_SIZE[2]
+SCRIBE = 1.02                      # bore centre height above the plate
+FRONT = -COLUMN_XY[1] / 2
 
-    # the surface plate; the gauge (and everything parented to it) rides up
-    plate = part("SurfacePlate", box(PLATE, (0.55, 0.15, -PLATE[2] / 2), 0.03),
-                 granite, parent=None)
-    plate.rotation_euler = obj.rotation_euler
-    obj.location.z = PLATE[2]
-    plate.location.z = PLATE[2]
 
-    top = PLINTH_SIZE[2]
-    z = top + SCRIBE_Z
-    half = COLUMN_XY / 2
-    parts = [plate]
-    # carriage collar around the column, a clamp knob, and the scriber arm
-    parts.append(part("Carriage", box((COLUMN_XY + 0.16, COLUMN_XY + 0.16, 0.26),
-                                      (0.0, 0.0, z + 0.06), 0.02), brass))
-    parts.append(part("ClampKnob", cyl(0.07, 0.12, (0.0, -(half + 0.14), z + 0.06), "Y"),
-                      knob))
-    arm_len = 0.95
-    parts.append(part("ScriberArm", box((arm_len, 0.09, 0.07),
-                                        (half + 0.08 + arm_len / 2, 0.0, z + 0.04), 0.01),
-                      brass))
+def math_node(nt, op, *values):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    for i, v in enumerate(values):
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
 
-    def tip(bm):
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.035,
-                                    radius2=0.0, depth=0.22)
-        for v in res["verts"]:
-            x, y, zz = v.co
-            v.co = type(v.co)((zz + half + 0.08 + arm_len + 0.11, y, -x + z + 0.04))
-    parts.append(part("ScriberPoint", tip, blocks))
-    # a wrung stack of three gauge blocks whose top the scriber point touches
-    stack = z + 0.04 - 0.035          # up to the underside of the scriber point
-    heights = (0.30, 0.20, stack - 0.50)
-    bx = half + 0.08 + arm_len + 0.26
-    zz = 0.0
-    for i, h in enumerate(heights):
-        parts.append(part(f"GaugeBlock{i}", box((0.34, 0.26, h - 0.004), (bx, 0.0, zz + h / 2),
-                                                0.006), blocks))
-        zz += h
-    return parts
+
+def graduate(chrome):
+    """Etch the beam's scale from the evaluated ``gauge_h`` attribute: with
+    Random Value unwired the attribute is 0 and the beam renders blank."""
+    nt = chrome.node_tree
+    b = nt.nodes["Principled BSDF"]
+    m = (lambda op, *v: math_node(nt, op, *v))
+    attr = nt.nodes.new("ShaderNodeAttribute")
+    attr.attribute_name = ATTR_NAME
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    pos, nrm = nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], pos.inputs[0])
+    nt.links.new(tc.outputs["Normal"], nrm.inputs[0])
+    height = m("SUBTRACT", pos.outputs["Z"], TOP)
+    inset = m("ADD", pos.outputs["X"], COLUMN_XY[0] / 2)
+
+    def ticks(step, half, length):
+        frac = m("FRACT", m("DIVIDE", height, step))
+        near = m("MULTIPLY", m("MINIMUM", frac, m("SUBTRACT", 1.0, frac)), step)
+        return m("MULTIPLY", m("LESS_THAN", near, half), m("LESS_THAN", inset, length))
+    lines = m("MAXIMUM", ticks(.02, .0022, .070), m("MAXIMUM", ticks(.10, .0032, .115), ticks(.20, .0040, .150)))
+    lines = m("MULTIPLY", lines, m("LESS_THAN", nrm.outputs["Y"], -.5))
+    stored = attr.outputs["Fac"]
+    lines = m("MULTIPLY", lines, m("MULTIPLY", m("GREATER_THAN", height, .06), m("LESS_THAN", height, m("SUBTRACT", stored, .08))))
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(lines, mix.inputs[0])
+    mix.inputs[6].default_value, mix.inputs[7].default_value = (.74, .75, .76, 1), (.012, .012, .014, 1)
+    nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+    nt.links.new(m("MULTIPLY", m("SUBTRACT", 1.0, lines), .62), b.inputs["Metallic"])
+    return mat_noise(chrome, (90.0, 90.0, 3.0), .33, .40)
+
+
+def mat_noise(mat, stretch, lo, hi, scale=4.0):
+    """Vary roughness with stretched noise: brushing, casting skin, polish."""
+    nt = mat.node_tree
+    tc, mp, tex, mr = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange"))
+    mp.inputs["Scale"].default_value = stretch
+    tex.inputs["Scale"].default_value, tex.inputs["Detail"].default_value = scale, 7.0
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = .3, .7
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, hi
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], tex.inputs["Vector"])
+    nt.links.new(tex.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], nt.nodes["Principled BSDF"].inputs["Roughness"])
+    return mat
+
+
+def speckled(name, dark, light, scale, lo, hi, rough, bump=0.0):
+    """Two-tone grain: granite, casting skin, brushed-on layout blue."""
+    mat = principled(name, dark, 0.0, rough)
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc, tex, ramp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeValToRGB")
+    tex.inputs["Scale"].default_value, tex.inputs["Detail"].default_value = scale, 6.0
+    nt.links.new(tc.outputs["Object"], tex.inputs["Vector"])
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = lo, hi
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*dark, 1), (*light, 1)
+    nt.links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    if bump:
+        bp = nt.nodes.new("ShaderNodeBump")
+        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = bump, .01
+        nt.links.new(tex.outputs["Fac"], bp.inputs["Height"])
+        nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return mat
+
+
+def etched(body, size, loc, mat, align="CENTER"):
+    cu = bpy.data.curves.new("Etched", "FONT")
+    cu.body, cu.size, cu.align_x, cu.align_y = body, size, align, "CENTER"
+    cu.materials.append(mat)
+    ob = bpy.data.objects.new("Etched", cu)
+    ob.location, ob.rotation_euler = loc, (math.pi / 2, 0, 0)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def thumbscrew(p, at, d, r, brass, steel):
+    """Knurled head on a steel shank, pointing along d."""
+    at, d = Vector(at), Vector(d)
+    p.turn(at, at + d, [(r * .40, 0), (r * .40, r * .9)], steel, 20)
+    q = d.to_track_quat("Z", "Y").to_matrix()
+    n, flutes = 0, 28
+    ring = [(r * (1.0 if k % 2 else .93) * math.cos(math.pi * k / flutes), r * (1.0 if k % 2 else .93) * math.sin(math.pi * k / flutes)) for k in range(2 * flutes)]
+    p.prism(ring, r * .8, r * 1.75, brass, 0, lambda a, b, c: at + q @ Vector((a, b, c)))
+    p.turn(at + d * r * 1.75, at + d * 9, [(r * .90, 0), (r * .82, r * .10), (r * .30, r * .14), (r * .28, r * .08)], brass, 40)
+
+
+def slider(mats):
+    """Vernier slider, fine-adjust clamp and scriber, set to SCRIBE."""
+    CHROME, BRASS, STEEL, DARK, CARBIDE = range(5)
+    p = Parts()
+    hx, d0, d1 = COLUMN_XY[0] / 2, FRONT - .055, -FRONT + .075        # slider front and back
+    ym, dy = (d0 + d1) / 2, d1 - d0
+    z0, z1 = SCRIBE - .02, SCRIBE + .72
+    for s in (-1, 1):                                                 # cheeks beside the beam
+        p.box((s * (hx + .055), ym, (z0 + z1) / 2), (.105, dy, z1 - z0), CHROME, .010)
+    for z, h in ((z0 + .05, .10), (z1 - .05, .10)):                   # bridges over and under the window
+        p.box((0, d0 + .024, z), (2 * hx + .02, .048, h), CHROME, .004)
+    p.box((0, d1 - .024, (z0 + z1) / 2), (2 * hx + .02, .048, z1 - z0), CHROME, .004)
+    p.prism([(-hx - .002, z0 + .14), (-hx + .012, z0 + .14), (-hx + .012, z0 + .58), (-hx - .002, z0 + .58)], d0 - .001, FRONT - .001, STEEL, 0)
+    for k in range(26):                                               # vernier lines on the left cheek
+        z, long = z0 + .16 + k * .0156, k % 5 == 0
+        w = .062 if long else .036
+        p.bm.faces.new([p.bm.verts.new((x, d0 - .0012, zz)) for x, zz in
+                        ((-hx - .004 - w, z - .0017), (-hx - .004, z - .0017), (-hx - .004, z + .0017), (-hx - .004 - w, z + .0017))]).material_index = DARK
+    f0, f1 = z1 + .20, z1 + .40                                       # fine-adjust clamp above
+    for s in (-1, 1):
+        p.box((s * (hx + .055), ym, (f0 + f1) / 2), (.105, dy, f1 - f0), CHROME, .010)
+    p.box((0, d0 + .024, (f0 + f1) / 2), (2 * hx + .02, .048, f1 - f0), CHROME, .004)
+    p.box((0, d1 - .024, (f0 + f1) / 2), (2 * hx + .02, .048, f1 - f0), CHROME, .004)
+    p.rod((-hx - .055, ym, z1 - .01), (-hx - .055, ym, f0 + .01), .020, STEEL, 20)
+    flutes = 26
+    ring = [((.068 if k % 2 else .062) * math.cos(math.pi * k / flutes), (.068 if k % 2 else .062) * math.sin(math.pi * k / flutes)) for k in range(2 * flutes)]
+    p.prism(ring, z1 + .075, z1 + .135, BRASS, 0, lambda a, b, c: Vector((-hx - .055 + a, ym + b, c)))
+    thumbscrew(p, (hx + .105, ym, SCRIBE + .47), (1, 0, 0), .070, BRASS, STEEL)
+    thumbscrew(p, (hx + .105, ym, (f0 + f1) / 2), (1, 0, 0), .055, BRASS, STEEL)
+    # jaw, scriber clamp and scriber; the point's underside is the scribing edge
+    jaw = hx + .10
+    p.prism([(jaw - .02, SCRIBE), (jaw + .42, SCRIBE), (jaw + .42, SCRIBE + .10), (jaw + .10, SCRIBE + .22), (jaw - .02, SCRIBE + .22)], -.055, .055, CHROME, .008)
+    p.box((jaw + .30, 0, SCRIBE + .012), (.15, .20, .30), CHROME, .012)
+    thumbscrew(p, (jaw + .30, 0, SCRIBE + .162), (0, 0, 1), .052, BRASS, STEEL)
+    x0, x1 = jaw + .18, BLOCK_X - .665
+    p.prism([(x0, SCRIBE - .072), (x1 - .16, SCRIBE - .072), (x1, SCRIBE - .008), (x1, SCRIBE), (x0, SCRIBE)], -.040, .040, CARBIDE, .002)
+    return p.object("Slider", mats)
+
+
+BLOCK_X = 2.02
+
+
+def bearing_block(mats):
+    """Pillow block coated in layout blue, its machined bore left bright."""
+    BLUE, BRIGHT, SCRIBED = range(3)
+    p = Parts()
+    lo, hi, r, R = -.42, .42, .36, .66
+    p.prism([(BLOCK_X - 1.02, .0), (BLOCK_X + 1.02, .0), (BLOCK_X + 1.02, .22), (BLOCK_X - 1.02, .22)], lo - .03, hi + .03, BLUE, .030, None, 4)
+    n = 96
+    def outline(a):                                                   # straight sides under a round top
+        c, d = math.cos(a), math.sin(a)
+        k = R if d >= 0 else min(R / max(abs(c), 1e-6), (SCRIBE - .12) / -d)
+        return (k * c, k * d)
+    ang = [math.tau * k / n for k in range(n)]
+    loops = []
+    for y, bore in ((lo, r + .030), (hi, r + .030)):
+        loops.append([p.bm.verts.new((BLOCK_X + outline(a)[0], y, SCRIBE + outline(a)[1])) for a in ang])
+        loops.append([p.bm.verts.new((BLOCK_X + (bore + .075) * math.cos(a), y, SCRIBE + (bore + .075) * math.sin(a))) for a in ang])
+    faces = []
+    for k in range(n):
+        j = (k + 1) % n
+        faces += [p.bm.faces.new((loops[0][k], loops[1][k], loops[1][j], loops[0][j])), p.bm.faces.new((loops[2][k], loops[2][j], loops[3][j], loops[3][k])),
+                  p.bm.faces.new((loops[0][k], loops[0][j], loops[2][j], loops[2][k]))]
+    for f in faces:
+        f.material_index, f.smooth = BLUE, True
+    hoop = [(r + .105, lo), (r + .105, lo - .035), (r + .025, lo - .035), (r, lo - .010), (r, hi + .010), (r + .025, hi + .035), (r + .105, hi + .035), (r + .105, hi)]
+    rows = [[p.bm.verts.new((BLOCK_X + q * math.cos(a), y, SCRIBE + q * math.sin(a))) for q, y in hoop] for a in ang]
+    for k in range(n):
+        for i in range(len(hoop) - 1):
+            f = p.bm.faces.new((rows[k][i], rows[k][i + 1], rows[(k + 1) % n][i + 1], rows[(k + 1) % n][i]))
+            f.material_index, f.smooth = BRIGHT, True
+    for s in (-1, 1):                                                 # bolts through the feet
+        x = BLOCK_X + s * .86
+        p.turn((x, 0, .215), (x, 0, 9), [(.115, 0), (.115, .016), (.105, .022)], BRIGHT, 40)
+        p.turn((x, 0, .235), (x, 0, 9), [(.074, 0), (.080, .008), (.080, .050), (.070, .062)], BRIGHT, 6)
+    p.turn((BLOCK_X, 0, SCRIBE + R - .02), (BLOCK_X, 0, 9), [(.055, 0), (.055, .05), (.032, .06), (.032, .085), (.045, .10), (.045, .125), (.022, .145)], BRIGHT, 24)
+    w = .0055                                                         # scribed lines, bright through the blue
+    face = lo - .0015
+    for x0, x1 in ((BLOCK_X - R + .002, BLOCK_X - r - .108), (BLOCK_X + r + .108, BLOCK_X + R - .002)):
+        p.bm.faces.new([p.bm.verts.new((x, face, z)) for x, z in ((x0, SCRIBE - w), (x1, SCRIBE - w), (x1, SCRIBE + w), (x0, SCRIBE + w))]).material_index = SCRIBED
+    for z0, z1 in ((.24, SCRIBE - r - .108), (SCRIBE + r + .108, SCRIBE + R - .005)):
+        p.bm.faces.new([p.bm.verts.new((x, face, z)) for x, z in ((BLOCK_X - w, z0), (BLOCK_X + w, z0), (BLOCK_X + w, z1), (BLOCK_X - w, z1))]).material_index = SCRIBED
+    return p.object("BearingBlock", mats)
 
 
 def render_still(obj, path, engine):
     scene = bpy.context.scene
-    dress_gauge(bpy.data.materials["ColumnCopper"], bpy.data.materials["PlinthSteel"])
-    # Presentation turn. At 38 degrees one column face sat square to the
-    # camera and the gauge read as a flat card; at 18 two faces show and the
-    # corner graduations wrap the edge. check() reads object-space vertices,
-    # so the turn cannot reach an assertion.
-    obj.rotation_euler = (0.0, 0.0, math.radians(18))
-    props = dress_bench(obj)
+    stage = studio(scene, wall_y=7.0)
+    plate_top = .42
+    graduate(bpy.data.materials["SatinChrome"])
+    enamel = bpy.data.materials["BaseEnamel"]
+    mat_noise(enamel, (1, 1, 1), .30, .42, 60.0)
+    enamel.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = .4
+    bev = obj.modifiers.new("Edges", "BEVEL")
+    bev.width, bev.segments, bev.limit_method = .022, 3, "ANGLE"
+    satin = mat_noise(principled("SliderChrome", (.70, .71, .73), .72, .28), (60, 60, 4), .27, .34)
+    brass = principled("Brass", (.84, .57, .23), 1.0, .24)
+    steel, dark = principled("Steel", (.55, .56, .58), 1.0, .25), principled("Etch", (.012, .012, .014), 0.0, .6)
+    carbide = principled("Scriber", (.34, .35, .38), 1.0, .20)
+    ground = principled("GroundIron", (.66, .66, .67), .85, .28)
 
-    floor_me = bpy.data.meshes.new("Floor")
-    bm = bmesh.new()
-    try:
-        bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=30.0)
-        bm.to_mesh(floor_me)
-    finally:
-        bm.free()
-    fmat = principled("Studio", (0.03, 0.032, 0.037, 1.0), 0.0, 0.7)
-    floor_me.materials.append(fmat)
-    floor = bpy.data.objects.new("Floor", floor_me)
-    scene.collection.objects.link(floor)
-    wall = bpy.data.objects.new("Wall", floor_me.copy())
-    wall.location = (0.0, 9.0, 0.0)
-    wall.rotation_euler = (math.radians(90), 0.0, 0.0)
-    scene.collection.objects.link(wall)
+    p = Parts()                                                       # sole, boss and finger grooves on the base
+    bx, by, _bz = PLINTH_SIZE
+    p.box((0, 0, .022), (bx + .012, by + .012, .044), 1, .006)
+    p.prism([(-.30, TOP - .005), (.30, TOP - .005), (.27, TOP + .13), (.25, TOP + .15), (-.25, TOP + .15), (-.27, TOP + .13)], FRONT - .10, -FRONT + .10, 0, .012)
+    for s in (-1, 1):
+        p.turn((s * .215, FRONT - .098, TOP + .072), (s * .215, -9, TOP + .072), [(.036, 0), (.036, .014), (.022, .018), (.018, .006)], 2, 24)
+    for k in range(3):
+        p.box((0, -by / 2 - .001, .135 + k * .068), (bx - .22, .010, .022), 3, .004)
+    p.box((0, 0, TOP + HEIGHT + .016), (COLUMN_XY[0] + .05, COLUMN_XY[1] + .05, .075), 0, .012)
+    base = p.object("BaseFittings", [enamel, ground, steel, dark])
+    hero = [obj, base, slider([satin, brass, steel, dark, carbide])]
+    for k in range(1, 12):
+        if abs(TOP + .2 * k - (SCRIBE + .35)) > .47 and abs(TOP + .2 * k - (SCRIBE + 1.02)) > .16:
+            hero.append(etched(str(2 * k), .072, (.075, FRONT - .0012, TOP + .2 * k), dark))
+    blue = speckled("LayoutBlue", (.008, .024, .150), (.012, .036, .205), 34.0, .35, .7, .50, .35)
+    scribed = principled("ScribedLine", (.95, .95, .92), .3, .4)
+    scribed.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, .97, .9, 1)
+    scribed.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = .35
+    hero.append(bearing_block([blue, ground, scribed]))
+    for ob in hero:
+        ob.location.z += plate_top
+    granite = speckled("Granite", (.010, .011, .013), (.16, .165, .175), 120.0, .50, .76, .16)
+    p = Parts()
+    p.box((1.12, .15, plate_top / 2 + .05), (4.55, 2.5, plate_top - .10), 0, .025, None, 3)
+    p.box((1.12, .15, .035), (4.1, 2.1, .07), 1, .01)
+    hero.append(p.object("SurfacePlate", [granite, dark]))
 
-    world = bpy.data.worlds.new("World")
-    if bpy.app.version < (5, 0, 0):  # use_nodes is deprecated on 5.x (removed in 6.0)
-        world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value = (
-        0.02, 0.021, 0.025, 1.0,
-    )
-    scene.world = world
-
-    aim = bpy.data.objects.new("Aim", None)
-    aim.location = (0.3, 0.0, ZMAX_OK * 0.47)
-    aim.hide_render = True
-    scene.collection.objects.link(aim)
-
-    def light(name, loc, energy, size, col):
-        ld = bpy.data.lights.new(name, "AREA")
-        ld.energy = energy
-        ld.size = size
-        ld.color = col
-        ob = bpy.data.objects.new(name, ld)
-        ob.location = loc
-        scene.collection.objects.link(ob)
-        lc = ob.constraints.new("TRACK_TO")
-        lc.target = aim
-        lc.track_axis = "TRACK_NEGATIVE_Z"
-        lc.up_axis = "UP_Y"
-
-    light("Key", (-3.4, -4.6, 5.4), 520.0, 3.4, (1.0, 0.96, 0.9))
-    light("Fill", (4.8, -3.0, 2.2), 140.0, 8.0, (0.75, 0.85, 1.0))
-    # At 300 W the rim's glossy reflection off the floor lifted the stage
-    # right of the column to mid grey-blue (patch mean 104 against 62 with
-    # the rim off); the column edge still separates at this level.
-    light("Rim", (0.2, 5.8, 3.4), 120.0, 3.2, (0.6, 0.78, 1.0))
-    light("Glint", (1.8, -4.8, 5.6), 560.0, 0.85, (1.0, 0.90, 0.70))
-    wedge = bpy.data.lights.new("Wedge", "AREA")
-    wedge.energy = 480.0
-    wedge.size = 6.0
-    wedge.color = (1.0, 0.72, 0.42)
-    wob = bpy.data.objects.new("Wedge", wedge)
-    wob.location = (2.2, 5.2, 3.8)
-    wob.rotation_euler = (math.radians(-68), 0.0, math.radians(190))
-    scene.collection.objects.link(wob)
-
-    cam_data = bpy.data.cameras.new("Cam")
-    cam_data.lens = 55.0
-    cam = bpy.data.objects.new("Cam", cam_data)
-    cam.location = (4.5, -6.6, 2.8)
-    scene.collection.objects.link(cam)
-    scene.camera = cam
-    track = cam.constraints.new("TRACK_TO")
-    track.target = aim
-    track.track_axis = "TRACK_NEGATIVE_Z"
-    track.up_axis = "UP_Y"
-
-    scene.render.engine = "CYCLES" if engine == "cycles" else eevee_engine_id()
-    if engine == "cycles":
-        scene.cycles.samples = 32
-    else:
-        scene.eevee.taa_render_samples = 64
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.filepath = path
-    scene.view_settings.view_transform = "Standard"
-
-    fcode = gallery_framing.check_framing(
-        scene, cam,
-        hero=[obj],
-        elements=[obj],
-        stage=[floor, wall],
-    )
-    if fcode:
-        return fcode
-    bpy.ops.render.render(write_still=True)
-    if not (os.path.exists(path) and os.path.getsize(path) > 0):
-        print("ERROR: render produced no file", file=sys.stderr)
-        return 12
-    return 0
+    c = Vector((1.0, 0, 1.4))
+    area_light(scene, "Key", (-3.4, -5.6, 6.0), c, 560, 2.6, (1.0, .95, .87))
+    area_light(scene, "Fill", (5.6, -5.0, 2.4), c, 170, 4.0, (.80, .88, 1.0))
+    area_light(scene, "Rim", (2.6, 4.2, 5.0), c, 330, 2.2, (.78, .88, 1.0))
+    area_light(scene, "Wedge", (4.6, 4.6, 2.0), (5.6, 7.0, 1.7), 210, 2.6, (1.0, .63, .34))
+    return shoot(scene, path, engine, (-2.3, -12.6, 4.1), (1.08, 0, 1.50), 56, hero, stage, 12, cycles_samples=96)
 
 
 def main():
@@ -675,8 +662,8 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as e:
+    except Exception as exc:
         import traceback
         traceback.print_exc()
-        print(f"FATAL: {e}", file=sys.stderr)
+        print(f"FATAL: {type(exc).__name__}: {exc}", file=sys.stderr)
         sys.exit(1)

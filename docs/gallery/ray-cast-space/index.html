@@ -19,7 +19,7 @@
   <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/ray-cast-space-hero.webp" />
-  <meta name="twitter:image:alt" content="A teal-checkered block turned and stretched on a walnut plinth, five orange rays from brass balls ending in orange rings on three faces, and one red ray striking it from elsewhere." />
+  <meta name="twitter:image:alt" content="A desktop laser scanner sweeping a painted Greek vase on a turntable: an orange scan line runs down the vase, and a short red line shows where unmapped rays land." />
   <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="Ray Cast Space (ray-cast-space) — Examples — Blender Developer Tools" />
   <meta name="twitter:description" content="Object.ray_cast is object-local while Scene.ray_cast is world space: rays mapped through matrix_world.inverted() (directions by its 3x3 only) hit the same points both ways, and raw world coords handed to Object.ray_cast miss." />
@@ -48,12 +48,12 @@
     <p>Object.ray_cast is object-local while Scene.ray_cast is world space: rays mapped through matrix_world.inverted() (directions by its 3x3 only) hit the same points both ways, and raw world coords handed to Object.ray_cast miss.</p>
   </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../gn-socket-rename/" aria-label="Previous example: gn-socket-rename"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-socket-rename</span></a><span class="pager-pos hud">53 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../lattice-deform/" aria-label="Next example: lattice-deform"><span class="pager-label">lattice-deform</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A teal-checkered block turned and stretched on a walnut plinth, five orange rays from brass balls ending in orange rings on three faces, and one red ray striking it from elsewhere.">
-      <img src="../assets/ray-cast-space-hero.webp" alt="A teal-checkered block turned and stretched on a walnut plinth, five orange rays from brass balls ending in orange rings on three faces, and one red ray striking it from elsewhere." width="1280" height="720" fetchpriority="high" />
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../gn-socket-rename/" aria-label="Previous example: gn-socket-rename"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-socket-rename</span></a><span class="pager-pos hud">53 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../lattice-deform/" aria-label="Next example: lattice-deform"><span class="pager-label">lattice-deform</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A desktop laser scanner sweeping a painted Greek vase on a turntable: an orange scan line runs down the vase, and a short red line shows where unmapped rays land.">
+      <img src="../assets/ray-cast-space-hero.webp" alt="A desktop laser scanner sweeping a painted Greek vase on a turntable: an orange scan line runs down the vase, and a short red line shows where unmapped rays land." width="1280" height="720" fetchpriority="high" />
     </button>
     <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> Five closed-form rays on a translated, Z-rotated, non-uniformly scaled block: Scene.ray_cast hits each world point and normal exactly; Object.ray_cast fed matrix_world.inverted() coordinates hits the same polygons, and mapped back lands within 5e-7 m; world coords fed to Object.ray_cast land 0.287 m or more off. --world-to-object exits 4 (1.125 m error).</div>
+    <div class="callout"><span class="tag">witnesses</span> Five closed-form rays on a translated, Z-rotated, non-uniformly scaled block: Scene.ray_cast hits each world point and normal exactly; Object.ray_cast fed matrix_world.inverted() coordinates hits the same polygons, and mapped back lands within 5e-7 m; world coords fed to Object.ray_cast land 0.287 m or more off. --world-to-object exits 4 (1.125 m error). In the still, 260 more rays scan a vase through both calls, which must agree.</div>
     <p class="taglist"><span class="tag">tags</span> <a href="../#tag=objects">objects</a> <a href="../#tag=transforms">transforms</a> <a href="../#tag=depsgraph">depsgraph</a></p>
     <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS</p>
     <div class="runline">
@@ -71,7 +71,7 @@
 <p><strong>What it witnesses:</strong> a target block carries a transform with every ingredient that separates the two spaces: a translation, a 32° turn about Z, and non-uniform scale (1.55 × 0.62 × 0.62). The example casts five rays at closed-form points on three of its faces, arriving obliquely, and checks each one three ways:</p>
 <ol><li><strong><code>Scene.ray_cast</code></strong> hits the closed-form world point (to 1e-4 m). Its normal matches the face&#x27;s world normal, which comes from the inverse-transpose of <code>matrix_world</code>.</li><li><strong><code>Object.ray_cast</code></strong> is fed the origin through <code>matrix_world.inverted()</code> and the direction through that matrix&#x27;s 3×3 part only, because directions do not translate. It must hit the same polygon. Its local hit point, mapped back through <code>matrix_world</code> (and its normal through the inverse-transpose), must land on the same world point and normal.</li><li><strong>The trap must bite on this setup.</strong> The same world origin and direction handed straight to <code>Object.ray_cast</code> either misses or lands at least 0.25 m from the true hit. Without this, the check could pass by coincidence.</li></ol>
 <p>Both 5.2 LTS and 4.5 LTS give identical results: every hit exact to under 1e-6 m, and the world-coordinate trap&#x27;s closest landing 0.287 m away.</p>
-<p>The still shows the block glazed in a teal checker laid out in <strong>object</strong> coordinates. The cells are square in local space, so the non-uniform scale stretches them into the block&#x27;s own grid. The block stands on a walnut plinth. Five orange rays run from brass emitter balls to orange hit rings that sit exactly on three faces: the correct casts. One red ray is the first front-face ray&#x27;s world origin and direction read by <code>Object.ray_cast</code> as if local. In the world that is the ray <code>matrix_world @ origin</code> along <code>matrix_world.to_3x3() @ direction</code>. It starts somewhere else entirely and strikes the far side of the block. A render-only Bevel modifier rounds the block&#x27;s edges after the check has run.</p>
+<p>The still puts the same mapping to work as a desktop 3D scanner. The vase stands on a turntable with its own turn, offset and uneven scale. A fan of 260 rays leaves the scanner head, and each one is cast both ways: the render stops with an error if <code>Object.ray_cast</code>, mapped by the same <code>object_space()</code> helper the check uses, disagrees with <code>Scene.ray_cast</code>. The orange line joins the hits. The red line is where the same rays land when the world coordinates go to <code>Object.ray_cast</code> unmapped: on the vase, but in the wrong place. The closed-form check itself runs on the block, not on the vase.</p>
 <h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
 <pre tabindex="0"><code># Cheap correctness check (no render) — the CI check:
 blender --background --python ray_cast_space.py --
@@ -79,8 +79,7 @@ blender --background --python ray_cast_space.py --
 # Falsifier: feed WORLD coords to Object.ray_cast in the checked path. Must exit 4.
 blender --background --python ray_cast_space.py -- --world-to-object
 
-# Also render a still (EEVEE on a GPU host; use --engine cycles on GPU-less hosts):
-blender --background --python ray_cast_space.py -- --output ray.png
+# Also render a still:
 blender --background --python ray_cast_space.py -- --output ray.png --engine cycles</code></pre>
 <p><code>--world-to-object</code> measured on 5.2.1 and 4.5.11: <code>Object.ray_cast ray 0 mapped back to (1.5668, 1.22769, 1.38161), error 1.1253 m (normal error 1.0000, polygon 2 vs Scene 3)</code>. The cast hit a different face of the block, a metre from the true point.</p>
 <h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
@@ -108,7 +107,7 @@ blender --background --python ray_cast_space.py -- --output ray.png --engine cyc
         </article>
         <article class="card mini">
           <div class="card-media">
-            <img src="../assets/depsgraph-export-hero-640.webp" srcset="../assets/depsgraph-export-hero-640.webp 640w, ../assets/depsgraph-export-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor." width="1280" height="720" loading="lazy" decoding="async" />
+            <img src="../assets/depsgraph-export-hero-640.webp" srcset="../assets/depsgraph-export-hero-640.webp 640w, ../assets/depsgraph-export-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." width="1280" height="720" loading="lazy" decoding="async" />
           </div>
           <div class="card-body">
             <h3><a class="stretch" href="../depsgraph-export/">Depsgraph Export</a></h3>
@@ -126,11 +125,11 @@ blender --background --python ray_cast_space.py -- --output ray.png --engine cyc
         </article>
       </div>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../gn-socket-rename/" aria-label="Previous example: gn-socket-rename"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-socket-rename</span></a><span class="pager-pos hud">53 of 61 examples</span><a rel="next" href="../lattice-deform/" aria-label="Next example: lattice-deform"><span class="pager-label">lattice-deform</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../gn-socket-rename/" aria-label="Previous example: gn-socket-rename"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-socket-rename</span></a><span class="pager-pos hud">53 of 64 examples</span><a rel="next" href="../lattice-deform/" aria-label="Next example: lattice-deform"><span class="pager-label">lattice-deform</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/ray-cast-space-hero.webp" alt="A teal-checkered block turned and stretched on a walnut plinth, five orange rays from brass balls ending in orange rings on three faces, and one red ray striking it from elsewhere." />
+    <img src="../assets/ray-cast-space-hero.webp" alt="A desktop laser scanner sweeping a painted Greek vase on a turntable: an orange scan line runs down the vase, and a short red line shows where unmapped rays land." />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">

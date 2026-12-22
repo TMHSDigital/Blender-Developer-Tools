@@ -19,7 +19,7 @@
   <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/depsgraph-export-hero.webp" />
-  <meta name="twitter:image:alt" content="A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor." />
+  <meta name="twitter:image:alt" content="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." />
   <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="Depsgraph Export (depsgraph-export) — Examples — Blender Developer Tools" />
   <meta name="twitter:description" content="The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object." />
@@ -48,12 +48,12 @@
     <p>The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object.</p>
   </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../gn-sdf-remesh/" aria-label="Previous example: gn-sdf-remesh"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-sdf-remesh</span></a><span class="pager-pos hud">4 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../wave-displace/" aria-label="Next example: wave-displace"><span class="pager-label">wave-displace</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor.">
-      <img src="../assets/depsgraph-export-hero.webp" alt="A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor." width="1280" height="720" fetchpriority="high" />
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../gn-sdf-remesh/" aria-label="Previous example: gn-sdf-remesh"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-sdf-remesh</span></a><span class="pager-pos hud">4 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../wave-displace/" aria-label="Next example: wave-displace"><span class="pager-label">wave-displace</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord.">
+      <img src="../assets/depsgraph-export-hero.webp" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." width="1280" height="720" fetchpriority="high" />
     </button>
     <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
-    <div class="callout"><span class="tag">witnesses</span> Exports ship evaluated geometry: the controller shell subdivides to exactly its Catmull-Clark closed form, and the exported vertex count equals the subsurf-applied count, strictly greater than the base mesh.</div>
+    <div class="callout"><span class="tag">witnesses</span> Exports ship evaluated geometry: the telephone&#x27;s housing and handset subdivide to exactly their Catmull-Clark closed forms, and the exported vertex count equals the subsurf-applied count, strictly greater than the base meshes.</div>
     <p class="taglist"><span class="tag">tags</span> <a href="../#tag=depsgraph">depsgraph</a> <a href="../#tag=export">export</a></p>
     <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS</p>
     <div class="runline">
@@ -67,12 +67,12 @@
     </div>
     <nav class="jumpnav" aria-label="On this page"><span class="tag">jump to</span> <a href="#run">Run</a> <a href="#exit-codes">Exit codes</a> <a href="#source">Source</a> <a href="#related">Related</a></nav>
     <section class="detail-section md">
-<p>A runnable example that proves <strong>modifiers actually ship in exports</strong> and demonstrates the <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a> lifetime contract. It builds a game controller whose shell is a sparse quad control cage (90 vertices) under a level-2 <code>SUBSURF</code> modifier, with the sticks, d-pad, face buttons and bumpers modeled as ordinary parts parented to it. It measures every mesh via <code>evaluated_get().to_mesh()</code> (each paired with <code>to_mesh_clear()</code>), exports the scene through <code>wm.obj_export</code>, and asserts:</p>
-<ul><li>the evaluated shell has exactly the vertex count the Catmull-Clark closed form predicts from the cage&#x27;s own topology — per level <code>V&#x27; = V + E + F</code>, <code>E&#x27; = 2E + S</code>, <code>F&#x27; = S</code> (S = face corners) — which for this cage (V=90, E=176, F=88, S=352) is <strong>1,410</strong>;</li><li>the exported OBJ vertex count equals the summed <strong>evaluated</strong> counts of every mesh (3,666), not the summed base counts (2,346).</li></ul>
+<p>A runnable example that proves <strong>modifiers actually ship in exports</strong> and demonstrates the <a href="https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/skills/depsgraph-and-evaluated-data/SKILL.md"><code>depsgraph-and-evaluated-data</code></a> lifetime contract. It builds a rotary telephone whose housing (150 vertices) and handset (90) are sparse quad control cages under level-2 <code>SUBSURF</code> modifiers; the dial, cradle, receiver caps and coiled cord are ordinary modeled parts. It measures every mesh via <code>evaluated_get().to_mesh()</code> (each paired with <code>to_mesh_clear()</code>), exports the scene through <code>wm.obj_export</code>, and asserts:</p>
+<ul><li>each evaluated cage has exactly the vertex count the Catmull-Clark closed form predicts from its own topology — per level <code>V&#x27; = V + E + F</code>, <code>E&#x27; = 2E + S</code>, <code>F&#x27; = S</code> (S = face corners): <strong>2,370</strong> for the housing (V=150, E=296, F=148, S=592) and <strong>1,410</strong> for the handset (V=90, E=176, F=88, S=352);</li><li>the exported OBJ vertex count equals the summed <strong>evaluated</strong> counts of every mesh (21,869), not the summed base counts (18,329).</li></ul>
 <p><strong>What it witnesses:</strong> the <code>evaluated_get</code> → <code>to_mesh</code> → <code>to_mesh_clear</code> contract, and that <code>wm.obj_export</code> writes the depsgraph-evaluated geometry (so modifiers are baked into the export) rather than the unmodified base mesh.</p>
 <h2 id="the-render">The render<a class="anchor" href="#the-render" aria-label="Link to this section">#</a></h2>
-<p>Left: the shell datablock as the <code>.blend</code> stores it — its 90-vertex control cage drawn as orange wire with a bead on every vertex, over faint blue facets. Right: the same object as the depsgraph evaluates it and the OBJ contains it — the smooth subdivided cobalt controller with its controls. If the export shipped the base mesh, the right-hand piece would be the blocky cage on the left.</p>
-<p>Both pieces lean toward the camera on low satin display stands (render-only, added after the check and export have run).</p>
+<p>Left: the two datablocks as the <code>.blend</code> stores them, every cage edge an orange wire with a bead on every vertex. Right: the same objects as the depsgraph evaluates them and the OBJ contains them, with the rest of the telephone. If the export shipped the base meshes, the right-hand piece would be as angular as the cages on the left.</p>
+<p>The dial is seated by a ray cast against the <em>evaluated</em> housing. Cast against the cage, it would float above the shell.</p>
 <h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
 <pre tabindex="0"><code># Cheap correctness check (writes an OBJ to a temp path, asserts the counts) — the CI check:
 blender --background --python depsgraph_export.py --
@@ -80,18 +80,17 @@ blender --background --python depsgraph_export.py --
 # Falsifier: apply_modifiers=False. Must exit non-zero (export ≠ evaluated).
 blender --background --python depsgraph_export.py -- --unevaluated
 
-# Also render a still of cage vs evaluated (EEVEE on a GPU host; cycles on GPU-less hosts):
-blender --background --python depsgraph_export.py -- --output depsgraph.png
+# Also render a still of cage vs evaluated:
 blender --background --python depsgraph_export.py -- --output depsgraph.png --engine cycles
 
 # Write the exported OBJ to a specific path:
 blender --background --python depsgraph_export.py -- --obj exported.obj</code></pre>
 <h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
 <p>Per-script sequential checks. <code>9</code> is a valid check code; there is no rule against it. <code>10</code> and <code>11</code> are the shared framing and asset-quality helpers.</p>
-<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>Evaluated shell did not apply the modifier (evaluated count not above the cage)</td></tr><tr><td>4</td><td>No OBJ written</td></tr><tr><td>5</td><td>Export vert count ≠ evaluated (<code>--unevaluated</code> lands here)</td></tr><tr><td>6</td><td><code>--output</code> produced no file</td></tr><tr><td>7</td><td>Evaluated shell count ≠ Catmull-Clark closed form</td></tr><tr><td>10</td><td>Gallery framing violation</td></tr><tr><td>11</td><td>Asset-quality floor violation (render path only)</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>An evaluated cage did not apply its modifier (evaluated count not above the cage)</td></tr><tr><td>4</td><td>No OBJ written</td></tr><tr><td>5</td><td>Export vert count ≠ evaluated (<code>--unevaluated</code> lands here)</td></tr><tr><td>6</td><td><code>--output</code> produced no file</td></tr><tr><td>7</td><td>An evaluated cage&#x27;s count ≠ Catmull-Clark closed form</td></tr><tr><td>10</td><td>Gallery framing violation</td></tr><tr><td>11</td><td>Asset-quality floor violation (render path only)</td></tr></tbody></table></div>
 <p><code>--obj</code> is a path selector, not a falsifier.</p>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code> or <code>--obj</code>. Its catalog falsifier is <code>--unevaluated</code> (expects exit 5).</p>
-<p>The <code>--output</code> render path additionally measures framing against the Layer 1 band via <code>examples/gallery_framing.py</code> (exit 10) and the asset-quality floors on the shipped controller via <code>examples/gallery_asset_quality.py</code> (exit 11) before writing the still.</p>
+<p>The <code>--output</code> render path additionally measures framing against the Layer 1 band via <code>examples/gallery_framing.py</code> (exit 10) and the asset-quality floors on the shipped telephone via <code>examples/gallery_asset_quality.py</code> (exit 11) before writing the still.</p>
     </section>
     <section class="detail-section src" id="source">
       <h2>Source</h2>
@@ -132,11 +131,11 @@ blender --background --python depsgraph_export.py -- --obj exported.obj</code></
         </article>
       </div>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../gn-sdf-remesh/" aria-label="Previous example: gn-sdf-remesh"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-sdf-remesh</span></a><span class="pager-pos hud">4 of 61 examples</span><a rel="next" href="../wave-displace/" aria-label="Next example: wave-displace"><span class="pager-label">wave-displace</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../gn-sdf-remesh/" aria-label="Previous example: gn-sdf-remesh"><span aria-hidden="true">&larr;</span><span class="pager-label">gn-sdf-remesh</span></a><span class="pager-pos hud">4 of 64 examples</span><a rel="next" href="../wave-displace/" aria-label="Next example: wave-displace"><span class="pager-label">wave-displace</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/depsgraph-export-hero.webp" alt="A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor." />
+    <img src="../assets/depsgraph-export-hero.webp" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">

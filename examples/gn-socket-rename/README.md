@@ -1,6 +1,6 @@
 # GN socket identifier rename
 
-A jo-block (steel plinth + copper column) whose Geometry Nodes tree
+A height gauge (base + beam) whose Geometry Nodes tree
 witnesses the 5.2 socket-identifier collapse on
 `FunctionNodeCompare` and `FunctionNodeRandomValue`. Follows
 [`geometry-nodes-python`](../../skills/geometry-nodes-python/SKILL.md).
@@ -12,11 +12,11 @@ identifiers are gone — the live sockets reuse `A` / `B` and `Min` /
 wires on all three. Hard-coding the pre-5.2 identifiers raises on 5.2.
 
 **What it witnesses:** identifier-agnostic wiring produces a 16-vert
-evaluated mesh (plinth + column) with POINT `gauge_h == 1.80` on exactly
-the eight column verts. Compare INT `7 > 2` switches the column in
+evaluated mesh (base + beam) with POINT `gauge_h == 2.50` on exactly
+the eight beam verts. Compare INT `7 > 2` switches the beam in
 (vert count). Random Value FLOAT with min=max=`HEIGHT` is stored as a
 named attribute (Random is a field; using it as a constant Size source
-evaluates to 0 — hazard found while authoring). zmax `1.94` is the
+evaluates to 0 — hazard found while authoring). zmax `2.90` is the
 construction axis, not the Random axis.
 
 Scaffolding matches
@@ -30,9 +30,9 @@ assert is the `gn-modifier-inputs` shape.
 - exit 4 — identifier inventory wrong for this Blender
 - exit 5 — pre-5.2 identifier lookup failed (`--legacy-ids` on 5.2)
 - exit 6 — enabled-name lookup failed
-- exit 7 — Compare did not switch the column in (8 verts)
-- exit 8 — column not sitting on the plinth
-- exit 9 — `gauge_h` not 1.80 on eight verts (Random unwired)
+- exit 7 — Compare did not switch the beam in (8 verts)
+- exit 8 — beam not sitting on the base
+- exit 9 — `gauge_h` not 2.50 on eight verts (Random unwired)
 
 `--legacy-ids` is the falsifier: wire by `Min_001` / `A_INT`. It exits
 **0 on 4.5.11 and 5.1.2** (those identifiers still exist) and **5 on
@@ -45,7 +45,7 @@ No `SMOKE_SKIP`. Do not pass `deviation=` to `check_framing`.
 ```bash
 blender --background --python gn_socket_rename.py --
 blender --background --python gn_socket_rename.py -- --legacy-ids
-blender --background --python gn_socket_rename.py -- --output gauge.png
+blender --background --python gn_socket_rename.py -- --output gauge.png --engine cycles
 ```
 
 The `--output` render path measures framing against the Layer 1 band via
@@ -54,22 +54,15 @@ still.
 
 ## Render
 
-The still witnesses both axes, not only the Compare one. The column's
-graduations — a tick every 0.1 m in from each vertical corner, a heavier
-one every 0.5 m — are drawn by the column shader from the evaluated
-POINT `gauge_h` attribute, and only up to its stored height. With
-Compare broken the column is missing; with Random Value unwired the
-Store default leaves `gauge_h` at 0 and the column renders blank copper.
-Both were rendered to confirm it. The shader is render-path only and
-nothing in it feeds back into `check()`; the column is also turned to
-18° for the still so two faces show, which `check()` cannot see because
-it reads object-space vertices.
+The still witnesses both axes, not only the Compare one. The beam's scale (a line every
+2 mm, longer ones at 10 and 20) is drawn by its shader from the evaluated POINT
+`gauge_h` attribute, and only up to its stored height. With Compare broken the beam is
+missing; with Random Value unwired the Store default leaves `gauge_h` at 0 and the beam
+renders without its scale.
 
-The gauge is staged as a height gauge on a bench: it stands on a granite
-surface plate, and a brass scriber carriage clamped on the column reaches
-out to rest its point on a wrung stack of three steel gauge blocks. The
-bench props are built after `check()` in `dress_bench` and parented to the
-gauge object; no assertion reads them.
+The gauge stands on a granite surface plate, set to scribe the centre height of the bore
+on a bearing block coated in layout blue. The slider, vernier, scriber, block and plate
+are built after `check()`; no assertion reads them. One unit is 10 cm.
 
 ## Exit codes
 
@@ -84,9 +77,9 @@ against it. `10` is the shared framing helper.
 | 4 | Identifier inventory wrong for this Blender version |
 | 5 | Pre-5.2 identifier missing (`--legacy-ids` on 5.2) |
 | 6 | Enabled-name socket lookup failed |
-| 7 | Evaluated vert count off (Compare did not switch the column in) |
+| 7 | Evaluated vert count off (Compare did not switch the beam in) |
 | 8 | Evaluated zmax off closed form |
-| 9 | POINT `gauge_h` not 1.80 on eight column verts |
+| 9 | POINT `gauge_h` not 2.50 on eight beam verts |
 | 10 | Gallery framing violation |
 | 12 | `--output` produced no file |
 

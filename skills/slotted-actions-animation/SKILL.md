@@ -252,6 +252,7 @@ The slotted data model (and `action.slots`) is meaningful on 4.4 and 4.5 too, so
 
 Each example runs headless, asserts the contract, and exits non-zero when it breaks. Run one with `blender --background --python <script> --`; pass a falsifier flag to watch the check fail.
 
+- [`fcurve-cycles-cradle`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/fcurve-cycles-cradle): A Newton's cradle on four SINE-eased keys per outer ball and a CYCLES F-modifier, slotted-action safe, checked against the closed-form pendulum swing. Falsify: `--bezier` (exit 3).
 - [`turntable`](https://github.com/TMHSDigital/Blender-Developer-Tools/tree/main/examples/turntable): A slotted-actions Z-rotation turntable keyed through the cross-version channelbag path (get_channelbag_for_slot). Falsify: `--no-keys` (exit 3).
 
 ### Snippets

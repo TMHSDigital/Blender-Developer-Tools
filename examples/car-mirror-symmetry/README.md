@@ -25,7 +25,8 @@ closed forms:
   probe: one centerline vert pulled off the plane → exit 4, **101 ≠ 102**;
   `--no-mirror`: mirror axis off → exit 5, **663**, the half-car). The
   evaluated shell is watertight (every edge borders 2 faces) with Euler
-  characteristic **2**: the two halves weld into a topological sphere.
+  characteristic **2**: the two halves weld into a topological sphere. Its faces are
+  wound consistently (probe: the nose cap flipped → exit 19, 48 edges).
 - **Exact ±X partners.** Every evaluated vertex has a partner at negated X:
   measured deviation **0.000e+00** (mirror copies exactly; tol 2e-5 guards
   float32), evaluated bbox symmetric (`min.x == −max.x`).
@@ -79,6 +80,11 @@ bumpers, mirrors, handles) finds it with a `BVHTree` ray cast, and the bumpers a
 swept along that path. The door and bonnet shut lines are drawn in the paint
 shader from object coordinates, so they add nothing to the counted mesh.
 
+The glass is see-through: a thin Fresnel layer over a cabin with a headlining, fluted
+seats, a dashboard and a steering wheel. The rubber window seals follow the evaluated
+shell's own glass borders. Cabin, seals, wipers and the blank number plate are
+render-only and are not counted.
+
 ## Run
 
 ```bash
@@ -88,8 +94,7 @@ blender --background --python car_mirror_symmetry.py --
 # Falsifier: Mirror X off. Must exit non-zero (evaluated verts stay at n).
 blender --background --python car_mirror_symmetry.py -- --no-mirror
 
-# Also render a still (EEVEE on a GPU host; use --engine cycles on GPU-less hosts):
-blender --background --python car_mirror_symmetry.py -- --output car.png
+# Also render a still:
 blender --background --python car_mirror_symmetry.py -- --output car.png --engine cycles
 ```
 
@@ -119,6 +124,7 @@ against it.
 | 16 | Mirrored-part evaluated mesh stayed on one side |
 | 17 | Mirror partner deviation above tolerance |
 | 18 | Evaluated bbox not symmetric about X |
+| 19 | Neighbouring shell faces are wound opposite ways |
 
 The `blender-smoke` workflow runs the check on Blender 5.2 LTS and 4.5 LTS
 (5.1 on the weekly cron, the `needs-5.1` PR label, or manual dispatch).

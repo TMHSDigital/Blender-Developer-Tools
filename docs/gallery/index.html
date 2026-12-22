@@ -62,7 +62,7 @@
     <h1>Examples and Showcase</h1>
     <p>Runnable Blender Python examples, each run headless on Blender 5.2 LTS and 4.5 LTS in CI, so every render reflects code that actually runs — shown beside budget-conformance showcase props.</p>
     <details class="check-only" id="check-only">
-      <summary>61 rendered &middot; 14 check-only examples (data contracts with nothing to see)</summary>
+      <summary>64 rendered &middot; 14 check-only examples (data contracts with nothing to see)</summary>
       <div>
         A check-only example asserts a fact no render can show, such as a datablock name,
         an RNA attribute, a post-exit sidecar or a topology count. It runs in the same
@@ -132,7 +132,7 @@
       <div class="chips" id="chips" role="toolbar" aria-label="Filter by topic (combine several)">
         <button class="chip active" data-tag="" type="button" aria-pressed="true">All</button>
         <button class="chip" data-tag="alpha" type="button" aria-pressed="false">alpha <span class="n">1</span></button>
-        <button class="chip" data-tag="animation" type="button" aria-pressed="false">animation <span class="n">5</span></button>
+        <button class="chip" data-tag="animation" type="button" aria-pressed="false">animation <span class="n">8</span></button>
         <button class="chip" data-tag="armature" type="button" aria-pressed="false">armature <span class="n">4</span></button>
         <button class="chip" data-tag="attributes" type="button" aria-pressed="false">attributes <span class="n">5</span></button>
         <button class="chip" data-tag="bevel" type="button" aria-pressed="false">bevel <span class="n">1</span></button>
@@ -141,8 +141,8 @@
         <button class="chip" data-tag="constraints" type="button" aria-pressed="false">constraints <span class="n">2</span></button>
         <button class="chip" data-tag="context" type="button" aria-pressed="false">context <span class="n">2</span></button>
         <button class="chip" data-tag="curves" type="button" aria-pressed="false">curves <span class="n">3</span></button>
-        <button class="chip" data-tag="depsgraph" type="button" aria-pressed="false">depsgraph <span class="n">14</span></button>
-        <button class="chip" data-tag="drivers" type="button" aria-pressed="false">drivers <span class="n">1</span></button>
+        <button class="chip" data-tag="depsgraph" type="button" aria-pressed="false">depsgraph <span class="n">17</span></button>
+        <button class="chip" data-tag="drivers" type="button" aria-pressed="false">drivers <span class="n">2</span></button>
         <button class="chip" data-tag="export" type="button" aria-pressed="false">export <span class="n">85</span></button>
         <button class="chip" data-tag="game-pipeline" type="button" aria-pressed="false">game-pipeline <span class="n">7</span></button>
         <button class="chip" data-tag="geometry-nodes" type="button" aria-pressed="false">geometry-nodes <span class="n">7</span></button>
@@ -171,7 +171,7 @@
       </div>
     </div>
   </div>
-  <p class="count results" id="count" role="status" aria-live="polite">61 examples, 80 showcase pieces</p>
+  <p class="count results" id="count" role="status" aria-live="polite">64 examples, 80 showcase pieces</p>
   <main id="main">
     <div class="grid" id="grid">
       <article class="card" data-tags="materials rendering" data-kind="examples" data-name="swatch-grid" data-search="swatch grid swatch-grid procedural principled materials — metal and dielectric, the emission pattern, and the cross-version set_specular shim. materials rendering ">
@@ -212,13 +212,13 @@
       </article>
       <article class="card" data-tags="depsgraph export" data-kind="examples" data-name="depsgraph-export" data-search="depsgraph export depsgraph-export the depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an obj export of the same object. depsgraph export ">
         <div class="card-media">
-          <img src="assets/depsgraph-export-hero-640.webp" srcset="assets/depsgraph-export-hero-640.webp 640w, assets/depsgraph-export-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A game controller&#x27;s sparse control cage in orange wire and vertex beads beside the smooth subdivided cobalt controller with sticks and colored buttons, on a dark studio floor." width="1280" height="720" loading="eager" decoding="async" />
+          <img src="assets/depsgraph-export-hero-640.webp" srcset="assets/depsgraph-export-hero-640.webp 640w, assets/depsgraph-export-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="The sparse control cages of a rotary telephone in orange wire and beads beside the finished teal telephone, with its dial, handset and coiled black cord." width="1280" height="720" loading="eager" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="depsgraph-export/">Depsgraph Export</a></h2>
           <p class="slug">depsgraph-export</p>
           <p class="teaches">The depsgraph lifetime contract — evaluated_get().to_mesh() paired with to_mesh_clear() — measured against an OBJ export of the same object.</p>
-          <p class="witnesses"><span class="tag">witnesses</span> Exports ship evaluated geometry: the controller shell subdivides to exactly its Catmull-Clark closed form, and the exported vertex count equals the subsurf-applied count, strictly greater than the base mesh.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Exports ship evaluated geometry: the telephone&#x27;s housing and handset subdivide to exactly their Catmull-Clark closed forms, and the exported vertex count equals the subsurf-applied count, strictly greater than the base meshes.</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
@@ -644,7 +644,7 @@
       </article>
       <article class="card" data-tags="modifiers depsgraph" data-kind="examples" data-name="car-mirror-symmetry" data-search="car mirror symmetry car-mirror-symmetry a 1960s-style city car lofted as one half (51 stations, 13-point rings) and completed by the mirror modifier, evaluated through the depsgraph. wheels, lamps, grille and bumpers mirror about object origins parked on the symmetry plane; grille and bumpers are authored as halves and welded on it. modifiers depsgraph ">
         <div class="card-media">
-          <img src="assets/car-mirror-symmetry-hero-640.webp" srcset="assets/car-mirror-symmetry-hero-640.webp 640w, assets/car-mirror-symmetry-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A small teal 1960s-style car with a cream roof in front three-quarter view: round fluted headlamps, a three-bar grille, chrome bumper with overriders, and whitewall tires." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/car-mirror-symmetry-hero-640.webp" srcset="assets/car-mirror-symmetry-hero-640.webp 640w, assets/car-mirror-symmetry-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A small teal 1960s-style car with a cream roof in front three-quarter view, its seats and steering wheel visible through the glass, with round headlamps and a chrome bumper." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="car-mirror-symmetry/">Car Mirror Symmetry</a></h2>
@@ -788,25 +788,25 @@
       </article>
       <article class="card" data-tags="geometry-nodes" data-kind="examples" data-name="gn-socket-rename" data-search="gn socket rename gn-socket-rename compare and random value socket identifiers collapsed onto reused names in 5.2; enabled-name lookup wires on 4.5, 5.1, and 5.2 geometry-nodes ">
         <div class="card-media">
-          <img src="assets/gn-socket-rename-hero-640.webp" srcset="assets/gn-socket-rename-hero-640.webp 640w, assets/gn-socket-rename-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A copper height-gauge column engraved with graduations on a granite surface plate, its brass scriber carriage reaching out to touch a stack of steel gauge blocks." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/gn-socket-rename-hero-640.webp" srcset="assets/gn-socket-rename-hero-640.webp 640w, assets/gn-socket-rename-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A steel height gauge with an engraved scale on a granite plate, its scriber touching a blue bearing block at the centre height of the bore." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="gn-socket-rename/">GN Socket Rename</a></h2>
           <p class="slug">gn-socket-rename</p>
           <p class="teaches">Compare and Random Value socket identifiers collapsed onto reused names in 5.2; enabled-name lookup wires on 4.5, 5.1, and 5.2</p>
-          <p class="witnesses"><span class="tag">witnesses</span> A_INT and Min_001 present on 4.5.11 and 5.1.2, absent on 5.2.1. --legacy-ids exits 5 only on 5.2. Evaluated 16 verts and gauge_h 1.80 on eight column verts; the still draws the column graduations from gauge_h, so an unwired Random Value renders a blank column</p>
+          <p class="witnesses"><span class="tag">witnesses</span> A_INT and Min_001 present on 4.5.11 and 5.1.2, absent on 5.2.1. --legacy-ids exits 5 only on 5.2. Evaluated 16 verts and gauge_h 2.50 on eight beam verts; the still draws the beam&#x27;s scale from gauge_h, so an unwired Random Value renders a blank beam</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
       <article class="card" data-tags="objects transforms depsgraph" data-kind="examples" data-name="ray-cast-space" data-search="ray cast space ray-cast-space object.ray_cast is object-local while scene.ray_cast is world space: rays mapped through matrix_world.inverted() (directions by its 3x3 only) hit the same points both ways, and raw world coords handed to object.ray_cast miss. objects transforms depsgraph ">
         <div class="card-media">
-          <img src="assets/ray-cast-space-hero-640.webp" srcset="assets/ray-cast-space-hero-640.webp 640w, assets/ray-cast-space-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A teal-checkered block turned and stretched on a walnut plinth, five orange rays from brass balls ending in orange rings on three faces, and one red ray striking it from elsewhere." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/ray-cast-space-hero-640.webp" srcset="assets/ray-cast-space-hero-640.webp 640w, assets/ray-cast-space-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A desktop laser scanner sweeping a painted Greek vase on a turntable: an orange scan line runs down the vase, and a short red line shows where unmapped rays land." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="ray-cast-space/">Ray Cast Space</a></h2>
           <p class="slug">ray-cast-space</p>
           <p class="teaches">Object.ray_cast is object-local while Scene.ray_cast is world space: rays mapped through matrix_world.inverted() (directions by its 3x3 only) hit the same points both ways, and raw world coords handed to Object.ray_cast miss.</p>
-          <p class="witnesses"><span class="tag">witnesses</span> Five closed-form rays on a translated, Z-rotated, non-uniformly scaled block: Scene.ray_cast hits each world point and normal exactly; Object.ray_cast fed matrix_world.inverted() coordinates hits the same polygons, and mapped back lands within 5e-7 m; world coords fed to Object.ray_cast land 0.287 m or more off. --world-to-object exits 4 (1.125 m error).</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Five closed-form rays on a translated, Z-rotated, non-uniformly scaled block: Scene.ray_cast hits each world point and normal exactly; Object.ray_cast fed matrix_world.inverted() coordinates hits the same polygons, and mapped back lands within 5e-7 m; world coords fed to Object.ray_cast land 0.287 m or more off. --world-to-object exits 4 (1.125 m error). In the still, 260 more rays scan a vase through both calls, which must agree.</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
@@ -824,7 +824,7 @@
       </article>
       <article class="card" data-tags="mesh modifiers depsgraph" data-kind="examples" data-name="solidify-even-thickness" data-search="solidify even thickness solidify-even-thickness solidify&#x27;s use_even_offset on a folded strip: off, each fold vertex moves t along the bisector of its face normals and the shell thins to t*cos(phi/2); on, it moves t/cos(phi/2) and stays exactly t thick at 60, 90 and 120 degree folds. mesh modifiers depsgraph ">
         <div class="card-media">
-          <img src="assets/solidify-even-thickness-hero-640.webp" srcset="assets/solidify-even-thickness-hero-640.webp 640w, assets/solidify-even-thickness-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Two teal-glazed zigzag shells with orange cut ends on a walnut plinth: the left band pinches at each fold, falling short of a red line marking full thickness; the right stays even width." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/solidify-even-thickness-hero-640.webp" srcset="assets/solidify-even-thickness-hero-640.webp 640w, assets/solidify-even-thickness-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="Two desk racks folded from plywood, holding letters and pencils: on the left the plies pinch at each fold, short of a red full-thickness line; on the right they stay evenly spaced." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="solidify-even-thickness/">Solidify Even Thickness</a></h2>
@@ -884,7 +884,7 @@
       </article>
       <article class="card" data-tags="armature constraints animation depsgraph" data-kind="examples" data-name="ik-excavator-reach" data-search="ik excavator reach ik-excavator-reach a two-bone ik chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them. armature constraints animation depsgraph ">
         <div class="card-media">
-          <img src="assets/ik-excavator-reach-hero-640.webp" srcset="assets/ik-excavator-reach-hero-640.webp 640w, assets/ik-excavator-reach-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s teeth resting on the floor." width="1280" height="720" loading="lazy" decoding="async" />
+          <img src="assets/ik-excavator-reach-hero-640.webp" srcset="assets/ik-excavator-reach-hero-640.webp 640w, assets/ik-excavator-reach-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor." width="1280" height="720" loading="lazy" decoding="async" />
         </div>
         <div class="card-body">
           <h2><a class="stretch" href="ik-excavator-reach/">Ik Excavator Reach</a></h2>
@@ -903,6 +903,42 @@
           <p class="slug">curve-tracery-window</p>
           <p class="teaches">Splines nested in a 2D curve are filled as holes: gothic tracery cut from one Curve datablock and measured as a closed solid through the depsgraph.</p>
           <p class="witnesses"><span class="tag">witnesses</span> The evaluated tracery is a closed solid with six through openings, 0.252571 m³ against the same figure from Green&#x27;s theorem over its arcs, and 0.085 m bars where the circles touch; extrude is a half depth, so --full-extrude doubles the volume (exit 5), and &#x27;3D&#x27; dimensions fill nothing (--three-d exits 3).</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="animation depsgraph" data-kind="examples" data-name="fcurve-cycles-cradle" data-search="fcurve cycles cradle fcurve-cycles-cradle a newton&#x27;s cradle on four sine-eased keys per outer ball and a cycles f-modifier, slotted-action safe, checked against the closed-form pendulum swing. animation depsgraph ">
+        <div class="card-media">
+          <img src="assets/fcurve-cycles-cradle-hero-640.webp" srcset="assets/fcurve-cycles-cradle-hero-640.webp 640w, assets/fcurve-cycles-cradle-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A Newton&#x27;s cradle with five polished steel balls in a metal frame on a dark wooden base, one end ball swung out at the top of its arc." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="fcurve-cycles-cradle/">Fcurve Cycles Cradle</a></h2>
+          <p class="slug">fcurve-cycles-cradle</p>
+          <p class="teaches">A Newton&#x27;s cradle on four SINE-eased keys per outer ball and a CYCLES F-modifier, slotted-action safe, checked against the closed-form pendulum swing.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> Between hand-eased SINE keys the F-curve is exactly A*cos(2*pi*t/T): the evaluated balls match it to 5.4e-8 rad, and again five periods later. BEZIER keys (--bezier) or AUTO easing (--auto-easing) exit 3; without the CYCLES modifier the swing stops (--no-cycles exits 4).</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="animation depsgraph" data-kind="examples" data-name="rigid-body-domino-spiral" data-search="rigid body domino spiral rigid-body-domino-spiral 132 dominoes on a spiral, knocked over by a ball in a headless rigid-body simulation and read back frame by frame through the depsgraph. animation depsgraph ">
+        <div class="card-media">
+          <img src="assets/rigid-body-domino-spiral-hero-640.webp" srcset="assets/rigid-body-domino-spiral-hero-640.webp 640w, assets/rigid-body-domino-spiral-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A spiral of 132 dominoes shading from teal through ivory to orange, the outer turns already toppled behind a steel ball and the inner ones still standing." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="rigid-body-domino-spiral/">Rigid Body Domino Spiral</a></h2>
+          <p class="slug">rigid-body-domino-spiral</p>
+          <p class="teaches">132 dominoes on a spiral, knocked over by a ball in a headless rigid-body simulation and read back frame by frame through the depsgraph.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> All 132 dominoes fall, in order and at a steady speed. The traps are silent: one frame_set to the last frame simulates nothing (--jump), the point cache stops at frame 250 (--default-cache, 69 left standing), and a BOX shape is centred on the object origin, not the mesh (--offset-table).</p>
+          <span class="card-link" aria-hidden="true">View example &rarr;</span>
+        </div>
+      </article>
+      <article class="card" data-tags="animation drivers depsgraph" data-kind="examples" data-name="driver-clock-movement" data-search="driver clock movement driver-clock-movement a clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand. animation drivers depsgraph ">
+        <div class="card-media">
+          <img src="assets/driver-clock-movement-hero-640.webp" srcset="assets/driver-clock-movement-hero-640.webp 640w, assets/driver-clock-movement-hero.webp 1280w" sizes="(min-width: 900px) 340px, (min-width: 560px) 50vw, 100vw" alt="A brass clock movement in a dark green iron frame: a large toothed wheel, an open dial with blue hands showing ten past ten, an escape wheel and a short pendulum." width="1280" height="720" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-body">
+          <h2><a class="stretch" href="driver-clock-movement/">Driver Clock Movement</a></h2>
+          <p class="slug">driver-clock-movement</p>
+          <p class="teaches">A clock movement run by drivers alone: each wheel reads the rotation of the wheel it meshes with, from the escapement to the hour hand.</p>
+          <p class="witnesses"><span class="tag">witnesses</span> The hands keep time over twelve hours within 4e-6 rad, and no tooth of the five gear pairs or the escapement passes through another (BVHTree.overlap). Dropping the minus sign from both motion-work pairs still tells the right time; only the teeth collide (--same-sense exits 4).</p>
           <span class="card-link" aria-hidden="true">View example &rarr;</span>
         </div>
       </article>
@@ -1928,7 +1964,7 @@
       var filtersToggle = document.getElementById('filtersToggle');
       var toTop = document.getElementById('toTop');
       var total = cards.length;
-      var COUNT_LABEL = '61 examples, 80 showcase pieces';
+      var COUNT_LABEL = '64 examples, 80 showcase pieces';
       var LS_KEY = 'bdt-gallery-density';
       // Read by detail pages: the Gallery crumb returns here, and the pager
       // walks the reader's filtered order instead of the full gallery.

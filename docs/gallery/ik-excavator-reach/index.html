@@ -19,7 +19,7 @@
   <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/ik-excavator-reach-hero.webp" />
-  <meta name="twitter:image:alt" content="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s teeth resting on the floor." />
+  <meta name="twitter:image:alt" content="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor." />
   <meta property="og:site_name" content="Blender Developer Tools" />
   <meta name="twitter:title" content="Ik Excavator Reach (ik-excavator-reach) — Examples — Blender Developer Tools" />
   <meta name="twitter:description" content="A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them." />
@@ -48,9 +48,9 @@
     <p>A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.</p>
   </header>
   <main id="main">
-    <nav class="pager" aria-label="Examples"><a rel="prev" href="../true-displacement-moon/" aria-label="Previous example: true-displacement-moon"><span aria-hidden="true">&larr;</span><span class="pager-label">true-displacement-moon</span></a><span class="pager-pos hud">60 of 61 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../curve-tracery-window/" aria-label="Next example: curve-tracery-window"><span class="pager-label">curve-tracery-window</span><span aria-hidden="true">&rarr;</span></a></nav>
-    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s teeth resting on the floor.">
-      <img src="../assets/ik-excavator-reach-hero.webp" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s teeth resting on the floor." width="1280" height="720" fetchpriority="high" />
+    <nav class="pager" aria-label="Examples"><a rel="prev" href="../true-displacement-moon/" aria-label="Previous example: true-displacement-moon"><span aria-hidden="true">&larr;</span><span class="pager-label">true-displacement-moon</span></a><span class="pager-pos hud">60 of 64 examples<span class="pager-keys"> &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd></span></span><a rel="next" href="../curve-tracery-window/" aria-label="Next example: curve-tracery-window"><span class="pager-label">curve-tracery-window</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <button class="detail-hero" id="heroZoom" type="button" aria-label="View full size: A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor.">
+      <img src="../assets/ik-excavator-reach-hero.webp" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor." width="1280" height="720" fetchpriority="high" />
     </button>
     <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
     <div class="callout"><span class="tag">witnesses</span> The stick&#x27;s tip lands within 2.5e-7 m and the elbow within 1e-6 m of the law of cosines on three targets, and an unreachable one is missed by exactly 1.2621 m; the default chain_count of 0 pulls in the root bone (--whole-chain exits 4) and a pole target without pole_angle folds the arm out of its plane (--no-pole-angle exits 4).</div>
@@ -71,7 +71,7 @@
 <p><strong>What it witnesses:</strong> two-bone IK has an exact answer. For a target at distance d from the boom pivot, the law of cosines fixes the elbow, so the solver is checked against geometry. Over three targets the stick&#x27;s tip lands within 2.5e-7 m and the elbow within 1e-6 m. A target out of reach by 1.2621 m is missed by exactly 1.2621 m, with the arm straight. All of it is read from the <em>evaluated</em> armature; the rest bones never move.</p>
 <p><strong>The traps it exposes:</strong></p>
 <ul><li><code>chain_count</code> defaults to 0, which means &quot;up to the root&quot;. <code>--whole-chain</code> leaves it there: the slewing house bone joins the chain and the elbow ends 1.4 m away from where it belongs.</li><li>A pole target is not enough by itself. <code>pole_angle</code> is measured from the first bone&#x27;s own X axis, so it depends on bone roll, and it runs <em>clockwise</em> about the bone. <code>--no-pole-angle</code> swings the arm out of its working plane. Computing it with the usual counter-clockwise sign puts the elbow on the opposite side. <code>pole_angle()</code> in the script does it from the rest bone.</li></ul>
-<p>The machine is render-only and is posed from the evaluated bones. The three red pin caps are the solved points: boom foot, elbow and, at the bucket, the tip. It is an original design at the scale of a 1.7-tonne machine: 1 m wide, a 1.72 m boom and a 1.02 m stick.</p>
+<p>The machine is render-only and is posed from the evaluated bones. The three red pin caps are the solved points: boom foot, elbow and, at the bucket, the tip. It is an original design at the scale of a 1.7-tonne machine: 1 m wide, a 1.72 m boom and a 1.02 m stick. The bucket carries four 72 mm teeth on welded adapters, with side cutters, in worn ground-contact steel.</p>
 <h2 id="run">Run<a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
 <pre tabindex="0"><code># Cheap correctness check (no render) — the CI check:
 blender --background --python ik_excavator_reach.py --
@@ -82,7 +82,7 @@ blender --background --python ik_excavator_reach.py -- --whole-chain   # must ex
 blender --background --python ik_excavator_reach.py -- --no-pole-angle   # must exit 4
 
 # Also render a still:
-blender --background --python ik_excavator_reach.py -- --output excavator.png</code></pre>
+blender --background --python ik_excavator_reach.py -- --output excavator.png --engine cycles</code></pre>
 <h2 id="exit-codes">Exit codes<a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Uncaught exception (FATAL wrapper)</td></tr><tr><td>2</td><td>argparse / usage</td></tr><tr><td>3</td><td>The stick&#x27;s tip misses its target (<code>--no-ik</code>)</td></tr><tr><td>4</td><td>The elbow is off the law of cosines (<code>--whole-chain</code>, <code>--no-pole-angle</code>)</td></tr><tr><td>5</td><td>An unreachable target is not missed by the closed-form distance</td></tr><tr><td>6</td><td>Solving moved the rest bones</td></tr><tr><td>7</td><td><code>--output</code> produced no file</td></tr><tr><td>10</td><td><code>--output</code> framing violation (Layer 1 fill / margin gate, <code>gallery_framing</code>)</td></tr></tbody></table></div>
 <p>The <code>blender-smoke</code> workflow runs the check on Blender 5.2 LTS and 4.5 LTS (5.1 on the weekly cron, the <code>needs-5.1</code> PR label, or manual dispatch). Smoke does not pass <code>--output</code>.</p>
@@ -126,11 +126,11 @@ blender --background --python ik_excavator_reach.py -- --output excavator.png</c
         </article>
       </div>
     </section>
-    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../true-displacement-moon/" aria-label="Previous example: true-displacement-moon"><span aria-hidden="true">&larr;</span><span class="pager-label">true-displacement-moon</span></a><span class="pager-pos hud">60 of 61 examples</span><a rel="next" href="../curve-tracery-window/" aria-label="Next example: curve-tracery-window"><span class="pager-label">curve-tracery-window</span><span aria-hidden="true">&rarr;</span></a></nav>
+    <nav class="pager pager-foot" aria-label="Examples"><a rel="prev" href="../true-displacement-moon/" aria-label="Previous example: true-displacement-moon"><span aria-hidden="true">&larr;</span><span class="pager-label">true-displacement-moon</span></a><span class="pager-pos hud">60 of 64 examples</span><a rel="next" href="../curve-tracery-window/" aria-label="Next example: curve-tracery-window"><span class="pager-label">curve-tracery-window</span><span aria-hidden="true">&rarr;</span></a></nav>
   </main>
   <dialog class="lightbox" id="lightbox" aria-label="Full-size render">
     <div class="lightbox-bar"><button class="lightbox-close" id="lightboxNative" type="button" aria-pressed="false">Actual size</button><button class="lightbox-close" id="lightboxClose" type="button" autofocus>Close</button></div>
-    <img src="../assets/ik-excavator-reach-hero.webp" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s teeth resting on the floor." />
+    <img src="../assets/ik-excavator-reach-hero.webp" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor." />
   </dialog>
   <footer class="site-footer">
     <div class="site-footer-inner">

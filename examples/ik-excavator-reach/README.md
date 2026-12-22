@@ -24,7 +24,8 @@ the rest bones never move.
 The machine is render-only and is posed from the evaluated bones. The three red
 pin caps are the solved points: boom foot, elbow and, at the bucket, the tip. It
 is an original design at the scale of a 1.7-tonne machine: 1 m wide, a 1.72 m
-boom and a 1.02 m stick.
+boom and a 1.02 m stick. The bucket carries four 72 mm teeth on welded adapters, with
+side cutters, in worn ground-contact steel.
 
 ## Run
 
@@ -38,7 +39,7 @@ blender --background --python ik_excavator_reach.py -- --whole-chain   # must ex
 blender --background --python ik_excavator_reach.py -- --no-pole-angle   # must exit 4
 
 # Also render a still:
-blender --background --python ik_excavator_reach.py -- --output excavator.png
+blender --background --python ik_excavator_reach.py -- --output excavator.png --engine cycles
 ```
 
 ## Exit codes

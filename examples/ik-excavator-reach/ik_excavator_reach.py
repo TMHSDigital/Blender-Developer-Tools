@@ -215,7 +215,7 @@ def shoot(scene, path, engine, cam_loc, aim, lens, hero, stage, code, cycles_sam
 # authored in bone space (u along the bone, v to its upper side) and placed
 # from the evaluated pose.
 # --------------------------------------------------------------------------
-PAINT, DARK, RUBBER, STEEL, CHROME, PIN, GLASS = range(7)
+PAINT, DARK, RUBBER, STEEL, CHROME, PIN, GLASS, EDGE = range(8)
 
 
 class Parts:
@@ -223,6 +223,7 @@ class Parts:
         self.bm = bmesh.new()
 
     def _finish(self, faces, mat, bevel, segments=2):
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)      # a new face has no normal, so no edge angle
         edges = {e for f in faces for e in f.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .5}
         if bevel:
             out = bmesh.ops.bevel(self.bm, geom=list(edges), offset=bevel, segments=segments, profile=.6,
@@ -320,7 +321,7 @@ def undercarriage(mats):
     face = arc(1.20, .25, .235, 226, 134, 10)
     back = [(x - .028, z) for x, z in face[::-1]]
     p.prism(face + back, -.49, .49, PAINT, .004)
-    p.box((1.030, 0, .072), (.05, .98, .035), STEEL, .006)
+    p.box((1.030, 0, .072), (.05, .98, .035), EDGE, .006)
     for y in (-.21, .21):
         p.prism([(.30, .20), (.985, .16), (.985, .27), (.30, .30)], y - .028, y + .028, PAINT, .008)
     return p.object("Undercarriage", mats)
@@ -418,10 +419,15 @@ def bucket_object(mats, tip, curl):
     for s in (-1, 1):
         p.prism(side, s * .213 - .010, s * .213 + .010, PAINT, .004, back)
         p.prism([(-.115, -.02), (.03, -.02), (.045, .035), (.0, .065), (-.115, .175), (-.150, .150)], s * .072 - .011, s * .072 + .011, PAINT, .006, back)
-    p.box((-.262, 0, -.415), (.07, .425, .022), STEEL, .005)
-    for k in range(4):
-        y = -.165 + k * .11
-        p.prism([(.27, -.438), (.30, -.438), (.395, -.424), (.395, -.418), (.30, -.388), (.27, -.388)], y - .026, y + .026, STEEL, .005, back)
+    p.box((-.262, 0, -.416), (.10, .430, .026), EDGE, .006)                 # cutting edge
+    for k in range(4):                                                     # an adapter welded over the lip, a tooth pinned on it
+        y = -.171 + k * .114
+        p.prism([(.205, -.436), (.300, -.436), (.332, -.428), (.332, -.392), (.300, -.380), (.205, -.392)], y - .029, y + .029, DARK, .006, back)
+        p.prism([(.318, -.446), (.372, -.445), (.446, -.424), (.446, -.412), (.380, -.374), (.318, -.370)], y - .036, y + .036, EDGE, .007, back)
+        for s in (-1, 1):
+            p.turn((-.345, y + s * .030, -.408), (-.345, y + s, -.408), [(.011, 0), (.011, .010), (.007, .013)], DARK, 16)
+    for s in (-1, 1):                                                      # side cutters on the leading edges
+        p.prism([(.200, -.120), (.268, -.300), (.268, -.395), (.225, -.395), (.165, -.125)], s * .222 - .010, s * .222 + .010, EDGE, .004, back)
     pin(p, 0, 0, .090)
     pin(p, .115, .135, .090, STEEL, .018)
     return p.object("Bucket", mats, Matrix.Translation(tip) @ Matrix.Rotation(curl, 4, "Y"))
@@ -508,7 +514,8 @@ def render_still(rig, path, engine):
     tip = ev.pose.bones["stick"].tail.copy()
     mats = [worn_paint(), principled("FrameBlack", (.022, .023, .026), .3, .42), principled("TrackRubber", (.016, .016, .017), 0, .78),
             principled("WornSteel", (.42, .40, .38), 1.0, .42), principled("RamChrome", (.80, .81, .83), 1.0, .10),
-            principled("PinCap", (.62, .035, .015), 0.0, .35), principled("LampGlass", (.85, .85, .80), 0.0, .08)]
+            principled("PinCap", (.62, .035, .015), 0.0, .35), principled("LampGlass", (.85, .85, .80), 0.0, .08),
+            principled("GroundEdge", (.62, .60, .57), .55, .38)]     # steel scoured bright by the ground
     fb, fs = bone_frame(foot, elbow), bone_frame(elbow, tip)
     curl = math.radians(-24)
     fk = Matrix.Translation(tip) @ Matrix.Rotation(curl, 4, "Y")
