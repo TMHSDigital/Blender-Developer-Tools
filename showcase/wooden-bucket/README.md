@@ -1,124 +1,71 @@
-# Wooden bucket
+# Well bucket
 
-A showcase piece, not an example. Procedural coopered pail (16 staves
-with seeded width jitter, a bottom of three boards seated in a croze
-above a chime, iron hoops lofted on the stave faces, ear plates and
-rings, a three-strand rope bail through the rings) then the shipped pipeline: unique-cell
-UVs, Cycles high-to-low normal bake, LOD chain, convex collider, Unity
-glTF export.
+A showcase piece, not an example. An oak well bucket full of water, a leaf floating on it,
+with a copper dipper hooked over the rim and a coil of rope beside it.
 
-Hoops evaluate the same `host_outer_r` chord as the stave flats.
-`--round-band` is the falsifier: a circle of `radius_at(z)` instead of
-the chord. The floor follows the inner stave polygon. Ear plates sit on
-the outer stave face below the rim; the bail is a semicircle whose ends
-pass through the rings and run on below them. `--float-handle` shrinks
-that semicircle and lifts it by what it lost, so the envelope stays put
-and only the bail-ear gap fails; `--float-bottom` shrinks the floor out
-of the croze.
+The staves taper towards the foot and vary in width. Two of them run on past the rim as ears,
+and one iron rod hooks in through both to make the bail. The hoops are cones lapped and riveted
+on, so they only fit at their own height. The rope is one three-strand outline twisted along a
+spiral that winds in on the ground and back out on top of itself.
 
-It asserts **budget conformance** of the generated result. It does not
-witness an API contract. "It rendered without error" is not a check.
+It asserts **budget conformance** of the generated result. It does not witness an API
+contract.
 
-**Composes** skills `mesh-editing-and-bmesh`, `bake-high-to-low`,
-`depsgraph-and-evaluated-data`, `engine-export-presets`, and snippets
-`bake_normal_high_to_low.py`, `setup_bake_target_image.py`,
-`lod_chain.py` / `decimate_to_budget.py`, `convex_hull_collider.py`,
-`export_preset_unity.py` (helpers copied, not imported as a package).
+**Composes** skills `mesh-editing-and-bmesh`, `bake-high-to-low`, `depsgraph-and-evaluated-data`,
+`engine-export-presets`, and snippets `bake_normal_high_to_low.py`, `lod_chain.py`,
+`convex_hull_collider.py`, `export_preset_unity.py` (helpers copied, not imported as a package).
+
+## Real sizes
+
+- A 19th century iron bound oak well bucket measures
+  [13 by 13 by 11 inches](https://www.chairish.com/product/2429638/19th-century-rustic-iron-bound-wooden-well-water-bucket):
+  this one is 332 mm across and 281 mm high.
+- Two to four hoops and a boarded bottom are usual, as on this
+  [museum bucket of oak staves](https://reading.ac.uk/adlib/Details/collect/174).
+- Filled to the brim it holds 15 litres, measured from the mesh.
 
 ## Budgets
 
-Declared as named constants; every gate **recomputes** from the mesh,
-materials, UVs, evaluated LOD, collider, or export file.
+Every gate recomputes its number from the finished mesh, which carries each face's part
+number and grain direction. One measured value means 5.2.1 and 4.5.14 agree.
 
-| Axis | Declared | Measured (4.5.11 / 5.1.2 / 5.2.1) |
+| Axis | Declared | Measured (5.2.1 / 4.5.14) |
 | --- | --- | --- |
-| Base triangles | 4000–5800 | 5458 / 5458 / 5458 |
-| LOD1 ratio | 0.32–0.62 of base | 0.4998 / 0.4998 / 0.4998 |
-| LOD2 ratio | 0.10–0.35 of base | 0.2199 / 0.2199 / 0.2191 |
-| Materials | exactly 3 distinct; ≥350 wood, ≥180 metal, ≥40 rope | 3 slots; 1448 / 1020 / 486 |
-| UVs | in `0..1`, AABB overlap ≤ 1e-5 | in range, overlap 0 |
-| Outer AABB | (0.396, 0.346, 0.534) m ± 0.015 | (0.3957, 0.3462, 0.5338), zmin 0 |
-| Collider tris | ≤ 420 | 276 |
-| Export | written, size > 0 | 422992 / 422992 / 422984 bytes (4.5.11 / 5.1.2 / 5.2.1) |
+| Triangles | 41500 to 44500 | 42800 |
+| LOD1, LOD2 | 0.32 to 0.62, 0.1 to 0.35 of the base | 0.5, 0.22 |
+| Outer size | (0.6552, 0.4177, 0.4991) m, within 0.006 | 0.6552, 0.4177, 0.4991 |
+| Materials | 7, each used | 1780, 4684, 2664, 1828, 10584, 464, 86 faces |
+| UVs | inside 0..1, no overlap | overlap 0.000000 |
+| Collider | at most 500 triangles | 448 |
+| Mesh hygiene | nothing loose, open, doubled or coplanar | all zero |
+| Ground | lowest point at 0, every foot within 1 mm | 18 feet |
+| Joints | every listed pair of parts meets | 101 pairs |
+| Balance | centre of mass at least 120 mm inside the feet | 0.140 m |
+| Grain | along the length of every long wooden part | 21 parts |
+| Edges | no square edge on wood | 0 |
+| Width at the rim | 0.320 to 0.340 m | 0.3317 |
+| Height without the ears | 0.270 to 0.290 m | 0.2808 |
+| Holds | 14 to 18 litres | 15.0278 |
 
-Base triangles rose from **4272 to 4872** in the quality pass: overlapping
-identical staves, circular hoops, and a 12-box bail became 16 jittered
-staves, chord-seated hoops, a polygonal croze floor, and a round bail
-through the ear rings. The second pass took it to **5458**: the bail
-became three-strand rope (48 segments of a nine-vertex lobed section,
-running on through the rings) and the floor three boards.
+Bake pixels are stochastic, so that gate is `has_data` plus operator `FINISHED`. Decimate
+counts may differ between Blender versions, so the LOD gate is a band.
 
-DECIMATE COLLAPSE triangle counts are **not** identical across series,
-so LOD2 ratios differ slightly between versions. The gate is a ratio band, not an exact
-count. Bake pixels are stochastic; the gate is `has_data` plus operator
-`FINISHED`, not byte-identity. Stave-width jitter uses fixed seed 17.
-Export byte counts differ on 5.2.1 (glTF serializer), not a gated axis.
+## Falsifiers
 
-### Hygiene
+Each breaks one budget. All were run on 5.2.1 and 4.5.14 and returned the same code on both.
 
-Recomputed from the generated mesh, not asserted about the script.
-
-| Axis | Declared | Measured (all three) |
+| Flag | What it breaks | Exit |
 | --- | --- | --- |
-| Non-manifold edges | 0 | 0 |
-| Loose verts / edges | 0 / 0 | 0 / 0 |
-| Doubles merged at 1e-5 | 0 | 0 |
-| Zero-area faces | 0 | 0 |
-| N-gons | 0 | 0 |
-| Coplanar disjoint face pairs | 0 | 0 |
-| Grounded: `zmin` | within 1e-4 of 0 | 0.0000 |
-| Named supports: 16 staves | each `zmin` ≤ 0.001 | 16, stave_z 0.00000 |
-| Body plan | 0.335 m dia × 0.360 m high ± 0.04 | 0.3349 × 0.3600 |
-
-### Joint fit and seat
-
-| Axis | Declared | Measured (all three) |
-| --- | --- | --- |
-| Bail-ear BVH gap | ≤ 0.006 m | 0.00107 |
-| Floor-croze rim BVH gap | ≤ 0.008 m | 0.00474 |
-| Bottom boards | 3; every seam 0.0006–0.0025 m | 3; 0.00120 |
-| Rope clears the ear plates | 2 plates; 0 rope vertices inside either | 2; 0 |
-| Hoop bite (host r − inner hoop r) | 0.0010–0.007 m | 0.00250 |
-
-### Falsifiers
-
-Each violates one named budget. All nine were run on 4.5.11, 5.1.2 and
-5.2.1 and returned the same code on each.
-
-| Flag | Budget violated | Exit |
-| --- | --- | --- |
-| `--skip-decimate` | LOD1 ratio band | 9 |
-| `--stray-vert` | loose vertex count is 0 | 15 |
-| `--lift-z` | bounding box `zmin` is 0 | 16 |
-| `--short-staves` | named stave supports at Z=0 | 16 |
-| `--float-handle` | bail-ear gap | 17 |
-| `--float-bottom` | floor-croze gap | 17 |
-| `--round-band` | hoop bite band | 18 |
-| `--one-piece-bottom` | bottom boards: 3 | 17 |
-| `--sunk-rope` | rope clears the ear plates | 17 |
-
-## Rope and ears
-
-The bail was a smooth eight-sided tube in a rope material, and it read as
-a plastic hose. It is now laid rope: a three-lobed section turned one
-vertex step per ring, so the lobes wind along the bail as strands. The
-section's frame is fixed to the bail's plane, so the lay does not jump
-where the ends turn vertical.
-
-The ring offset from the ear plate was `RING_MAJOR * 0.25`, which put the
-rope's axis 3.25 mm off the plate and its body through it (hidden by the
-ring in the old stills). The offset is now sized from the rope's lobes
-plus 0.5 mm, and **Rope clears the ear plates** asserts it. `--sunk-rope`
-restores the old offset and puts 19 rope vertices inside a plate. The
-outer AABB was re-fitted to the honest envelope: 12.5 mm wider across the
-ears and 6 mm taller.
-
-## Surface
-
-Every stave and board carries a seeded `PlankTone` and a `GrainDir` (its
-own long axis) as face attributes, and `wood_material` stretches grain
-along that axis. The hoops, plates and rings are dark rusted iron. The
-temp `.glb` is removed once its size is measured.
+| `--skip-decimate` | LODs keep every triangle | 9 |
+| `--stray-vert` | a loose vertex | 15 |
+| `--lift-z` | the whole prop 5 cm off the ground | 16 |
+| `--short-stave` | one stave 3 mm short of the ground | 16 |
+| `--loose-hoops` | hoops 3 mm too wide for the staves | 17 |
+| `--push-ladle` | the dipper pushed 8 mm into the hoops | 18 |
+| `--high-floor` | a bottom set 9 cm up, so it holds too little | 19 |
+| `--pointed-foot` | staves drawn in to a narrow foot | 20 |
+| `--cross-grain` | one board's grain runs across it | 21 |
+| `--sharp-board` | one board without bevels | 22 |
 
 ## Run
 
@@ -127,43 +74,43 @@ blender --background --python wooden_bucket.py --
 blender --background --python wooden_bucket.py -- --skip-decimate
 blender --background --python wooden_bucket.py -- --stray-vert
 blender --background --python wooden_bucket.py -- --lift-z
-blender --background --python wooden_bucket.py -- --short-staves
-blender --background --python wooden_bucket.py -- --float-handle
-blender --background --python wooden_bucket.py -- --float-bottom
-blender --background --python wooden_bucket.py -- --round-band
-blender --background --python wooden_bucket.py -- --one-piece-bottom
-blender --background --python wooden_bucket.py -- --sunk-rope
-blender --background --python wooden_bucket.py -- --output bucket.png
+blender --background --python wooden_bucket.py -- --short-stave
+blender --background --python wooden_bucket.py -- --loose-hoops
+blender --background --python wooden_bucket.py -- --push-ladle
+blender --background --python wooden_bucket.py -- --high-floor
+blender --background --python wooden_bucket.py -- --pointed-foot
+blender --background --python wooden_bucket.py -- --cross-grain
+blender --background --python wooden_bucket.py -- --sharp-board
+blender --background --python wooden_bucket.py -- --output bucket.png --engine cycles
 ```
-
-Smoke passes no flags.
 
 ## Exit codes
 
-File-local. `9` is a valid check code. `10` is reserved for
-`gallery_framing.check_framing` on the `--output` path. `15`–`19` are the
-hygiene and joint-fit family.
+File-local.
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
 | 1 | Uncaught exception (FATAL wrapper) |
 | 2 | argparse / usage |
-| 3 | Mesh did not build / no UV layer |
-| 4 | Base triangle count outside range |
-| 5 | Material count ≠ 3 distinct slots, or a face-count floor missed |
+| 3 | Mesh did not build, or has no UVs |
+| 4 | Triangle count |
+| 5 | Materials |
 | 6 | UVs outside 0..1 |
-| 7 | UV AABB overlap above tolerance |
-| 8 | World AABB off declared outer size |
-| 9 | LOD ratio band (`--skip-decimate` lands here) |
+| 7 | UV overlap |
+| 8 | Outer size |
+| 9 | LOD ratio |
 | 10 | Framing gate (render path only) |
-| 11 | Collider triangle count above ceiling |
-| 12 | Bake did not finish or image has no data |
+| 11 | Collider triangles |
+| 12 | Normal bake |
 | 13 | Export file missing or empty |
 | 14 | `--output` produced no file |
-| 15 | Mesh hygiene: loose, non-manifold, zero-area, doubles, n-gons, z-fight |
-| 16 | Not grounded: bounding box `zmin` off 0, or a named stave floats |
-| 17 | Joint fit: bail-ear gap, floor-croze gap, bottom boards and seams, or rope through an ear plate |
-| 18 | Seat: hoop bite band (`--round-band`) |
-| 19 | Body diameter or height off the stated real-world size |
-| 20 | Gallery asset-quality violation (render path; the floors' 11 is remapped here) |
+| 15 | Mesh hygiene |
+| 16 | Off the ground |
+| 17 | A joint does not meet |
+| 18 | Parts run into each other |
+| 19 | A real-world size is off |
+| 20 | Not balanced on its feet |
+| 21 | Wood grain runs across a part |
+| 22 | An unbevelled wood edge |
+| 23 | Gallery asset-quality gate (render path only) |

@@ -95,7 +95,7 @@ RATCHET = {
     "attr": 1, "add_prism": 4, "cube_sphere": 3, "add_rbox": 2, "frame": 1, "hash01": 2,
     "perp_basis": 1, "deselect_all": 1, "add_oriented_box": 1, "add_bump": 3,
     "union_components": 1, "fillet_path": 1, "inside": 4, "voronoi": 3, "translucent": 1,
-    "signed_depth": 1, "normal_xyz": 1,
+    "signed_depth": 1, "normal_xyz": 1, "frac": 1,
 }
 
 # Names shared by WIDE or more pieces whose bodies differ per piece on purpose:
@@ -136,7 +136,6 @@ ZFIGHT_PENDING = {
     "anvil": 952, "campfire": 50, "crate-stack": 265, "hand-pump": 46,
     "market-stall": 32, "park-bench": 12, "street-lantern": 74,
     "treasure-chest": 33, "watchtower": 25, "water-trough": 8, "wheelbarrow": 24,
-    "wooden-bucket": 1777,
 }
 
 
