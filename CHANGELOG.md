@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.166.0] - 2026-12-22
+
+No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
+
+<details>
+<summary>Maintenance (2 commits): CI, tests, site, examples, showcase, docs</summary>
+
+- fix(site): keep the headline clear of the render on the opening and piece pages ([`00ddd77`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/00ddd776de285621a6c421ff850e4b743ac0309c))
+- feat(site): open on a full-screen render and browse the gallery like Blender's Asset Browser ([`5ede839`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/5ede83907e9c706d762586e68ebb5296164463d6))
+
+</details>
+
+[Release v0.166.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.166.0)
+
 ## [0.165.1] - 2026-12-22
 
 No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.

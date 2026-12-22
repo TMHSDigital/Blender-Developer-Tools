@@ -2,7 +2,7 @@
 
 # Roadmap
 
-**Current:** v0.165.1
+**Current:** v0.166.0
 
 ## Next for agents
 
