@@ -7,6 +7,10 @@ The whole site (landing page and `/reference/` via `scripts/site/`, gallery via
 - **The picture comes first.** The landing page opens on one full-screen render
   over a filmstrip of the strongest pieces; every piece page opens on its own
   render. On a phone the picture sits above the text.
+- **Text never sits on a subject.** The opening uses a wide still
+  (`-wide.webp`, 2.4:1) with the subject in its right half and bare studio on
+  the left for the headline; below 1180 px, and on every piece page, the text
+  goes under the picture. No dark fade over a render.
 - **Blender's own Asset Browser** is the way through the gallery: categories on
   the left, renders in the middle, the selected piece on the right. The landing
   page and `/gallery/` carry the same one (`scripts/site/browser.py`, `.css`,

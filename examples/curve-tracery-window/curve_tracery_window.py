@@ -461,7 +461,7 @@ def render_still(ob, holes, path, engine):
     ob.data.materials.append(stone)
     ob.data.bevel_depth, ob.data.bevel_resolution, ob.data.offset = .024, 4, -.024   # moulded edges
     ob.data.extrude -= .024
-    room = [((-6, -SPRING - FRAME), (6, -SPRING - FRAME)), ((6, -SPRING - FRAME), (6, 5)), ((6, 5), (-6, 5)), ((-6, 5), (-6, -SPRING - FRAME))]
+    room = [((-20, -SPRING - FRAME), (6, -SPRING - FRAME)), ((6, -SPRING - FRAME), (6, 5)), ((6, 5), (-20, 5)), ((-20, 5), (-20, -SPRING - FRAME))]
     hole = light(-W / 2, W / 2, FRAME - .004, -SPRING - FRAME + .004)
     ob.location.z += .06                                # a sill above the floor
     wall = tracery_curve("ChurchWall", [hole], extrude=.26, outer=[((a[0], a[1] - (.6 if a[1] < 0 else 0)), (b[0], b[1] - (.6 if b[1] < 0 else 0))) for a, b in room])

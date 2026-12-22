@@ -13,9 +13,19 @@
 {{ browser_css | safe }}
 
     /* ---- the opening: one render, full screen, over its filmstrip ---- */
-    @media (min-width: 821px) {
+    /* Beside the subject. The still is 2.4:1 with the subject in its right half;
+       capping the height at 2.1:1 bounds how much of the left side is cropped,
+       so the 38% text column stays clear of the subject at every width. */
+    @media (min-width: 1180px) {
       .opening { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: calc(100vh - 46px);
-        height: calc(100svh - 46px); min-height: 600px; max-height: 1400px; }
+        height: calc(100svh - 46px); min-height: 560px; max-height: calc(47.6vw + 120px); }
+      .stage img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 100% 50%; }
+      .stage-cap { position: relative; z-index: 1; box-sizing: border-box; width: 38%; height: 100%;
+        padding: 0 0 0 clamp(1.5rem, 4vw, 6rem); display: flex; flex-direction: column; justify-content: center; }
+      .stage-cap h1 { font-size: clamp(2.5rem, 4.6vw, 6rem); }
+      .stage-cap p { font-size: clamp(1rem, 1.05vw, 1.5rem); }
+      .stage-lead { max-width: 44ch; margin-top: 1rem; }
+      .stage-side { max-width: 44ch; margin-top: clamp(1.2rem, 4vh, 3rem); }
     }
     .stage-side h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; line-height: 1.1; }
     .stage-side p { margin: 0.25rem 0 0; }
@@ -165,10 +175,12 @@
         // Swap once decoded, so the stage never blanks.
         var next = new Image();
         next.sizes = '100vw';
-        next.srcset = base + '-hero-640.webp 640w, ' + base + '-hero.webp 1280w, ' + base + '-stage.webp 1920w';
+        var wide = document.getElementById('stageWide'), big = matchMedia(wide.media).matches;
+        next.srcset = big ? base + '-wide.webp' : base + '-hero-640.webp 640w, ' + base + '-hero.webp 1280w, ' + base + '-stage.webp 1920w';
         next.decode().catch(function () {}).then(function () {
           if (want !== base) return;
-          img.srcset = next.srcset; img.src = base + '-hero.webp'; img.alt = a.getAttribute('data-alt');
+          wide.srcset = base + '-wide.webp';
+          img.srcset = base + '-hero-640.webp 640w, ' + base + '-hero.webp 1280w, ' + base + '-stage.webp 1920w'; img.src = base + '-hero.webp'; img.alt = a.getAttribute('data-alt');
         });
       });
     })();

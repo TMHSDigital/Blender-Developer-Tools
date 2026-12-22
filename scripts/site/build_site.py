@@ -639,7 +639,7 @@ def main():
         browser_js=browser.JS,
         browser=browser.render(entries, gallery="gallery/", repo=repo, start="best"),
         stage=stage,
-        stage_img=browser.stage_img(stage, gallery="gallery/") if stage else "",
+        stage_img=browser.opening_img(stage, gallery="gallery/") if stage else "",
         film=browser.film(entries, gallery="gallery/"),
         chrome_css=chrome.CSS,
         chrome_js=chrome.JS,

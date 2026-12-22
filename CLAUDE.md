@@ -262,7 +262,7 @@ touching `examples/`; the landing page builds from `scripts/site/` at deploy tim
   (`#tag=a,b`, `#k=showcase`, `#c=vehicles`) are filter state, not anchors, and are skipped.
 - **Order and opening:** `featured_rank` (one list across both gallery.json files) puts the strongest pieces first
   everywhere; everything else is newest first. `"stage": true` adds a featured piece to the landing page's opening and
-  needs its 1920x1080 still and filmstrip frame: `python scripts/render_hero.py --blender PATH --stage --only NAME`.
+  needs its wide opening still, 1920x1080 still and filmstrip frame: `python scripts/render_hero.py --blender PATH --stage --only NAME`.
 - **"What's new" needs history:** the landing page dates recent additions from `git log`;
   a shallow clone hides the strip, which is why `pages.yml` checks out with `fetch-depth: 0`.
 

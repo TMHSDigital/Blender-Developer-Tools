@@ -68,7 +68,7 @@ def display_title(entry: dict) -> str:
 
 
 def asset(entry: dict, kind: str) -> str:
-    """File name of one of an entry's stills: hero, hero-640, stage or film."""
+    """File name of one of an entry's stills: hero, hero-640, stage, wide or film."""
     return f"{entry['name']}-{kind}.webp"
 
 
@@ -80,6 +80,10 @@ def script_path(entry: dict) -> str:
     """Repo path of the entry's script, or '' when it ships none."""
     found = sorted((REPO / entry["dir"]).glob("*.py"))
     return f"{entry['dir']}/{found[0].name}" if found else ""
+
+
+# Where the landing page puts its text beside the subject; template.html.j2 matches.
+WIDE_MEDIA = "(min-width: 1180px)"
 
 
 def check_entries(entries: list[dict]) -> None:
@@ -108,7 +112,7 @@ def check_entries(entries: list[dict]) -> None:
         if e.get("stage"):
             if rank is None:
                 raise SystemExit(f"gallery entry {name!r} has 'stage' but no 'featured_rank'")
-            for kind in ("stage", "film"):
+            for kind in ("stage", "wide", "film"):
                 if not (REPO / "docs" / "gallery" / "assets" / asset(e, kind)).is_file():
                     raise SystemExit(f"{asset(e, kind)} is missing: run python scripts/render_hero.py "
                                      f"--blender PATH --stage --only {name}")
@@ -220,6 +224,14 @@ def film(entries: list[dict], *, gallery: str) -> str:
             f'data-sum="{_e(e["summary"])}" data-alt="{_e(e["alt"])}" data-img="{_e(a + e["name"])}">'
             f'<img src="{_e(a + asset(e, "film"))}" alt="{_e(display_title(e))}" width="224" height="126" decoding="async" /></a></li>')
     return "".join(frames)
+
+
+def opening_img(entry: dict, *, gallery: str) -> str:
+    """The landing page's render: on wide screens the still that leaves its left
+    side free for the text, elsewhere the ordinary one with the text under it."""
+    wide = _e(f"{gallery}assets/{asset(entry, 'wide')}")
+    return (f'<picture><source id="stageWide" media="{WIDE_MEDIA}" srcset="{wide}" width="2160" height="900" />'
+            f'{stage_img(entry, gallery=gallery)}</picture>')
 
 
 def stage_img(entry: dict, *, gallery: str) -> str:

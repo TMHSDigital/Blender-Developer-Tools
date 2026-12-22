@@ -12,11 +12,19 @@ __BROWSER__
     .check-only li { padding: 0.25rem 0; }
 
     /* ---- piece page ---- */
-    .piece-stage > img { cursor: zoom-in; }
+    /* The whole render, never cropped, sized so the name and buttons under it
+       are on the first screen. A 1280 still is never blown up past 1440. */
+    .piece-stage img { cursor: zoom-in; }
     @media (min-width: 821px) {
-      .piece-stage { height: min(calc(100vh - 46px), 56.25vw); min-height: 480px; }
-      .piece-stage.std { max-height: 810px; }
-      .piece-stage .stage-side { flex: 0 0 auto; }
+      .piece-stage { --w: min(100vw, max(640px, (100vh - 46px - 9.5rem) * 16 / 9)); background: var(--bg); }
+      .piece-stage.std { --w: min(100vw, 1440px, max(640px, (100vh - 46px - 9.5rem) * 16 / 9)); }
+      .piece-stage img { width: var(--w); margin: 0 auto;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+      .piece-stage .stage-cap { max-width: 72rem; margin: 0 auto; padding: 1.1rem 2rem 1rem; display: flex;
+        align-items: center; justify-content: space-between; gap: 2.5rem; }
+      .piece-stage .stage-lead { max-width: 60ch; }
+      .piece-stage .stage-side { flex: 0 0 auto; margin: 0; }
     }
     .piece { max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
     .piece-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1.5rem; }

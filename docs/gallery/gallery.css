@@ -100,35 +100,16 @@
     .site-footer a:hover { color: var(--text); text-decoration: underline; }
     @media (max-width: 820px) { .site-footer-inner { padding: 1.4rem 1.15rem; } .site-footer .links { margin-left: 0; } }
     /* ---- render stage: landing opening and piece pages ---- */
+    /* No text ever sits on a subject: the landing page has a wide still with bare
+       studio on its left, and a piece page puts its text under the picture. */
     .stage { position: relative; background: var(--bg2); overflow: hidden; }
-    .stage > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
-    /* A 1280 still is never blown up past 1440; its edges fade into the page. */
-    .stage.std > img { max-width: 1440px; margin: 0 auto; }
-    @media (min-width: 1441px) {
-      .stage.std > img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
-        mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
-    }
-    .stage-cap h1 { font-family: var(--font-display); font-weight: 600; line-height: 1; text-wrap: balance; }
+    .stage img { display: block; width: 100%; height: auto; }
+    .stage-cap { padding: 1.1rem 1.15rem 1.3rem; }
+    .stage-cap h1 { font-family: var(--font-display); font-weight: 600; font-size: 2.6rem; line-height: 1; text-wrap: balance; }
     .stage-cap p { text-wrap: pretty; }
+    .stage-lead { margin-top: 0.6rem; }
+    .stage-side { margin-top: 0.9rem; }
     .stage-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
-    @media (min-width: 821px) {
-      .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-        background: linear-gradient(0deg, rgb(15 16 18 / 0.96), rgb(15 16 18 / 0.72) 22%, transparent 52%),
-          linear-gradient(180deg, rgb(15 16 18 / 0.72), transparent 16%); }
-      .stage-cap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; max-width: var(--chrome-maxw);
-        margin: 0 auto; padding: 0 2rem 1.6rem; display: flex; align-items: flex-end;
-        justify-content: space-between; gap: 2.5rem; }
-      .stage-cap h1 { font-size: clamp(2.6rem, 5.2vw, 5rem); max-width: 16ch; }
-      .stage-lead { max-width: 46ch; margin-top: 0.8rem; }
-      .stage-side { flex: 0 1 25rem; }
-    }
-    @media (max-width: 820px) {
-      .stage > img { height: auto; aspect-ratio: 16 / 10; }
-      .stage-cap { padding: 1.1rem 1.15rem 1.3rem; }
-      .stage-cap h1 { font-size: 2.6rem; }
-      .stage-lead { margin-top: 0.6rem; }
-      .stage-side { margin-top: 0.9rem; }
-    }
 
     /* ---- Asset Browser: categories, renders, selected piece ---- */
     .browser { scroll-margin-top: 46px; }
@@ -209,11 +190,19 @@
     .check-only li { padding: 0.25rem 0; }
 
     /* ---- piece page ---- */
-    .piece-stage > img { cursor: zoom-in; }
+    /* The whole render, never cropped, sized so the name and buttons under it
+       are on the first screen. A 1280 still is never blown up past 1440. */
+    .piece-stage img { cursor: zoom-in; }
     @media (min-width: 821px) {
-      .piece-stage { height: min(calc(100vh - 46px), 56.25vw); min-height: 480px; }
-      .piece-stage.std { max-height: 810px; }
-      .piece-stage .stage-side { flex: 0 0 auto; }
+      .piece-stage { --w: min(100vw, max(640px, (100vh - 46px - 9.5rem) * 16 / 9)); background: var(--bg); }
+      .piece-stage.std { --w: min(100vw, 1440px, max(640px, (100vh - 46px - 9.5rem) * 16 / 9)); }
+      .piece-stage img { width: var(--w); margin: 0 auto;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+      .piece-stage .stage-cap { max-width: 72rem; margin: 0 auto; padding: 1.1rem 2rem 1rem; display: flex;
+        align-items: center; justify-content: space-between; gap: 2.5rem; }
+      .piece-stage .stage-lead { max-width: 60ch; }
+      .piece-stage .stage-side { flex: 0 0 auto; margin: 0; }
     }
     .piece { max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
     .piece-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1.5rem; }
