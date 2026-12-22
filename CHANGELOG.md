@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.167.0] - 2026-12-22
+
+### For agents and users
+
+**Features**
+
+- feat(examples): a chess set that shares six meshes between thirty-two pieces ([`69a6c17`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/69a6c174ef26e7969a58df32f267fbcfc5ea1aa4))
+- feat(examples): a Paris corner building assembled by one Geometry Nodes tree ([`874c98d`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/874c98d4941330f4ad1ac3eb94b8f1114a9380bc))
+
+[Release v0.167.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.167.0)
+
 ## [0.166.0] - 2026-12-22
 
 No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
