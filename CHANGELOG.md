@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.165.0] - 2026-12-22
+
+### For agents and users
+
+**Features**
+
+- feat(examples): domino spiral, Newton's cradle and clock movement; six more reworks ([`c02a8fc`](https://github.com/TMHSDigital/Blender-Developer-Tools/commit/c02a8fc118865773fb7b75607c32f5ca8a572536))
+
+[Release v0.165.0](https://github.com/TMHSDigital/Blender-Developer-Tools/releases/tag/v0.165.0)
+
 ## [0.164.1] - 2026-12-22
 
 No changes to the plugin content (skills, rules, snippets, templates, manifests, MCP config) in this release.
