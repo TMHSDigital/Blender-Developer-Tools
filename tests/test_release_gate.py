@@ -279,6 +279,73 @@ class ReleaseGate(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("only smoke-ignored paths", out)
 
+    def _big_push(self, *extra):
+        """A repo whose head changes 310 docs pages plus `extra`; returns
+        (dir, before, head, the first 300 paths, which is all the API lists)."""
+        d = Path(self.tmp.name) / "big"
+        d.mkdir()
+
+        def git(*a):
+            return subprocess.run(["git", *a], cwd=d, check=True, capture_output=True,
+                                  text=True, encoding="utf-8").stdout.strip()
+
+        def commit(msg):
+            git("add", "-A")
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                "--allow-empty", "-m", msg)
+            return git("rev-parse", "HEAD")
+        git("init", "-q")
+        before = commit("feat: something")
+        paths = sorted([f"docs/gallery/p{i:03d}.html" for i in range(310)] + list(extra))
+        for p in paths:
+            (d / p).parent.mkdir(parents=True, exist_ok=True)
+            (d / p).write_text(p, encoding="utf-8")
+        head = commit("fix: a big push")
+        return d, before, head, r"\n".join(paths[:300])
+
+    def test_big_push_reads_the_full_list_from_git(self):
+        # The API stops at 300 files, so a 329-file push of examples waited 45
+        # minutes for a Content Smoke run that never starts, then failed.
+        d, before, head, listed = self._big_push("examples/a/a.py")
+        code, out = self.gate(cwd=d, SHA=head, BEFORE=before, FAKE_PR="", FAKE_FILES=listed,
+                              FAKE_CONTENT="none none", CONTENT_TIMEOUT="0")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Blender Smoke: success", out)
+        self.assertNotIn("Content Smoke status", out)
+
+    def test_big_push_without_before_reads_the_head_commit(self):
+        # a workflow_dispatch has no BEFORE
+        d, _, head, listed = self._big_push("examples/a/a.py")
+        code, out = self.gate(cwd=d, SHA=head, FAKE_PR="", FAKE_FILES=listed,
+                              FAKE_CONTENT="none none", CONTENT_TIMEOUT="0")
+        self.assertEqual(code, 0, out)
+
+    def test_big_push_still_waits_for_code_past_the_api_cap(self):
+        # Every one of these sorts after the 300 docs pages the API lists. The
+        # accented name must not be hidden by git's path quoting.
+        d, before, head, listed = self._big_push("showcase/caf\u00e9/a.py")
+        self.assertNotIn("showcase", listed)
+        code, out = self.gate(cwd=d, SHA=head, BEFORE=before, FAKE_PR="", FAKE_FILES=listed,
+                              FAKE_SMOKE="none none", SMOKE_TIMEOUT="0")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Blender Smoke did not finish", out)
+
+    def test_big_push_still_waits_for_content_smoke_past_the_cap(self):
+        d, before, head, listed = self._big_push("skills/x/SKILL.md")
+        self.assertNotIn("skills", listed)
+        code, out = self.gate(cwd=d, SHA=head, BEFORE=before, FAKE_PR="", FAKE_FILES=listed,
+                              FAKE_CONTENT="completed failure")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Content Smoke concluded 'failure'", out)
+
+    def test_big_push_with_unknown_before_waits(self):
+        # git cannot diff a commit it does not have: wait, never skip.
+        d, _, head, listed = self._big_push()
+        code, out = self.gate(cwd=d, SHA=head, BEFORE="1" * 40, FAKE_PR="", FAKE_FILES=listed,
+                              FAKE_SMOKE="none none", SMOKE_TIMEOUT="0")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Blender Smoke did not finish", out)
+
     def flaky(self, failures: int) -> str:
         path = Path(self.tmp.name) / "flaky"
         path.write_text(str(failures), encoding="utf-8")

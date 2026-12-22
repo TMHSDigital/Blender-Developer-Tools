@@ -90,14 +90,26 @@ wait_green() {
 # `paths` filter (examples, showcase, templates, the smoke harness, the sweep
 # gate, the workflow and its resolver; Markdown excluded, #596;
 # tests/test_release_gate.py checks the two lists agree). Unreadable file lists count
-# as "applies" so the gate fails toward waiting, not toward skipping. So do
-# lists of 300 or more: the compare and commit APIs return at most 300 files,
-# in path order, so a big docs/gallery regeneration can hide the code change
-# that follows it alphabetically (#365).
+# as "applies" so the gate fails toward waiting, not toward skipping.
+
+# git_changed_files: the push's file list from the checkout's history (fetch-depth: 0).
+# --no-renames names both sides of a move, and -z keeps git from quoting a path,
+# so neither can hide a match.
+git_changed_files() {
+  local base="$sha^"
+  if [ -n "${BEFORE:-}" ] && [ "${BEFORE}" != "0000000000000000000000000000000000000000" ]; then
+    base="$BEFORE"
+  fi
+  git diff --name-only --no-renames -z "$base" "$sha" 2>/dev/null | tr '\0' '\n'
+}
+
 # changed_files: the push's file list, fetched once and shared by both checks
-# below (#575). Fails (callers then wait for the run) when the list cannot be
-# read, is empty, or has 300 or more entries: the compare and commit APIs
-# return at most 300 files, in path order (#365).
+# below (#575). The compare and commit APIs return at most 300 files, in path
+# order, so a big docs/gallery regeneration can hide the code change that
+# follows it alphabetically (#365). A list that long is read from git instead,
+# which has no cap: waiting for a run that the push never started only timed
+# the release out. Fails (callers then wait for the run) when the list cannot
+# be read or is empty.
 changed_files_state=""
 changed_files_cache=""
 changed_files() {
@@ -109,7 +121,11 @@ changed_files() {
       changed_files_cache=$(gh api "repos/$repo/commits/$sha" --jq '.files[].filename' 2>/dev/null) || return 1
     fi
     [ -n "$changed_files_cache" ] || return 1
-    [ "$(printf '%s\n' "$changed_files_cache" | wc -l)" -lt 300 ] || return 1
+    if [ "$(printf '%s\n' "$changed_files_cache" | wc -l)" -ge 300 ]; then
+      changed_files_cache=$(git_changed_files) || return 1
+      [ -n "$changed_files_cache" ] || return 1
+      echo "GitHub lists at most 300 files; read all $(printf '%s\n' "$changed_files_cache" | wc -l) from git"
+    fi
     changed_files_state=ok
   fi
   [ "$changed_files_state" = ok ]
