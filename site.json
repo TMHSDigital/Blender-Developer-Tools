@@ -5,7 +5,7 @@
   "ogImage": "https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg",
   "ogImageWidth": 1200,
   "ogImageHeight": 630,
-  "ogImageAlt": "Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked",
+  "ogImageAlt": "Four renders from the examples gallery: a teal and cream vintage car, a yellow mini excavator, a stained-glass window casting colored light, and a sunflower",
   "blender": {
     "primary": "5.2 LTS",
     "fallback": "4.5 LTS"

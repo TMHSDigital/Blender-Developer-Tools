@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/assets/og-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Four renders from the examples gallery: a small teal car, a soccer ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals labelled linked and unlinked" />
+  <meta property="og:image:alt" content="Four renders from the examples gallery: a teal and cream vintage car, a yellow mini excavator, a stained-glass window casting colored light, and a sunflower" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://tmhsdigital.github.io/Blender-Developer-Tools/gallery/assets/armature-bend-hero.webp" />
   <meta name="twitter:image:alt" content="Three ribbed bellows hoses with brass collars on steel foot flanges, banded teal to amber to coral, standing straight, half curled and fully curled by an armature." />
@@ -55,7 +55,7 @@
     <p class="zoom-hint">Rendered headless by the example itself. Select it to enlarge.</p>
     <div class="callout"><span class="tag">witnesses</span> edit_bones exists only in edit mode (empty in object mode), vertex groups bind to bones strictly by name, and the armature modifier is exactly linear blend skinning: every evaluated vertex must equal Σ wᵢ·(pose_bone.matrix @ bone.matrix_local.inverted()) @ rest, root ring pinned, tip deflected — a straight tube fails.</div>
     <p class="taglist"><span class="tag">tags</span> <a href="../#tag=armature">armature</a> <a href="../#tag=depsgraph">depsgraph</a></p>
-    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS</p>
+    <p class="taglist"><span class="tag">runs on</span> 4.5 LTS &middot; 5.1 &middot; 5.2 LTS &middot; 5.3</p>
     <div class="runline">
       <pre id="runCmd" tabindex="0">blender --background --python examples/armature-bend/armature_bend.py --</pre>
       <button class="copy-btn" id="copyRun" type="button">Copy</button>
@@ -102,7 +102,7 @@ blender --background --python armature_bend.py -- --output bend.png --engine cyc
             <img src="../assets/ik-excavator-reach-hero-640.webp" srcset="../assets/ik-excavator-reach-hero-640.webp 640w, ../assets/ik-excavator-reach-hero.webp 1280w" sizes="(min-width: 560px) 340px, 100vw" alt="A yellow mini excavator on rubber tracks reaching forward, its boom and stick bent at a red-capped elbow pin and the bucket&#x27;s heavy steel teeth resting on the floor." width="1280" height="720" loading="lazy" decoding="async" />
           </div>
           <div class="card-body">
-            <h3><a class="stretch" href="../ik-excavator-reach/">Ik Excavator Reach</a></h3>
+            <h3><a class="stretch" href="../ik-excavator-reach/">IK Excavator Reach</a></h3>
             <p>A two-bone IK chain solved headless and checked against the law of cosines, with chain_count and pole_angle set the way the constraint needs them.</p>
           </div>
         </article>

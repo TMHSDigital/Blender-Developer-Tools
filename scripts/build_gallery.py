@@ -67,6 +67,7 @@ LICENSE = json.loads((REPO / ".cursor-plugin" / "plugin.json").read_text(encodin
 TITLE_WORDS = {
     "gn": "GN", "sdf": "SDF", "gltf": "glTF", "vse": "VSE", "uv": "UV", "lod": "LOD",
     "png": "PNG", "exr": "EXR", "ao": "AO", "usd": "USD", "gp": "GP", "bmesh": "BMesh",
+    "ik": "IK", "fcurve": "F-Curve",
 }
 
 
@@ -89,9 +90,9 @@ MINI_SIZES = "(min-width: 560px) 340px, 100vw"
 
 # Social card for the gallery index, shared with the landing page (site.json).
 OG_CARD_SIZE = (1200, 630)
-OG_CARD_ALT = ("Four renders from the examples gallery: a small teal car, a soccer "
-               "ball, gold spikes aimed at a glowing sphere, and two spheres on pedestals "
-               "labelled linked and unlinked")
+OG_CARD_ALT = ("Four renders from the examples gallery: a teal and cream vintage car, "
+               "a yellow mini excavator, a stained-glass window casting colored light, "
+               "and a sunflower")
 
 # Upper bound for an entry's ``alt`` (one descriptive sentence, never truncated).
 ALT_MAX = 200
@@ -739,7 +740,7 @@ def first_sentence(text: str) -> str:
 
 
 # The series blender-smoke.yml runs every example on (5.1 on the weekly cron).
-SMOKED_SERIES = (("4.5", "4.5 LTS"), ("5.1", "5.1"), ("5.2", "5.2 LTS"))
+SMOKED_SERIES = (("4.5", "4.5 LTS"), ("5.1", "5.1"), ("5.2", "5.2 LTS"), ("5.3", "5.3"))
 
 
 def version_key(v: str) -> tuple[int, ...]:
